@@ -62,7 +62,7 @@ const ImageUploader = props => {
   const [upImg, setUpImg] = useState(props.defaultImg);
   const imgRef = useRef(null);
   const previewCanvasRef = useRef(null);
-  const [crop, setCrop] = useState({ unit: "%", width: 30, height: props.isCircle ? undefined : 30, aspect: props.isCircle ? 1 : undefined });
+  const [crop, setCrop] = useState({ unit: "%", width: props.aspect ? 100 : 30, height: props.isCircle || props.aspect ? undefined : 30, aspect: props.aspect || (props.isCircle ? 1 : undefined) });
   const [completedCrop, setCompletedCrop] = useState(null);
   const [base64, setBase64] = useState(null);
 
@@ -78,7 +78,20 @@ const ImageUploader = props => {
 
   const onLoad = useCallback((img) => {
     imgRef.current = img;
-  }, []);
+    if(!props.aspect)
+      return;
+
+    let width = img.width;
+    let height = width / props.aspect;
+    if(height > img.height) {
+      height = img.height;
+      width = height * props.aspect;
+    }
+    const initialCrop = { unit: "px", x: (img.width - width) / 2, y: (img.height - height) / 2, width, height, aspect: props.aspect };
+    setCrop(initialCrop);
+    setCompletedCrop(initialCrop);
+    return false;
+  }, [props.aspect]);
 
   const uploadImage = () => {
     props.onUpload(base64, fileName)
@@ -97,24 +110,33 @@ const ImageUploader = props => {
     const scaleY = image.naturalHeight / image.height;
     const ctx = canvas.getContext("2d");
 
-    canvas.width = crop.width * pixelRatio;
-    canvas.height = crop.height * pixelRatio;
+    const sourceWidth = crop.width * scaleX;
+    const sourceHeight = crop.height * scaleY;
+    const outputScale = props.maxOutputWidth ? Math.min(1, props.maxOutputWidth / sourceWidth) : null;
+    const outputWidth = outputScale ? sourceWidth * outputScale : crop.width * pixelRatio;
+    const outputHeight = outputScale ? sourceHeight * outputScale : crop.height * pixelRatio;
 
-    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    canvas.width = outputWidth;
+    canvas.height = outputHeight;
+
+    if(outputScale) {
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, outputWidth, outputHeight);
+    }
     ctx.imageSmoothingQuality = "high";
 
     ctx.drawImage(
       image,
       crop.x * scaleX,
       crop.y * scaleY,
-      crop.width * scaleX,
-      crop.height * scaleY,
+      sourceWidth,
+      sourceHeight,
       0,
       0,
-      crop.width,
-      crop.height
+      outputWidth,
+      outputHeight
     );
-    setBase64(canvas.toDataURL());
+    setBase64(outputScale ? canvas.toDataURL("image/jpeg", 0.85) : canvas.toDataURL());
   }, [completedCrop]);
 
   return (

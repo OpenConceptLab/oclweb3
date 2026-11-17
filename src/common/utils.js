@@ -315,6 +315,23 @@ export const refreshCurrentUserCache = (callback, onFailure) => {
   });
 }
 
+export const refreshCurrentUserCapabilitiesCache = callback => {
+  APIService.user().get(null, null, {includeCapabilities: true}).then(response => {
+    if(response?.status === 200) {
+      const currentUser = getCurrentUser()
+      if(currentUser) {
+        const updates = {};
+        ['capabilities', 'permissions'].forEach(key => {
+          if(response.data && Object.prototype.hasOwnProperty.call(response.data, key))
+            updates[key] = response.data[key]
+        })
+        localStorage.setItem('user', JSON.stringify({...currentUser, ...updates}));
+      }
+      if(callback) callback(response);
+    }
+  });
+}
+
 export const replaceCurrentUserCacheWith = data => localStorage.setItem('user', JSON.stringify(data));
 
 export const formatByteSize = bytes => {
@@ -477,7 +494,6 @@ export const getFHIRServerConfigFromCurrentContext = () => {
 }
 
 export const hasAuthGroup = (user, groupName) => Boolean(user?.auth_groups?.includes(groupName))
-
 export const canViewOperationsPanel = () => {
   const user = getCurrentUser()
 
