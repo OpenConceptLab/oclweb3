@@ -28,7 +28,7 @@ import GroupItems from '../common/GroupItems'
 import AutocompleteLoading from '../common/AutocompleteLoading'
 import ReferenceOutcomes from '../common/ReferenceOutcomes'
 import { groupReferenceResults } from '../common/referenceResults'
-import { getAddOutcomes, formatAddSummary, getAddDetail } from '../common/referenceOutcomes'
+import { getAddOutcomes, formatAddSummary, getAddDetail } from '../common/referenceOutcomeUtils'
 import { showRefusalNotice } from '../common/LimitNotice'
 
 // ---- error formatting (same pattern as AddToCollectionDialog) ----
@@ -88,6 +88,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   const [ids, setIds] = React.useState('')
   const [expression, setExpression] = React.useState('')
   const [includeExclude, setIncludeExclude] = React.useState('include')
+  const [resultsExclude, setResultsExclude] = React.useState(false)
   const [cascadeRequest, setCascadeRequest] = React.useState({})
 
   // Submission state
@@ -189,6 +190,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
     setSubmitting(true)
     setError(null)
     setResults(null)
+    setResultsExclude(includeExclude === 'exclude')
     // CollectionVersionReferencesView (matched by /HEAD/references/) is read-only;
     // strip any version segment so the request hits CollectionReferencesView which handles PUT.
     const refsUrl = collectionUrl.replace(/\/HEAD\//i, '/') + 'references/'
@@ -454,7 +456,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
             {!isPending && (
               <ReferenceOutcomes
                 summary={formatAddSummary(results, t)}
-                groups={getAddOutcomes(results)}
+                groups={getAddOutcomes(results, { exclude: resultsExclude })}
                 getLabel={row => row.item.expression}
                 getDetail={row => getAddDetail(row, t, formatErrorMessage)}
               />

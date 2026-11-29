@@ -22,9 +22,10 @@ export const ADD_OUTCOMES = [
   outcome('not_in_release', WARNING, true),
   outcome('valueset_not_expanded', WARNING, true),
   outcome('filter_not_applied', WARNING, true),
-  outcome('added_nothing', WARNING, true),
+  outcome('saved_no_members', WARNING, true),
   outcome('filtered_by_parameters', INFO, false),
   outcome('already_in_collection', NEUTRAL, false),
+  outcome('excluded', NEUTRAL, false),
   outcome('included', SUCCESS, false),
 ]
 
@@ -54,16 +55,18 @@ const isDuplicate = item => errorEntries(item.message).some(entry => entry?.conf
 
 const hasErrors = item => (typeof item.message === 'string' && item.message.trim()) || errorEntries(item.message).length
 
-// The outcome key for one item of an add-references response
-export const getAddOutcomeKey = item => {
+// The outcome key for one item of an add-references response, `exclude` when the request added exclusions
+export const getAddOutcomeKey = (item, { exclude = false } = {}) => {
   if(!item?.added) {
     if(isDuplicate(item))
       return 'already_in_collection'
     return hasErrors(item) ? 'invalid_reference' : 'save_failed'
   }
+  if(exclude)
+    return 'excluded'
   if(item.resolved !== false)
     return 'included'
-  return ADD_REASONS.includes(item.reason) ? item.reason : 'added_nothing'
+  return ADD_REASONS.includes(item.reason) ? item.reason : 'saved_no_members'
 }
 
 // Rows grouped by outcome, in the order given, with only the outcomes that have rows
@@ -71,8 +74,8 @@ export const groupOutcomes = (rows, outcomes) => outcomes
   .map(definition => ({ ...definition, rows: rows.filter(row => row.key === definition.key) }))
   .filter(group => group.rows.length)
 
-export const getAddOutcomes = results => groupOutcomes(
-  (Array.isArray(results) ? results : []).map(item => ({ key: getAddOutcomeKey(item), item })),
+export const getAddOutcomes = (results, options) => groupOutcomes(
+  (Array.isArray(results) ? results : []).map(item => ({ key: getAddOutcomeKey(item, options), item })),
   ADD_OUTCOMES
 )
 
@@ -102,7 +105,7 @@ export const formatTransformSummary = (rows, t) => {
 // What a row shows on demand: the API's own text where no reason code names the outcome, else the versions looked in
 export const getAddDetail = (row, t, formatError) => {
   const { key, item } = row
-  if(key === 'added_nothing')
+  if(key === 'saved_no_members')
     return typeof item.message === 'string' ? item.message : null
   if(['invalid_reference', 'save_failed'].includes(key))
     return item.message ? formatError(item.message) : null

@@ -18,7 +18,7 @@ import TableRow from '@mui/material/TableRow'
 import Alert from '@mui/material/Alert'
 import { getTransformPreviewItems, getTransformResultRows } from './referenceTransformUtils'
 import ReferenceOutcomes from '../common/ReferenceOutcomes'
-import { TRANSFORM_OUTCOMES, groupOutcomes, formatTransformSummary, describeError } from '../common/referenceOutcomes'
+import { TRANSFORM_OUTCOMES, groupOutcomes, formatTransformSummary, describeError } from '../common/referenceOutcomeUtils'
 
 const expressionSx = {
   fontFamily: 'monospace',

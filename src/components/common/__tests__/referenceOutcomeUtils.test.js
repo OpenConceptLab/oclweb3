@@ -6,7 +6,7 @@ const i18next = (await import('i18next')).default
 const {
   ADD_OUTCOMES, TRANSFORM_OUTCOMES, getAddOutcomeKey, getAddOutcomes, groupOutcomes, formatAddSummary,
   formatTransformSummary, getAddDetail, describeError,
-} = await import('../referenceOutcomes.js')
+} = await import('../referenceOutcomeUtils.js')
 
 const LOCALES = ['en', 'es', 'pt-BR', 'zh']
 const translator = async locale => {
@@ -36,7 +36,7 @@ test('an added reference with no reason is included; each reason code is its own
 test('an older API with no reason, or an unknown one, falls back to its own message', () => {
   for(const reason of [undefined, 'some_future_reason']) {
     const row = { key: getAddOutcomeKey(unresolved(reason)), item: unresolved(reason) }
-    assert.equal(row.key, 'added_nothing')
+    assert.equal(row.key, 'saved_no_members')
     assert.equal(getAddDetail(row, key => key, String), 'Example sentence')
   }
 })
@@ -99,4 +99,21 @@ test('the versions looked in keep their slashes', async () => {
   const t = await translator('en')
   const item = unresolved('not_in_release')
   assert.equal(getAddDetail({ key: 'not_in_release', item }, t, String), 'Looked in /orgs/O/sources/S/v1/')
+})
+
+test('an added exclusion is excluded, whether or not it matched anything', async () => {
+  assert.equal(getAddOutcomeKey(included, { exclude: true }), 'excluded')
+  assert.equal(getAddOutcomeKey(unresolved('not_found'), { exclude: true }), 'excluded')
+  assert.equal(getAddOutcomeKey(duplicate, { exclude: true }), 'already_in_collection')
+  assert.deepEqual(getAddOutcomes([included], { exclude: true }).map(group => [group.key, group.attention]), [['excluded', false]])
+  const t = await translator('en')
+  assert.equal(t('referenceOutcome.excluded'), 'Excluded')
+  assert.equal(t('referenceOutcome.saved_no_members'), 'Saved, no members')
+})
+
+test('the Transform confirmation speaks of versioned references, not pinned ones', async () => {
+  for(const locale of LOCALES) {
+    const t = await translator(locale)
+    assert.ok(!/pinned|fijad|fixad|固定/.test(t('reference.transform_confirm_body')), locale)
+  }
 })
