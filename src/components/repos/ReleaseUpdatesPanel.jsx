@@ -44,7 +44,11 @@ const WhileProcessing = ({ processing, children }) => {
 
 const lineSx = { fontSize: '12px', mt: 0.5, display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap', ...linkSx };
 
+// React escapes the text already, and version labels hold a slash
+const UNESCAPED = { interpolation: { escapeValue: false } };
+
 const versionName = url => url.split('/').filter(Boolean)[4] || 'HEAD';
+const repoName = url => url.split('/').filter(Boolean)[3] || url;
 
 const VersionLink = ({ url, label }) => (
   <a href={url} target="_blank" rel="noreferrer">{label || labelFromVersionUrl(url)}</a>
@@ -88,12 +92,12 @@ const ReleaseUpdatesPanel = ({ expansion, version, expansions, repoUpdates, proc
         <Typography key={group.repoURL} component="div" sx={lineSx}>
           <InfoIcon sx={{ width: 14, height: 14, color: 'info.main' }} />
           <Box component="span" sx={{ fontWeight: 700, color: 'info.main' }}>
-            {t('repo.release_updates.newer_available', { repo: group.name })}
+            {t('repo.release_updates.newer_available', { repo: group.name, ...UNESCAPED })}
           </Box>
           {group.updates.map(update => (
             <React.Fragment key={update.oldURL}>
               <VersionLink url={update.newURL} label={versionName(update.newURL)} />
-              <CompareLink update={update} label={t('repo.release_updates.compare_with_version', { version: versionName(update.oldURL) })} />
+              <CompareLink update={update} label={t('repo.release_updates.compare_with_version', { version: versionName(update.oldURL), ...UNESCAPED })} />
             </React.Fragment>
           ))}
         </Typography>
@@ -106,13 +110,12 @@ const ReleaseUpdatesPanel = ({ expansion, version, expansions, repoUpdates, proc
       ))}
       {notice.unreleased.map(update => (
         <Typography key={update.oldURL} component="div" sx={neutralSx}>
-          {t('repo.release_updates.not_released', { version: labelFromVersionUrl(update.oldURL) })}
+          {t('repo.release_updates.not_released', { version: labelFromVersionUrl(update.oldURL), ...UNESCAPED })}
         </Typography>
       ))}
       {notice.retired.map(update => (
         <Typography key={update.oldURL} component="div" sx={neutralSx}>
-          <span>{t('repo.release_updates.uses_retired')}</span>
-          {update.newURL ? <Arrow update={update} /> : <VersionLink url={update.oldURL} />}
+          {t('repo.release_updates.retired_since_built', { repo: repoName(update.oldURL), version: versionName(update.oldURL), ...UNESCAPED })}
         </Typography>
       ))}
       {notice.named.length > 0 && (
@@ -169,7 +172,7 @@ const ReleaseUpdatesPanel = ({ expansion, version, expansions, repoUpdates, proc
         {compareURL && (
           <Typography component="span" sx={{ fontSize: '13px', fontWeight: 700 }}>
             <a href={compareURL} target="_blank" rel="noreferrer">
-              {t('repo.release_updates.compare_with', { mnemonic: comparable.mnemonic })}<OpenInNewIcon sx={iconSx('13px')} />
+              {t('repo.release_updates.compare_with', { mnemonic: comparable.mnemonic, ...UNESCAPED })}<OpenInNewIcon sx={iconSx('13px')} />
             </a>
           </Typography>
         )}

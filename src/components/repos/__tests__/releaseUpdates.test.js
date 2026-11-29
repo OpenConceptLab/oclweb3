@@ -186,7 +186,7 @@ test('every rebuild-offer string is in each language', async () => {
   const keys = [
     'repo.resolved_repo_updates_available',
     ...[
-      'case_head', 'newer_available', 'compare_with_version', 'not_released', 'uses_retired', 'named_by_reference',
+      'case_head', 'newer_available', 'compare_with_version', 'not_released', 'retired_since_built', 'named_by_reference',
       'compare_first', 'released_nudge', 'compare_with',
     ].map(key => `repo.release_updates.${key}`),
   ]

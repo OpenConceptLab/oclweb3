@@ -710,8 +710,8 @@
       "newer_available": "{{repo}} 有更新的版本可用：",
       "compare_with_version": "与 {{version}} 比较",
       "not_released": "使用 {{version}}，该版本未发布",
-      "uses_retired": "使用已退役的版本：",
-      "named_by_reference": "由引用指定："
+      "named_by_reference": "由引用指定：",
+      "retired_since_built": "{{repo}} {{version}} 在此扩展构建后已退役"
     }
   },
   "org": {

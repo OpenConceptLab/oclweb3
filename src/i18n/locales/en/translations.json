@@ -1122,8 +1122,8 @@
       "newer_available": "Newer versions of {{repo}} are available:",
       "compare_with_version": "compare with {{version}}",
       "not_released": "Uses {{version}}, which isn't released",
-      "uses_retired": "Uses a retired version:",
-      "named_by_reference": "Named by a reference:"
+      "named_by_reference": "Named by a reference:",
+      "retired_since_built": "{{repo}} {{version}} has been retired since this expansion was built"
     }
   },
   "org": {

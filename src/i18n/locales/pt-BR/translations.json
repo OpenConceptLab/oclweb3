@@ -1112,8 +1112,8 @@
       "newer_available": "Há versões mais recentes de {{repo}} disponíveis:",
       "compare_with_version": "comparar com {{version}}",
       "not_released": "Usa {{version}}, que não está publicada",
-      "uses_retired": "Usa uma versão descontinuada:",
-      "named_by_reference": "Nomeadas por uma referência:"
+      "named_by_reference": "Nomeadas por uma referência:",
+      "retired_since_built": "{{repo}} {{version}} foi descontinuada depois que esta expansão foi construída"
     }
   },
   "org": {

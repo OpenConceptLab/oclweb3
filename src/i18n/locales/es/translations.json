@@ -764,8 +764,8 @@
       "newer_available": "Hay versiones más recientes de {{repo}} disponibles:",
       "compare_with_version": "comparar con {{version}}",
       "not_released": "Usa {{version}}, que no está publicada",
-      "uses_retired": "Usa una versión retirada:",
-      "named_by_reference": "Nombradas por una referencia:"
+      "named_by_reference": "Nombradas por una referencia:",
+      "retired_since_built": "{{repo}} {{version}} se retiró después de construir esta expansión"
     },
     "summary_concepts_with_retired": "{{total}} conceptos ({{retired}} retirados)",
     "summary_mappings_with_retired": "{{total}} mapeos ({{retired}} retirados)"
