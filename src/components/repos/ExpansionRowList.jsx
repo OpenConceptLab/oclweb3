@@ -152,7 +152,7 @@ const ExpansionRowList = ({
                       </Typography>
                     </Stack>
                   )}
-                  <ExpansionHealthChip status={getDefaultExpansionHealthStatus(expansion)} onClick={() => onSelectExpansion(expansion)} />
+                  <ExpansionHealthChip status={getDefaultExpansionHealthStatus(expansion)} health={expansion.health} onClick={() => onSelectExpansion(expansion)} />
                   {isStale(expansion) && (
                     <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
                       <WarningIcon sx={{ width: 14, height: 14, color: 'error.main' }} />

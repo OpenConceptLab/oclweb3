@@ -7,7 +7,7 @@ import ExpansionHealthChip from './ExpansionHealthChip';
 import {
   FRESHNESS_KEYS,
   getDefaultExpansionHealthStatus,
-  getStateDescriptionKey,
+  getHealthDescriptionKey,
   getHeadResolvedRepositories,
   getHealthReasons,
   getMemberClassCounts,
@@ -43,7 +43,7 @@ const SubHeading = ({ children }) => (
   </Typography>
 );
 
-// The stored health of an expansion: its state, why, and how its members were judged
+// The stored health of an expansion: its named problems and how its members were judged
 const ExpansionHealthSection = ({ expansion }) => {
   const { t } = useTranslation();
   const status = getDefaultExpansionHealthStatus(expansion);
@@ -54,15 +54,15 @@ const ExpansionHealthSection = ({ expansion }) => {
   const headResolved = getHeadResolvedRepositories(health);
   const multipleNamed = getMultipleNamedVersions(health);
   const memberCounts = getMemberClassCounts(health);
-  const description = getStateDescriptionKey(status.state);
+  const description = getHealthDescriptionKey(status, reasons);
 
   return (
     <Box sx={{ mb: 2 }} data-testid="expansion-health">
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         <Typography sx={{ fontSize: '15px', fontWeight: 700, color: 'surface.contrastText' }}>
           {t('repo.expansion_health.title')}
         </Typography>
-        <ExpansionHealthChip status={status} />
+        <ExpansionHealthChip status={status} health={health} />
       </Stack>
       {status.state && FRESHNESS_KEYS[status.freshness] && (
         <Typography sx={{ fontSize: '13px', color: 'warning.main', mt: 0.5 }}>
@@ -73,11 +73,6 @@ const ExpansionHealthSection = ({ expansion }) => {
         {t(description)}
       </Typography>
 
-      {reasons.length > 0 && status.state !== 'unhealthy' && (
-        <Typography sx={{ fontSize: '13px', color: 'secondary.main', mt: 0.5 }}>
-          {t('repo.expansion_health.description_unhealthy')}
-        </Typography>
-      )}
       {reasons.length > 0 && (
         <Box component="ul" sx={{ pl: 2.5, mt: 0.5, mb: 0 }}>
           {reasons.map(reason => (
@@ -108,10 +103,9 @@ const ExpansionHealthSection = ({ expansion }) => {
         </>
       )}
       {multipleNamed.length > 0 && (
-        <>
-          <SubHeading>{t('repo.expansion_health.multiple_named_versions')}</SubHeading>
-          <URLList urls={multipleNamed} />
-        </>
+        <Typography sx={{ fontSize: '13px', color: 'secondary.main', mt: 1.5 }}>
+          {t('repo.expansion_health.multiple_named_versions', { count: multipleNamed.length })}
+        </Typography>
       )}
       {Object.keys(memberCounts).length > 0 && (
         <>
