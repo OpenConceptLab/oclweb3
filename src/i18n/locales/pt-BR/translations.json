@@ -818,7 +818,7 @@
     "evaluated_repo_versions": "Versões de Repo avaliadas",
     "unresolved_repo_versions": "Versões de Repo não resolvidas",
     "resolved_repo_versions": "Versões de Repo resolvidas",
-    "resolved_repo_updates_available": "Novas versões estão disponíveis para algumas versões de repo resolvidas nesta expansão:",
+    "resolved_repo_updates_available": "Há versões mais recentes disponíveis para alguns repositórios que esta expansão usa",
     "version": {
       "vectorized_for_mapper": "Vetorização de conceitos está habilitada para esta versão do repositório",
       "form": {
@@ -1105,14 +1105,15 @@
       "hidden_versions_many": "Mais {{count}} pertencem a outro proprietário e são privadas"
     },
     "release_updates": {
-      "case_head": "Bloqueada em HEAD, e já existe uma versão publicada:",
-      "case_retired": "Bloqueada em uma versão publicada descontinuada:",
-      "case_newer": "Existe uma versão publicada mais recente:",
-      "lock_stays": "O bloqueio permanece nessas versões até que esta expansão seja reconstruída.",
+      "case_head": "Usa HEAD, e já existe uma versão publicada:",
       "compare_first": "Crie primeiro uma expansão similar e compare as duas antes de reconstruir.",
       "released_nudge": "Esta versão da coleção está publicada. Reconstruí-la muda o seu conteúdo. Para mantê-la como está, reconstrua a expansão de HEAD e depois crie uma nova versão a partir de HEAD com Fixar versões de repositório.",
       "compare_with": "Comparar com {{mnemonic}}",
-      "case_unreleased": "Bloqueada em uma versão que não está publicada:"
+      "newer_available": "Há versões mais recentes de {{repo}} disponíveis:",
+      "compare_with_version": "comparar com {{version}}",
+      "not_released": "Usa {{version}}, que não está publicada",
+      "uses_retired": "Usa uma versão descontinuada:",
+      "named_by_reference": "Nomeadas por uma referência:"
     }
   },
   "org": {

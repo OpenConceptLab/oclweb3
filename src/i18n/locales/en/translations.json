@@ -829,7 +829,7 @@
     "evaluated_repo_versions": "Evaluated Repo Versions",
     "unresolved_repo_versions": "Unresolved Repo Versions",
     "resolved_repo_versions": "Resolved Repo Versions",
-    "resolved_repo_updates_available": "New releases are available for some resolved repo versions in this expansion:",
+    "resolved_repo_updates_available": "Newer versions are available for some repositories this expansion uses",
     "version": {
       "vectorized_for_mapper": "Concepts vectorization is enabled for this repository version",
       "semantic_search": {
@@ -1115,14 +1115,15 @@
       "description_unknown": "OCL reported a health state this page doesn't describe yet."
     },
     "release_updates": {
-      "case_head": "Locked to HEAD, and a release now exists:",
-      "case_retired": "Locked to a retired release:",
-      "case_newer": "A newer release exists:",
-      "lock_stays": "The lock stays on these versions until this expansion is rebuilt.",
+      "case_head": "Uses HEAD, and a release now exists:",
       "compare_first": "Create a similar expansion first, then compare the two before you rebuild.",
       "released_nudge": "This collection version is released. A rebuild changes what it holds. To keep it as it is, rebuild HEAD's expansion instead, then create a new version from HEAD with Lock repo versions.",
       "compare_with": "Compare with {{mnemonic}}",
-      "case_unreleased": "Locked to a version that isn't released:"
+      "newer_available": "Newer versions of {{repo}} are available:",
+      "compare_with_version": "compare with {{version}}",
+      "not_released": "Uses {{version}}, which isn't released",
+      "uses_retired": "Uses a retired version:",
+      "named_by_reference": "Named by a reference:"
     }
   },
   "org": {

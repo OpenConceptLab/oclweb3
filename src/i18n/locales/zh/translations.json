@@ -563,7 +563,7 @@
     "could_not_clear_processing": "无法清除处理状态",
     "export_not_ready_tooltip": "此版本的导出仍在生成中",
     "expansion_processing_tooltip": "此扩展仍在构建中",
-    "resolved_repo_updates_available": "此扩展中的部分已解析仓库版本有新发布版本可用：",
+    "resolved_repo_updates_available": "此扩展使用的部分存储库有更新的版本可用",
     "version_url": "版本 URL",
     "previous_version_url": "上一版本 URL",
     "collection": "集合",
@@ -703,14 +703,15 @@
       "description_unknown": "OCL 返回了此页面尚不能描述的健康状态。"
     },
     "release_updates": {
-      "case_head": "锁定在 HEAD，且现已有发布版本：",
-      "case_retired": "锁定在已退役的发布版本：",
-      "case_newer": "已有更新的发布版本：",
-      "lock_stays": "在重建此扩展之前，锁定会保持在这些版本上。",
+      "case_head": "使用 HEAD，且现已有发布版本：",
       "compare_first": "请先创建一个相似的扩展，比较两者后再重建。",
       "released_nudge": "此集合版本已发布。重建会改变其内容。如需保持不变，请改为重建 HEAD 的扩展，然后使用“锁定存储库版本”从 HEAD 创建新版本。",
       "compare_with": "与 {{mnemonic}} 比较",
-      "case_unreleased": "锁定在未发布的版本："
+      "newer_available": "{{repo}} 有更新的版本可用：",
+      "compare_with_version": "与 {{version}} 比较",
+      "not_released": "使用 {{version}}，该版本未发布",
+      "uses_retired": "使用已退役的版本：",
+      "named_by_reference": "由引用指定："
     }
   },
   "org": {

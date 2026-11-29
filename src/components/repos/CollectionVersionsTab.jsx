@@ -33,6 +33,7 @@ import {
   EditOutlined as EditIcon,
   ExpandLess as CollapseIcon,
   ExpandMore as ExpandIcon,
+  InfoOutlined as InfoIcon,
   ListAlt as AttributesIcon,
   MoreVert as MoreVertIcon,
   NewReleases as ReleaseIcon,
@@ -841,12 +842,12 @@ const CollectionVersionsTab = ({
           </TableCell>
           <TableCell sx={{ ...bodyCellSx, width: '1%' }}>
             {showWarning && (
-              <Tooltip title={hasReleaseUpdates ? t('repo.resolved_repo_updates_available') : (deletedLocks ? t('repo.expansion_health.reason_locked_version_deleted', { count: deletedLocks.count }) : t('repo.stale'))}>
+              <Tooltip title={deletedLocks ? t('repo.expansion_health.reason_locked_version_deleted', { count: deletedLocks.count }) : (stale ? t('repo.stale') : t('repo.resolved_repo_updates_available'))}>
                 <IconButton
                   size="small"
                   onClick={() => defaultExpansion && setRebuildExpansion({ ...defaultExpansion, __version: version })}
                 >
-                  <WarningIcon fontSize="small" color="warning" />
+                  {deletedLocks || stale ? <WarningIcon fontSize="small" color="warning" /> : <InfoIcon fontSize="small" color="info" />}
                 </IconButton>
               </Tooltip>
             )}

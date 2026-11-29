@@ -1,13 +1,8 @@
 import { dropVersion } from '../../common/uri.js'
 import { getHealthReasons } from './expansionHealth.js'
 
-// Why a recorded repo version has a newer release, as the "New releases are available" panel says it
-export const UPDATE_CASES = {
-  head: 'repo.release_updates.case_head',
-  retired: 'repo.release_updates.case_retired',
-  unreleased: 'repo.release_updates.case_unreleased',
-  newer: 'repo.release_updates.case_newer',
-}
+// Why resolved-repo-updates lists a recorded repo version, in the order the panel shows them
+export const UPDATE_CASES = ['head', 'retired', 'unreleased', 'newer']
 
 const EXPLICIT_RELATIONS = ['explicit_source_versions', 'explicit_collection_versions']
 const EVALUATED_RELATIONS = ['evaluated_source_versions', 'evaluated_collection_versions']
@@ -35,10 +30,38 @@ const getCase = (oldURL, newURL, recorded) => {
 // moves, leaving out versions a reference, system-version or a lock-built value set keeps
 export const getReleaseUpdates = (expansion, repoUpdates) => {
   const recorded = byURL(expansion, [...EXPLICIT_RELATIONS, ...EVALUATED_RELATIONS])
-  const order = Object.keys(UPDATE_CASES)
   return Object.entries(repoUpdates || {})
     .map(([oldURL, newURL]) => ({oldURL, newURL, case: getCase(oldURL, newURL, recorded[oldURL])}))
-    .sort((a, b) => order.indexOf(a.case) - order.indexOf(b.case))
+    .sort((a, b) => UPDATE_CASES.indexOf(a.case) - UPDATE_CASES.indexOf(b.case))
+}
+
+// URL form: /<orgs|users>/<owner>/<sources|collections>/<short_code>/<version>/
+const getRepoName = url => (url || '').split('/').filter(Boolean)[3] || url
+
+// What the panel says: newer releases grouped by repo, each other case on its own line, and versions a reference names
+export const getReleaseNotice = (expansion, repoUpdates) => {
+  const updates = getReleaseUpdates(expansion, repoUpdates)
+  const newer = []
+  updates.filter(update => update.case === 'newer').forEach(update => {
+    const repoURL = dropVersion(update.oldURL)
+    let group = newer.find(item => item.repoURL === repoURL)
+    if(!group) newer.push(group = {repoURL, name: getRepoName(update.oldURL), updates: []})
+    group.updates.push(update)
+  })
+  const listed = new Set(updates.map(update => update.oldURL))
+  const explicit = Object.values(byURL(expansion, EXPLICIT_RELATIONS)).filter(version => !listed.has(version.version_url))
+  const isRetired = version => version.retired && version.released
+  return {
+    newer,
+    head: updates.filter(update => update.case === 'head'),
+    unreleased: updates.filter(update => update.case === 'unreleased'),
+    retired: [
+      ...updates.filter(update => update.case === 'retired'),
+      ...explicit.filter(isRetired).map(version => ({oldURL: version.version_url, newURL: null, case: 'retired'})),
+    ],
+    named: updates.length ? explicit.filter(version => !isRetired(version)).map(version => version.version_url) : [],
+    count: updates.length,
+  }
 }
 
 // The locked versions deleted since the expansion was built, from its stored health: a default expansion's only

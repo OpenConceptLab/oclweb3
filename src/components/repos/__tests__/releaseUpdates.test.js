@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const i18next = (await import('i18next')).default
 const {
-  UPDATE_CASES, getReleaseUpdates, getDeletedLocks, isReleasedCollectionVersion, getComparableExpansion,
+  getReleaseUpdates, getReleaseNotice, getDeletedLocks, isReleasedCollectionVersion, getComparableExpansion,
   getCompareExpansionsURL, pickExpansion,
 } = await import('../releaseUpdates.js')
 
@@ -81,6 +81,48 @@ test("a version the expansion doesn't list is judged by its URL", () => {
   assert.deepEqual(getReleaseUpdates(expansion, {}), [])
 })
 
+test('newer releases are grouped by repo, apart from HEAD, unreleased, retired and reference-named versions', () => {
+  const recorded = {
+    explicit_source_versions: [
+      {version_url: OTHER_V1, version: 'v1', released: true, retired: false},
+      {version_url: '/orgs/O/sources/R/v1/', version: 'v1', released: true, retired: true},
+    ],
+    evaluated_source_versions: [
+      {version_url: SOURCE_HEAD, version: 'HEAD', released: false, retired: false},
+      {version_url: SOURCE_V1, version: 'v1', released: true, retired: false},
+      {version_url: '/orgs/O/sources/S/v1.5/', version: 'v1.5', released: true, retired: false},
+      {version_url: '/orgs/O/sources/U/v3/', version: 'v3', released: false, retired: false},
+    ],
+    evaluated_collection_versions: [{version_url: VALUE_SET_V1, version: 'v1', released: true, retired: true}],
+  }
+  const notice = getReleaseNotice(recorded, {
+    [SOURCE_V1]: SOURCE_V2, '/orgs/O/sources/S/v1.5/': SOURCE_V2, [SOURCE_HEAD]: SOURCE_V2,
+    '/orgs/O/sources/U/v3/': '/orgs/O/sources/U/v2/', [VALUE_SET_V1]: VALUE_SET_V2,
+  })
+  assert.deepEqual(notice.newer, [{repoURL: SOURCE_HEAD, name: 'S', updates: [
+    {oldURL: SOURCE_V1, newURL: SOURCE_V2, case: 'newer'},
+    {oldURL: '/orgs/O/sources/S/v1.5/', newURL: SOURCE_V2, case: 'newer'},
+  ]}])
+  assert.deepEqual(notice.head, [{oldURL: SOURCE_HEAD, newURL: SOURCE_V2, case: 'head'}])
+  assert.deepEqual(notice.unreleased.map(update => update.oldURL), ['/orgs/O/sources/U/v3/'])
+  // a retired version a reference names has nothing an update would move it to
+  assert.deepEqual(notice.retired, [
+    {oldURL: VALUE_SET_V1, newURL: VALUE_SET_V2, case: 'retired'},
+    {oldURL: '/orgs/O/sources/R/v1/', newURL: null, case: 'retired'},
+  ])
+  assert.deepEqual(notice.named, [OTHER_V1])
+  assert.equal(notice.count, 5)
+})
+
+test('with no update, nothing is listed but a retired version a reference names', () => {
+  const notice = getReleaseNotice(expansion, {})
+  assert.deepEqual(notice.newer, [])
+  assert.deepEqual(notice.named, [])
+  assert.equal(notice.count, 0)
+  // a version both named and moved shows only as moved
+  assert.deepEqual(getReleaseNotice(expansion, {[OTHER_V1]: OTHER_V3}).named, [])
+})
+
 test("deleted locks come from the default expansion's stored health, counted and named as the API gives them", () => {
   const health = {state: 'unhealthy', reasons: [
     {code: 'unresolved_references', count: 1},
@@ -142,8 +184,11 @@ test("the compare page picks each side's expansion from the URL, then the versio
 
 test('every rebuild-offer string is in each language', async () => {
   const keys = [
-    ...Object.values(UPDATE_CASES),
-    ...['lock_stays', 'compare_first', 'released_nudge', 'compare_with'].map(key => `repo.release_updates.${key}`),
+    'repo.resolved_repo_updates_available',
+    ...[
+      'case_head', 'newer_available', 'compare_with_version', 'not_released', 'uses_retired', 'named_by_reference',
+      'compare_first', 'released_nudge', 'compare_with',
+    ].map(key => `repo.release_updates.${key}`),
   ]
   for(const locale of ['en', 'es', 'pt-BR', 'zh']) {
     const translation = JSON.parse(
@@ -151,7 +196,7 @@ test('every rebuild-offer string is in each language', async () => {
     const i18n = i18next.createInstance()
     await i18n.init({lng: locale, resources: {[locale]: {translation}}})
     for(const key of keys) {
-      const text = i18n.t(key, {mnemonic: 'm'})
+      const text = i18n.t(key, {mnemonic: 'm', repo: 'r', version: 'v'})
       assert.notEqual(text, key, `${locale}: ${key}`)
       assert.ok(!text.includes('{{'), `${locale}: ${key} left a placeholder`)
     }
