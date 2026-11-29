@@ -1117,7 +1117,7 @@
     "release_updates": {
       "case_head": "Uses HEAD, and a release now exists:",
       "compare_first": "Create a similar expansion first, then compare the two before you rebuild.",
-      "released_nudge": "This collection version is released. A rebuild can change its members. To keep it as it is, rebuild HEAD's expansion instead, then create a new version from HEAD with Lock repo versions.",
+      "released_nudge": "This collection version is released. A rebuild can change its members. To keep it as it is, rebuild HEAD's expansion instead, then create a new version from HEAD with Copy HEAD's parameters.",
       "compare_with": "Compare with {{mnemonic}}",
       "newer_available": "Newer versions of {{repo}} are available:",
       "compare_with_version": "compare with {{version}}",

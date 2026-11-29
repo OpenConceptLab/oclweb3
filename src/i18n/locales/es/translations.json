@@ -759,7 +759,7 @@
     "release_updates": {
       "case_head": "Usa HEAD, y ya existe una versión publicada:",
       "compare_first": "Cree primero una expansión similar y compare ambas antes de reconstruir.",
-      "released_nudge": "Esta versión de la colección está publicada. Reconstruirla puede cambiar sus miembros. Para mantenerla como está, reconstruya la expansión de HEAD y luego cree una nueva versión a partir de HEAD con Fijar versiones de repositorio.",
+      "released_nudge": "Esta versión de la colección está publicada. Reconstruirla puede cambiar sus miembros. Para mantenerla como está, reconstruya la expansión de HEAD y luego cree una nueva versión a partir de HEAD con Copiar los parámetros de HEAD.",
       "compare_with": "Comparar con {{mnemonic}}",
       "newer_available": "Hay versiones más recientes de {{repo}} disponibles:",
       "compare_with_version": "comparar con {{version}}",
