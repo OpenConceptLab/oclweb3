@@ -177,7 +177,6 @@ const ReleaseUpdatesPanel = ({ expansion, version, expansions, repoUpdates, proc
           <MuiButton
             size="small"
             variant="text"
-            color={released ? 'secondary' : 'primary'}
             sx={{ minWidth: 0, p: 0, textTransform: 'none', fontWeight: 700 }}
             disabled={processing}
             onClick={() => onRebuild(expansion)}

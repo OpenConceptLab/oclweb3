@@ -705,7 +705,7 @@
     "release_updates": {
       "case_head": "使用 HEAD，且现已有发布版本：",
       "compare_first": "请先创建一个相似的扩展，比较两者后再重建。",
-      "released_nudge": "此集合版本已发布。重建会改变其内容。如需保持不变，请改为重建 HEAD 的扩展，然后使用“锁定存储库版本”从 HEAD 创建新版本。",
+      "released_nudge": "此集合版本已发布。重建可能会改变其成员。如需保持不变，请改为重建 HEAD 的扩展，然后使用“锁定存储库版本”从 HEAD 创建新版本。",
       "compare_with": "与 {{mnemonic}} 比较",
       "newer_available": "{{repo}} 有更新的版本可用：",
       "compare_with_version": "与 {{version}} 比较",

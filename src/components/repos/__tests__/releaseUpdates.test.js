@@ -199,6 +199,7 @@ test('every rebuild-offer string is in each language', async () => {
       const text = i18n.t(key, {mnemonic: 'm', repo: 'r', version: 'v'})
       assert.notEqual(text, key, `${locale}: ${key}`)
       assert.ok(!text.includes('{{'), `${locale}: ${key} left a placeholder`)
+      assert.ok(!/holds|lock stays/i.test(text), `${locale}: ${key}`)
     }
   }
 })
