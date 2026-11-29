@@ -100,6 +100,7 @@ import {
 } from './versionsTab.styles';
 
 const PROCESSED_CHIP_FADE_MS = 6000;
+const VISIBLE_WIDTH_VAR = '--versions-visible-width';
 
 const isStaleExpansion = expansion =>
   Boolean(
@@ -202,6 +203,7 @@ const CollectionVersionsTab = ({
   const [expansionMenu, setExpansionMenu] = React.useState({ anchorEl: null, version: null, expansion: null });
 
   const fetchedRepoUpdatesRef = React.useRef(new Set());
+  const tableContainerRef = React.useRef(null);
   const loadedVersionsOnceRef = React.useRef(false);
   const refreshedVersionsRef = React.useRef(false);
   const processingStatusRef = React.useRef({});
@@ -272,6 +274,17 @@ const CollectionVersionsTab = ({
   }, [baseRepoURL, headVersion, page, versionOverrides, versions]);
 
   const { versions: displayVersions } = useProcessingVersions(rawDisplayVersions);
+
+  // a row's details span the whole table, which can be wider than a phone, so they are held to the visible width
+  React.useLayoutEffect(() => {
+    const element = tableContainerRef.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const update = () => element.style.setProperty(VISIBLE_WIDTH_VAR, `${element.clientWidth}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   const fetchExpansions = React.useCallback((version, force = false) => {
     const versionKey = getVersionKey(version);
@@ -866,7 +879,7 @@ const CollectionVersionsTab = ({
             sx={[{ p: 0, borderColor: 'surface.nv80' }, expanded ? { borderBottom: '1px solid' } : { borderBottom: 0 }]}
           >
             <Collapse in={expanded} timeout="auto" unmountOnExit>
-              <Box sx={{ px: 2, py: 1, backgroundColor: 'surface.n96' }}>
+              <Box sx={{ px: 2, py: 1, backgroundColor: 'surface.n96', position: 'sticky', left: 0, maxWidth: `var(${VISIBLE_WIDTH_VAR}, none)` }}>
                 <ExpansionRowList
                   expansions={versionExpansions}
                   loading={versionLoading}
@@ -926,7 +939,7 @@ const CollectionVersionsTab = ({
           {countLabel}
         </Typography>
       </Toolbar>
-      <TableContainer sx={{ flex: 1, minHeight: 0 }}>
+      <TableContainer ref={tableContainerRef} sx={{ flex: 1, minHeight: 0 }}>
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
