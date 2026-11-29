@@ -208,6 +208,8 @@ test("chips use the rules page's labels, with the count after them", async () =>
   const labels = {
     inconsistent_resolution: 'Mixed versions of a source',
     duplicate_repo_versions: 'Source recorded twice',
+    locked_version_deleted: 'Locked version deleted',
+    filter_not_applied: 'Unsupported filter',
     resource_versioned_references: 'Concept-version references',
     unresolved_references: 'References not resolved',
     value_set_without_expansion: 'Value set has no expansion',
@@ -220,10 +222,8 @@ test("chips use the rules page's labels, with the count after them", async () =>
   }
   for(const [code, label] of Object.entries(labels)) {
     assert.equal(i18n.t(getReasonChipKey(code), {count: 1}), label)
-    if(code !== 'duplicate_repo_versions')
-      assert.equal(i18n.t(getReasonChipKey(code), {count: 3}), `${label} (3)`)
+    assert.equal(i18n.t(getReasonChipKey(code), {count: 3}), `${label} (3)`)
   }
-  assert.equal(i18n.t(getReasonChipKey('filter_not_applied'), {count: 1}), 'Unsupported filter')
   assert.equal(i18n.t(HEAD_RESOLVED_CHIP_KEY), 'Uses HEAD')
   assert.equal(i18n.t(NO_MEMBERS_CHIP_KEY), 'No members')
 })
