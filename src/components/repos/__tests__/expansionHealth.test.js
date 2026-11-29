@@ -200,6 +200,34 @@ test('a version summary without reasons names nothing; a queued check says it is
   assert.equal(unknown.key, UNKNOWN_REASON_KEY)
 })
 
+test("chips use the rules page's labels, with the count after them", async () => {
+  const translation = JSON.parse(
+    readFileSync(new URL('../../../i18n/locales/en/translations.json', import.meta.url)).toString())
+  const i18n = i18next.createInstance()
+  await i18n.init({lng: 'en', resources: {en: {translation}}})
+  const labels = {
+    inconsistent_resolution: 'Mixed versions of a source',
+    duplicate_repo_versions: 'Source recorded twice',
+    resource_versioned_references: 'Concept-version references',
+    unresolved_references: 'References not resolved',
+    value_set_without_expansion: 'Value set has no expansion',
+    system_version_unresolved: 'Version parameter not found',
+    unreleased_versions: 'Unreleased content',
+    interim_resource_versions: 'Replaced concept versions',
+    version_mismatches: 'Version mismatch',
+    ambiguous_members: 'References disagree',
+    unattributed_members: 'Members without a reference',
+  }
+  for(const [code, label] of Object.entries(labels)) {
+    assert.equal(i18n.t(getReasonChipKey(code), {count: 1}), label)
+    if(code !== 'duplicate_repo_versions')
+      assert.equal(i18n.t(getReasonChipKey(code), {count: 3}), `${label} (3)`)
+  }
+  assert.equal(i18n.t(getReasonChipKey('filter_not_applied'), {count: 1}), 'Unsupported filter')
+  assert.equal(i18n.t(HEAD_RESOLVED_CHIP_KEY), 'Uses HEAD')
+  assert.equal(i18n.t(NO_MEMBERS_CHIP_KEY), 'No members')
+})
+
 test('no chip or health string calls an expansion healthy or unhealthy', () => {
   for(const locale of ['en', 'es', 'pt-BR', 'zh']) {
     const translation = JSON.parse(
