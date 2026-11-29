@@ -1,11 +1,6 @@
 // The health the API stores for a collection version's default expansion, read for display only
 
-export const HEALTH_STATES = {
-  healthy: {color: 'success', labelKey: 'repo.expansion_health.state_healthy'},
-  head_resolved: {color: 'info', labelKey: 'repo.expansion_health.state_head_resolved'},
-  unhealthy: {color: 'error', labelKey: 'repo.expansion_health.state_unhealthy'},
-  empty: {color: 'default', labelKey: 'repo.expansion_health.state_empty'},
-}
+export const KNOWN_STATES = ['healthy', 'head_resolved', 'unhealthy', 'empty']
 
 // true: current; false: out of date with a recheck queued; null: out of date with nothing queued
 export const getFreshness = isCurrent => {
@@ -35,15 +30,6 @@ export const getVersionHealthStatus = (version, defaultExpansion) => {
   return summary ? toStatus(summary.state, summary.is_current) : null
 }
 
-export const getStateConfig = state => HEALTH_STATES[state] || null
-
-// a state this UI doesn't know yet shows as the API gives it
-export const UNKNOWN_STATE_DESCRIPTION_KEY = 'repo.expansion_health.description_unknown'
-export const getStateDescriptionKey = state => {
-  if(!state) return 'repo.expansion_health.description_checking'
-  return HEALTH_STATES[state] ? `repo.expansion_health.description_${state}` : UNKNOWN_STATE_DESCRIPTION_KEY
-}
-
 export const FRESHNESS_KEYS = {
   pending: 'repo.expansion_health.freshness_pending',
   not_current: 'repo.expansion_health.freshness_not_current',
@@ -56,6 +42,7 @@ export const REASONS = {
   locked_version_deleted: ['repo.expansion_health.reason_locked_version_deleted', 'versions'],
   resource_versioned_references: ['repo.expansion_health.reason_resource_versioned_references'],
   unresolved_references: ['repo.expansion_health.reason_unresolved_references'],
+  filter_not_applied: ['repo.expansion_health.reason_filter_not_applied'],
   value_set_without_expansion: ['repo.expansion_health.reason_value_set_without_expansion'],
   system_version_unresolved: ['repo.expansion_health.reason_system_version_unresolved'],
   unreleased_versions: ['repo.expansion_health.reason_unreleased_versions'],
@@ -94,4 +81,36 @@ export const getMemberClassCounts = health => {
     if(Object.keys(classes).length) byType[resourceType] = classes
   })
   return byType
+}
+
+export const CHECKING_CHIP_KEY = 'repo.expansion_health.chip_checking'
+export const HEAD_RESOLVED_CHIP_KEY = 'repo.expansion_health.chip_head_resolved'
+export const NO_MEMBERS_CHIP_KEY = 'repo.expansion_health.chip_no_members'
+export const getReasonChipKey = code => REASONS[code] ? `repo.expansion_health.chip_${code}` : UNKNOWN_REASON_KEY
+
+// One chip per named problem, then the neutral facts; none when the expansion checks out
+export const getHealthChips = (status, health) => {
+  if(!status) return []
+  const chips = status.state ? getHealthReasons(health).map(reason => ({
+    id: reason.code, key: getReasonChipKey(reason.code), count: reason.count, code: reason.code, problem: true,
+  })) : []
+  if(status.state && (status.state === 'head_resolved' || getHeadResolvedRepositories(health).length))
+    chips.push({id: 'head_resolved', key: HEAD_RESOLVED_CHIP_KEY})
+  if(status.state === 'empty') chips.push({id: 'no_members', key: NO_MEMBERS_CHIP_KEY})
+  if(status.state && !chips.length && !KNOWN_STATES.includes(status.state))
+    chips.push({id: status.state, label: status.state})
+  if(!chips.length && status.freshness === 'pending') chips.push({id: 'checking', key: CHECKING_CHIP_KEY, checking: true})
+  return chips
+}
+
+export const UNKNOWN_STATE_DESCRIPTION_KEY = 'repo.expansion_health.description_unknown'
+const STATE_DESCRIPTIONS = {
+  healthy: 'repo.expansion_health.description_healthy',
+  head_resolved: 'repo.expansion_health.description_head_resolved',
+  empty: 'repo.expansion_health.description_empty',
+}
+export const getHealthDescriptionKey = (status, reasons = []) => {
+  if(!status?.state) return 'repo.expansion_health.description_checking'
+  if(reasons.length) return 'repo.expansion_health.description_problems'
+  return STATE_DESCRIPTIONS[status.state] || UNKNOWN_STATE_DESCRIPTION_KEY
 }

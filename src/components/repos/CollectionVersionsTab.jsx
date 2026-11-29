@@ -66,7 +66,7 @@ import ExpansionForm from './ExpansionForm';
 import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionRowList from './ExpansionRowList';
 import ExpansionHealthChip from './ExpansionHealthChip';
-import { getVersionHealthStatus } from './expansionHealth';
+import { getHealthChips, getVersionHealthStatus } from './expansionHealth';
 import { getDeletedLocks, getReleaseUpdates } from './releaseUpdates';
 import ExternalExportsDialog from './ExternalExportsDialog';
 import ClearProcessingDialog from './ClearProcessingDialog';
@@ -843,10 +843,11 @@ const CollectionVersionsTab = ({
           </TableCell>
           <TableCell sx={bodyCellSx}>
             <VersionStatusIndicator isHead={isHead} released={released} retired={version.retired} />
-            {healthStatus && (
+            {getHealthChips(healthStatus, healthExpansion?.health).length > 0 && (
               <Box sx={{ mt: 0.5 }}>
                 <ExpansionHealthChip
                   status={healthStatus}
+                  health={healthExpansion?.health}
                   onClick={healthExpansion ? () => setDetailsExpansion(healthExpansion) : undefined}
                 />
               </Box>
