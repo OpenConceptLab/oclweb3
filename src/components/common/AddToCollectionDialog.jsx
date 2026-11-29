@@ -6,10 +6,6 @@ import Typography from '@mui/material/Typography'
 import Box from '@mui/material/Box'
 import Alert from '@mui/material/Alert'
 import LockIcon from '@mui/icons-material/LockOutlined'
-import TableHead from '@mui/material/TableHead'
-import TableBody from '@mui/material/TableBody'
-import TableRow from '@mui/material/TableRow'
-import TableCell from '@mui/material/TableCell'
 import { includes, toLower } from 'lodash'
 import { useTranslation } from 'react-i18next'
 import APIService from '../../services/APIService'
@@ -24,9 +20,9 @@ import AutocompleteLoading from './AutocompleteLoading'
 import CascadeSelector from './CascadeSelector'
 import RepoChip from '../repos/RepoChip'
 import RepoTooltip from '../repos/RepoTooltip'
-import UnresolvedReferencesTable from './UnresolvedReferencesTable'
-import ReferenceResultsTable, { LABEL_COLUMN_WIDTH } from './ReferenceResultsTable'
-import { groupReferenceResults, formatReferenceSummary, getAddReferencesOutcome } from './referenceResults'
+import ReferenceOutcomes from './ReferenceOutcomes'
+import { getAddReferencesOutcome } from './referenceResults'
+import { getAddOutcomes, formatAddSummary, getAddDetail } from './referenceOutcomes'
 import { showNotice } from './LimitNotice'
 import { LockTooltip, useNoticeLocks } from './NoticeLocks'
 import { useResourceNoticeLookup } from './useNotices'
@@ -172,10 +168,6 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
   }
 
   const isPending = results === 'pending'
-  const groups = groupReferenceResults(results)
-  const addedCount = groups.added.length
-  const unresolvedCount = groups.unresolved.length
-  const failedCount = groups.failed.length
   const done = results !== null
 
   return (
@@ -293,70 +285,12 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
             )}
 
             {!isPending && (
-              <React.Fragment>
-                <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
-                  {formatReferenceSummary(groups, t)}
-                </Typography>
-
-                {/* Successes */}
-                {addedCount > 0 && (
-                  <Box sx={[{
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    borderRadius: 1,
-                    overflow: 'hidden'
-                  }, failedCount + unresolvedCount > 0 ? {
-                    mb: 2
-                  } : {
-                    mb: 0
-                  }]}>
-                    {groups.added.map((item, idx, arr) => (
-                      <React.Fragment key={item.expression || idx}>
-                        <Box sx={{ px: 1.5, py: 1, bgcolor: 'primary.95', display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Typography
-                            variant="body2"
-                            sx={{
-                              color: "text.secondary",
-                              fontSize: '0.8rem'
-                            }}>
-                            {typeof item.message === 'string' ? item.message : ''}
-                          </Typography>
-                        </Box>
-                        {idx < arr.length - 1 && <Divider />}
-                      </React.Fragment>
-                    ))}
-                  </Box>
-                )}
-
-                {/* Saved, but resolved to nothing */}
-                {unresolvedCount > 0 && (
-                  <UnresolvedReferencesTable items={groups.unresolved} getLabel={extractConceptLabel} sx={failedCount > 0 ? { mb: 2 } : {}} />
-                )}
-
-                {/* Failures */}
-                {failedCount > 0 && (
-                  <ReferenceResultsTable borderColor="error.main">
-                    <TableHead>
-                      <TableRow sx={{ bgcolor: 'error.95' }}>
-                        <TableCell sx={{ fontWeight: 600, width: LABEL_COLUMN_WIDTH, color: 'error.main' }}>{t('addToCollection.reference_header')}</TableCell>
-                        <TableCell sx={{ fontWeight: 600, color: 'error.main' }}>{t('addToCollection.error_header')}</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {groups.failed.map((item, idx) => (
-                        <TableRow key={item.expression || idx} sx={{ verticalAlign: 'top', bgcolor: 'error.95' }}>
-                          <TableCell sx={{ fontSize: '0.8rem', color: 'error.main' }}>
-                            {extractConceptLabel(item.expression)}
-                          </TableCell>
-                          <TableCell sx={{ fontSize: '0.8rem', whiteSpace: 'pre-line', color: 'error.main' }}>
-                            {formatErrorMessage(item.message)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </ReferenceResultsTable>
-                )}
-              </React.Fragment>
+              <ReferenceOutcomes
+                summary={formatAddSummary(results, t)}
+                groups={getAddOutcomes(results)}
+                getLabel={row => extractConceptLabel(row.item.expression)}
+                getDetail={row => getAddDetail(row, t, formatErrorMessage)}
+              />
             )}
           </Box>
         )}

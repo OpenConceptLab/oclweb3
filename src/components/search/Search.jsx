@@ -36,8 +36,7 @@ import DeleteReferencesDialog from '../collections/DeleteReferencesDialog'
 import RemoveFromCollectionDialog from '../collections/RemoveFromCollectionDialog'
 import TransformReferencesDialog from '../collections/TransformReferencesDialog'
 import ConvertReferencesDialog from '../collections/ConvertReferencesDialog'
-import { getTransformAddGroups, getTransformOutcome, getKeptReferencesLabel } from '../collections/referenceTransformUtils'
-import { UNESCAPED } from '../collections/referenceConversionUtils'
+import { getTransformAddGroups, getTransformOutcome, getTransformResults } from '../collections/referenceTransformUtils'
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlined'
 import GAService from '../../services/GAService'
 import QuotaDialog from '../common/QuotaDialog'
@@ -105,6 +104,7 @@ const Search = props => {
   const [transformReferencesOpen, setTransformReferencesOpen] = React.useState(false)
   const [convertReferencesOpen, setConvertReferencesOpen] = React.useState(false)
   const [transformingReferences, setTransformingReferences] = React.useState(false)
+  const [transformResults, setTransformResults] = React.useState(null)
   const [bulkRemoveOpen, setBulkRemoveOpen] = React.useState(false)
   const [bulkRemoving, setBulkRemoving] = React.useState(false)
   const [hierarchy, setHierarchy] = React.useState(defaultDisplay === 'hierarchy')
@@ -703,44 +703,33 @@ const Search = props => {
 
     const addResults = await Promise.all(groups.map(group => addTransformedReferences(group).then(response => ({ group, response }))))
     const outcomes = addResults.map(({ group, response }) => ({ group, ...getTransformOutcome(response, group.items) }))
-    const addedItems = outcomes.reduce((items, outcome) => [...items, ...outcome.addedItems], [])
-    const addFailures = outcomes.reduce((count, outcome) => count + outcome.group.items.length - outcome.addedItems.length, 0)
-    const unresolvedExpressions = outcomes.reduce((expressions, outcome) => [...expressions, ...outcome.unresolvedExpressions], [])
-    // each group's own items, so an include and an exclude proposing one expression aren't confused
-    const keptItems = outcomes.flatMap(outcome => outcome.group.items.filter(
-      item => outcome.unresolvedExpressions.includes(item.proposedExpression)))
-    // the expressions are the API's: React escapes them, so i18next mustn't as well
-    const kept = { references: getKeptReferencesLabel(keptItems, unresolvedExpressions, t), ...UNESCAPED }
+    const addedItems = outcomes.flatMap(outcome => outcome.addedItems)
+    const unresolvedExpressions = outcomes.flatMap(outcome => outcome.unresolvedExpressions)
+    const finish = options => {
+      setTransformingReferences(false)
+      setTransformResults(getTransformResults(outcomes, options))
+      onSelectItem([])
+      fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
+    }
 
     if(unresolvedExpressions.length) {
-      // Replacements saved but resolved to nothing are removed, so their originals stay as they were
+      // replacements saved but resolved to nothing are removed, so their originals stay as they were
       const rollbackResponse = await APIService.new()
         .overrideURL(collectionUrl)
         .appendToUrl('references/')
         .delete({ expressions: unresolvedExpressions })
       if(![200, 204].includes(rollbackResponse?.status)) {
-        setTransformingReferences(false)
-        setAlert({ severity: 'warning', message: t('reference.transform_rollback_failed', { count: unresolvedExpressions.length }) })
-        fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
+        finish({ rollbackFailed: true })
         return
       }
     }
 
     if(!addedItems.length) {
-      setTransformingReferences(false)
-      if(addResults.find(({ response }) => showRefusalNotice(response)))
-        return
-      if(unresolvedExpressions.length) {
-        // nothing was lost: the replacements were removed and every original kept
-        setTransformReferencesOpen(false)
-        onSelectItem([])
-        setAlert({
-          severity: 'warning',
-          message: t('reference.transform_none_resolved', { count: unresolvedExpressions.length, ...kept }),
-        })
+      if(!unresolvedExpressions.length && addResults.find(({ response }) => showRefusalNotice(response))) {
+        setTransformingReferences(false)
         return
       }
-      setAlert({ severity: 'error', message: t('reference.transform_no_references_changed') })
+      finish()
       return
     }
 
@@ -748,30 +737,7 @@ const Search = props => {
       .overrideURL(collectionUrl)
       .appendToUrl('references/')
       .delete({ ids: addedItems.map(item => item.reference.id).filter(Boolean) })
-
-    setTransformingReferences(false)
-    const deleteSucceeded = [200, 204].includes(deleteResponse?.status)
-    if(deleteSucceeded) {
-      setTransformReferencesOpen(false)
-      onSelectItem([])
-      const transformedCount = addedItems.length
-      setAlert({
-        severity: addFailures ? 'warning' : 'success',
-        message: addFailures ?
-          t(
-            unresolvedExpressions.length ? 'reference.transform_partial_unresolved' : 'reference.transform_partial_success',
-            { transformed: transformedCount, failed: addFailures, unresolved: unresolvedExpressions.length, ...kept }
-          ) :
-          t('reference.transform_success', { count: transformedCount }),
-      })
-      fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
-    } else {
-      setAlert({
-        severity: 'warning',
-        message: t('reference.transform_delete_failed', { count: addedItems.length }),
-      })
-      fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
-    }
+    finish({ deleteFailed: ![200, 204].includes(deleteResponse?.status) })
   }
 
   const selectedRows = (result[resource]?.results || []).filter(r => selected.includes(r.version_url || r.url || r.id))
@@ -992,10 +958,14 @@ const Search = props => {
       </Menu>
       <TransformReferencesDialog
         open={transformReferencesOpen}
-        onClose={() => setTransformReferencesOpen(false)}
+        onClose={() => {
+          setTransformReferencesOpen(false)
+          setTransformResults(null)
+        }}
         onConfirm={onTransformReferences}
         references={selectedReferenceObjects}
         loading={transformingReferences}
+        results={transformResults}
       />
       {
         convertReferencesOpen &&
