@@ -854,8 +854,8 @@
       },
       "expansion_dialog": {
         "title": "Expansion for this version",
-        "lock": "Lock repo versions",
-        "lock_help": "Uses the same repository versions as HEAD's expansion. Source versions are saved in the new expansion's parameters, so a rebuild keeps them. Value sets referenced without a version keep the versions HEAD's expansion used, on a rebuild too.",
+        "lock": "Copy HEAD's parameters",
+        "lock_help": "Uses HEAD's expansion parameters, including the versions HEAD's expansion uses, so this version's members match HEAD's. Value sets referenced without a version keep the versions HEAD's expansion used, on a rebuild too.",
         "latest": "Evaluate from scratch",
         "latest_help": "Evaluates every reference again. References without a version use each repository's latest released version, or its HEAD if it has no release.",
         "none": "No expansion",

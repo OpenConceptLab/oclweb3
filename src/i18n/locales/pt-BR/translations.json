@@ -831,8 +831,8 @@
       },
       "expansion_dialog": {
         "title": "Expansão para esta versão",
-        "lock": "Fixar versões de repositório",
-        "lock_help": "Usa as mesmas versões de repositório da expansão do HEAD. As versões de fontes ficam salvas nos parâmetros da nova expansão, então uma reconstrução as mantém. Conjuntos de valores referenciados sem versão mantêm as versões usadas pela expansão do HEAD, também ao reconstruir.",
+        "lock": "Copiar os parâmetros do HEAD",
+        "lock_help": "Usa os parâmetros de expansão do HEAD, incluindo as versões usadas pela expansão do HEAD, para que os membros desta versão correspondam aos do HEAD. Conjuntos de valores referenciados sem versão mantêm as versões usadas pela expansão do HEAD, também ao reconstruir.",
         "latest": "Avaliar do zero",
         "latest_help": "Avalia todas as referências novamente. Referências sem versão usam a versão publicada mais recente de cada repositório, ou o HEAD se não houver nenhuma.",
         "none": "Sem expansão",
