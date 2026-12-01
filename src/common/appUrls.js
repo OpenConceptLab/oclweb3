@@ -2,9 +2,9 @@ import { parseRepoPath } from './repoRoute.js'
 
 const OFFICIAL_ORIGIN = /^https:\/\/app\.(v3\.)?([a-z]+\.)*openconceptlab\.org$/
 
-// TBv3 is at app.v3.<env> and TBv2 at app.v2.<env> and app.classic.<env>; app.<env> serves one of them.
+// TBv3 is at app.v3.<env> and TBv2 at app.v2.<env> (OpenConceptLab/ocl_online#236); app.<env> serves one of them.
 // Every one of those hosts shares its environment's API at api.<env>.
-export const toAPIOrigin = origin => origin.replace(/:\/\/app\.(v[23]\.|classic\.)?/, '://api.')
+export const toAPIOrigin = origin => origin.replace(/:\/\/app\.(v[23]\.)?/, '://api.')
 
 // A configured URL wins. Otherwise an official host links to the same environment's sibling app, and any
 // other deployment has none.
@@ -19,8 +19,8 @@ const resolveSiblingURL = (configured, origin, host) => {
 
 export const resolveMapperURL = (configured, origin) => resolveSiblingURL(configured, origin, 'map')
 
-// app.classic.<env> rather than app.<env>, which serves TBv3 once it becomes the default Term Browser.
-export const resolveTBv2URL = (configured, origin) => resolveSiblingURL(configured, origin, 'app.classic')
+// app.v2.<env> rather than app.<env>, which serves TBv3 once it becomes the default Term Browser.
+export const resolveTBv2URL = (configured, origin) => resolveSiblingURL(configured, origin, 'app.v2')
 
 /*
  * TBv2 serves most TBv3 pages at the same path, so moving across is a host swap. Where TBv2 lacks the page,

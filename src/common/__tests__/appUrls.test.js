@@ -28,17 +28,14 @@ test('every Term Browser host maps to its environment\'s API', () => {
   assert.equal(toAPIOrigin('https://app.v2.openconceptlab.org'), 'https://api.openconceptlab.org')
   assert.equal(toAPIOrigin('https://app.v2.staging.openconceptlab.org'), 'https://api.staging.openconceptlab.org')
   assert.equal(toAPIOrigin('https://app.v3.qa.openconceptlab.org'), 'https://api.qa.openconceptlab.org')
-  assert.equal(toAPIOrigin('https://app.classic.openconceptlab.org'), 'https://api.openconceptlab.org')
-  assert.equal(toAPIOrigin('https://app.classic.qa.openconceptlab.org'), 'https://api.qa.openconceptlab.org')
   assert.equal(toAPIOrigin('https://api.openconceptlab.org'), 'https://api.openconceptlab.org')
 })
 
-test('TBv2: configured URL wins, official hosts map to app.classic of the same environment', () => {
+test('TBv2: configured URL wins, official hosts map to app.v2 of the same environment', () => {
   assert.equal(resolveTBv2URL('https://tb2.example.org/', 'https://tb3.example.org'), 'https://tb2.example.org')
-  assert.equal(resolveTBv2URL('', 'https://app.v3.openconceptlab.org'), 'https://app.classic.openconceptlab.org')
-  assert.equal(resolveTBv2URL('', 'https://app.openconceptlab.org'), 'https://app.classic.openconceptlab.org')
-  assert.equal(resolveTBv2URL(undefined, 'https://app.v3.qa.openconceptlab.org'), 'https://app.classic.qa.openconceptlab.org')
-  assert.equal(resolveTBv2URL('', 'https://app.staging.openconceptlab.org'), 'https://app.classic.staging.openconceptlab.org')
+  assert.equal(resolveTBv2URL('', 'https://app.v3.openconceptlab.org'), 'https://app.v2.openconceptlab.org')
+  assert.equal(resolveTBv2URL('', 'https://app.openconceptlab.org'), 'https://app.v2.openconceptlab.org')
+  assert.equal(resolveTBv2URL(undefined, 'https://app.v3.qa.openconceptlab.org'), 'https://app.v2.qa.openconceptlab.org')
 })
 
 test('TBv2: localhost and custom hosts have no TBv2 without configuration', () => {
