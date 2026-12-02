@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { formatDate } from '../../common/utils';
 import ExpansionHealthChip from './ExpansionHealthChip';
+import RepoChip from './RepoChip';
+import { getRepoFromURL } from './expansionRepoVersions';
 import {
   FRESHNESS_KEYS,
   getDefaultExpansionHealthStatus,
@@ -19,22 +21,29 @@ const MEMBER_CLASSES = ['release', 'head', 'unreleased', 'interim', 'mismatch', 
 // i18next would otherwise escape the slashes in a formatted date
 const UNESCAPED = { interpolation: { escapeValue: false } };
 
-const linkSx = {
-  '& a': { color: 'primary.main', textDecoration: 'none', wordBreak: 'break-word' },
-  '& a:hover': { textDecoration: 'underline' }
-};
-
 // a deleted version has no page to link to
-const URLList = ({ urls, linked = true }) => urls.length ? (
-  <Box component="ul" sx={{ pl: 2.5, mt: 0.5, mb: 0, ...linkSx }}>
+const URLList = ({ urls }) => urls.length ? (
+  <Box component="ul" sx={{ pl: 2.5, mt: 0.5, mb: 0 }}>
     {urls.map(url => (
       <li key={url}>
-        <Typography component="span" sx={{ fontSize: '13px', wordBreak: 'break-word' }}>
-          {linked ? <a href={url} target="_blank" rel="noreferrer">{url}</a> : url}
-        </Typography>
+        <Typography component="span" sx={{ fontSize: '13px', wordBreak: 'break-word' }}>{url}</Typography>
       </li>
     ))}
   </Box>
+) : null;
+
+// Repositories the health names, as small repo chips; a HEAD-resolved one is labelled HEAD
+const RepoChipList = ({ urls, version }) => urls.length ? (
+  <Stack spacing={0.5} sx={{ mt: 0.5, alignItems: 'flex-start' }}>
+    {urls.map(url => {
+      const repo = getRepoFromURL(url, version);
+      return repo ? (
+        <RepoChip key={url} repo={repo} size="small" hideType sx={{ maxWidth: '100%', minWidth: 0 }} />
+      ) : (
+        <Typography key={url} component="span" sx={{ fontSize: '13px', wordBreak: 'break-word' }}>{url}</Typography>
+      );
+    })}
+  </Stack>
 ) : null;
 
 const SubHeading = ({ children }) => (
@@ -85,7 +94,7 @@ const ExpansionHealthSection = ({ expansion }) => {
                   {t('repo.expansion_health.head_objects', { concepts: reason.headConcepts, mappings: reason.headMappings })}
                 </Typography>
               )}
-              <URLList urls={reason.urls} linked={reason.code !== 'locked_version_deleted'} />
+              {reason.code === 'locked_version_deleted' ? <URLList urls={reason.urls} /> : <RepoChipList urls={reason.urls} />}
               {reason.hiddenCount > 0 && (
                 <Typography sx={{ fontSize: '12px', color: 'secondary.main' }}>
                   {t('repo.expansion_health.hidden_versions', { count: reason.hiddenCount })}
@@ -99,7 +108,7 @@ const ExpansionHealthSection = ({ expansion }) => {
       {headResolved.length > 0 && (
         <>
           <SubHeading>{t('repo.expansion_health.head_resolved_repositories')}</SubHeading>
-          <URLList urls={headResolved} />
+          <RepoChipList urls={headResolved} version="HEAD" />
         </>
       )}
       {multipleNamed.length > 0 && (
