@@ -32,7 +32,7 @@ const URLList = ({ urls }) => urls.length ? (
   </Box>
 ) : null;
 
-// Repositories the health names, as small repo chips; a HEAD-resolved one is labelled HEAD
+// Repositories the health names, as small repo chips; a HEAD-resolved one is marked HEAD
 const RepoChipList = ({ urls, version }) => urls.length ? (
   <Stack spacing={0.5} sx={{ mt: 0.5, alignItems: 'flex-start' }}>
     {urls.map(url => {
