@@ -68,7 +68,7 @@ test('a state this UI does not know yet keeps its own name and gets a generic de
   const current = state => ({state, freshness: 'current'})
   assert.equal(getHealthDescriptionKey(current('partly_healthy')), UNKNOWN_STATE_DESCRIPTION_KEY)
   assert.equal(
-    getHealthDescriptionKey(current('unhealthy'), [{code: 'unresolved_references'}]),
+    getHealthDescriptionKey(current('unhealthy'), [{code: 'unresolved_references', problem: true}]),
     'repo.expansion_health.description_problems')
   assert.equal(getHealthDescriptionKey(current('healthy')), 'repo.expansion_health.description_healthy')
   assert.equal(getHealthDescriptionKey({state: null, freshness: 'pending'}), 'repo.expansion_health.description_checking')
@@ -169,6 +169,22 @@ test('each named problem gets its own chip, in the API order, with its count', (
   assert.equal(chips[1].key, 'repo.expansion_health.chip_filter_not_applied')
 })
 
+test('concept-version references are information: a neutral chip after the problems, whatever the stored state', () => {
+  const reasons = [{code: 'resource_versioned_references', count: 2}, {code: 'unresolved_references', count: 1}]
+  const chips = getHealthChips({state: 'unhealthy', freshness: 'current'}, health('unhealthy', {reasons}))
+  assert.deepEqual(chips.map(chip => [chip.id, chip.problem]), [
+    ['unresolved_references', true], ['resource_versioned_references', false]])
+
+  const information = getHealthReasons(health('healthy', {reasons: reasons.slice(0, 1)}))
+  const healthy = 'repo.expansion_health.description_healthy'
+  assert.equal(getHealthDescriptionKey({state: 'healthy', freshness: 'current'}, information), healthy)
+  // stored before the rule changed
+  assert.equal(getHealthDescriptionKey({state: 'unhealthy', freshness: 'current'}, information), healthy)
+  assert.equal(
+    getHealthDescriptionKey({state: 'unhealthy', freshness: 'current'}, information, true),
+    'repo.expansion_health.description_head_resolved')
+})
+
 test('HEAD and no members are neutral facts, after any named problem', () => {
   const head = getHealthChips(
     {state: 'head_resolved', freshness: 'current'},
@@ -246,7 +262,7 @@ test('every health string is in each language, singular and plural', async () =>
     ...Object.values(FRESHNESS_KEYS),
     UNKNOWN_REASON_KEY,
     UNKNOWN_STATE_DESCRIPTION_KEY,
-    ...['title', 'view_details', 'description_checking', 'description_problems', 'checked_at', 'head_resolved_repositories',
+    ...['title', 'view_details', 'description_checking', 'description_problems', 'information', 'checked_at', 'head_resolved_repositories',
       'multiple_named_versions', 'members', 'members_concepts', 'members_mappings', 'head_objects', 'hidden_versions'].map(key => `repo.expansion_health.${key}`),
     ...['healthy', 'head_resolved', 'empty'].map(state => `repo.expansion_health.description_${state}`),
     ...['release', 'head', 'unreleased', 'interim', 'mismatch', 'ambiguous', 'unattributed'].map(
