@@ -36,10 +36,13 @@ import DeleteReferencesDialog from '../collections/DeleteReferencesDialog'
 import RemoveFromCollectionDialog from '../collections/RemoveFromCollectionDialog'
 import TransformReferencesDialog from '../collections/TransformReferencesDialog'
 import ConvertReferencesDialog from '../collections/ConvertReferencesDialog'
-import { getTransformAddGroups, getTransformOutcome } from '../collections/referenceTransformUtils'
+import { getTransformAddGroups, getTransformOutcome, getTransformResults } from '../collections/referenceTransformUtils'
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlined'
 import GAService from '../../services/GAService'
 import QuotaDialog from '../common/QuotaDialog'
+import { showRefusalNotice, takeRefusalNotice } from '../common/LimitNotice'
+import { LockableMenuItem, LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
+import LockIcon from '@mui/icons-material/LockOutlined'
 import { getQuotaError } from '../common/quotaErrors'
 
 const DEFAULT_LIMIT = 25;
@@ -59,6 +62,10 @@ const getCollectionLookupUrl = url => (url || '').replace(/\/(concepts|mappings|
 
 
 const Search = props => {
+  // On a repository page, a notice may lock what removes or replaces a collection's references (NoticeLocks): Remove,
+  // Transform and the bulk remove. Converting has its own lock on the convert dialog's submit, since its preview writes
+  // nothing.
+  const referencesLock = useNoticeLocks()('removeReferences')
   const { setAlert, contextRepo } = React.useContext(OperationsContext);
   const { t } = useTranslation()
   const history = useHistory();
@@ -97,6 +104,7 @@ const Search = props => {
   const [transformReferencesOpen, setTransformReferencesOpen] = React.useState(false)
   const [convertReferencesOpen, setConvertReferencesOpen] = React.useState(false)
   const [transformingReferences, setTransformingReferences] = React.useState(false)
+  const [transformResults, setTransformResults] = React.useState(null)
   const [bulkRemoveOpen, setBulkRemoveOpen] = React.useState(false)
   const [bulkRemoving, setBulkRemoving] = React.useState(false)
   const [hierarchy, setHierarchy] = React.useState(defaultDisplay === 'hierarchy')
@@ -519,8 +527,11 @@ const Search = props => {
     let _filters = omit(params, ['q', 'page', 'page_number', 'page_size', 'limit', 'offset', 'includeSearchMeta', 'verbose', 'order', 'orderBy', 'sortAsc', 'sortDesc', 'display', 'type', 'onlyHierarchyRoot', 'includeRetired'])
     const payload = {rows: [{name: params.q}], target_repo_url: contextRepo?.version_url, filter: _filters || {}}
     APIService.new().overrideURL('/concepts/$match/').post(payload, null, null, {verbose: true, includeSearchMeta: true, semantic: true, reranker: true, ...params}).then(response => {
-      if(requestId !== latestListRequest.current)
+      // a later search replaced this one, but a notice its refusal carries still refreshes the notice strips
+      if(requestId !== latestListRequest.current) {
+        takeRefusalNotice(response)
         return
+      }
       const limitError = getQuotaError(response)
       if(limitError) {
         setQuotaError(limitError)
@@ -643,7 +654,7 @@ const Search = props => {
         onSelectItem([])
         setAlert({ severity: 'success', message: t('reference.remove_success') })
         fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
-      } else {
+      } else if(!showRefusalNotice(response)) {
         setAlert({ severity: 'error', message: response?.data?.detail || t('common.generic_error') })
       }
     })
@@ -692,32 +703,33 @@ const Search = props => {
 
     const addResults = await Promise.all(groups.map(group => addTransformedReferences(group).then(response => ({ group, response }))))
     const outcomes = addResults.map(({ group, response }) => ({ group, ...getTransformOutcome(response, group.items) }))
-    const addedItems = outcomes.reduce((items, outcome) => [...items, ...outcome.addedItems], [])
-    const addFailures = outcomes.reduce((count, outcome) => count + outcome.group.items.length - outcome.addedItems.length, 0)
-    const unresolvedExpressions = outcomes.reduce((expressions, outcome) => [...expressions, ...outcome.unresolvedExpressions], [])
+    const addedItems = outcomes.flatMap(outcome => outcome.addedItems)
+    const unresolvedExpressions = outcomes.flatMap(outcome => outcome.unresolvedExpressions)
+    const finish = options => {
+      setTransformingReferences(false)
+      setTransformResults(getTransformResults(outcomes, options))
+      onSelectItem([])
+      fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
+    }
 
     if(unresolvedExpressions.length) {
-      // Replacements saved but resolved to nothing are removed, so their originals stay as they were
+      // replacements saved but resolved to nothing are removed, so their originals stay as they were
       const rollbackResponse = await APIService.new()
         .overrideURL(collectionUrl)
         .appendToUrl('references/')
         .delete({ expressions: unresolvedExpressions })
       if(![200, 204].includes(rollbackResponse?.status)) {
-        setTransformingReferences(false)
-        setAlert({ severity: 'warning', message: t('reference.transform_rollback_failed', { count: unresolvedExpressions.length }) })
-        fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
+        finish({ rollbackFailed: true })
         return
       }
     }
 
     if(!addedItems.length) {
-      setTransformingReferences(false)
-      setAlert({
-        severity: 'error',
-        message: unresolvedExpressions.length ?
-          t('reference.transform_none_resolved', { count: unresolvedExpressions.length }) :
-          t('reference.transform_no_references_changed'),
-      })
+      if(!unresolvedExpressions.length && addResults.find(({ response }) => showRefusalNotice(response))) {
+        setTransformingReferences(false)
+        return
+      }
+      finish()
       return
     }
 
@@ -725,30 +737,7 @@ const Search = props => {
       .overrideURL(collectionUrl)
       .appendToUrl('references/')
       .delete({ ids: addedItems.map(item => item.reference.id).filter(Boolean) })
-
-    setTransformingReferences(false)
-    const deleteSucceeded = [200, 204].includes(deleteResponse?.status)
-    if(deleteSucceeded) {
-      setTransformReferencesOpen(false)
-      onSelectItem([])
-      const transformedCount = addedItems.length
-      setAlert({
-        severity: addFailures ? 'warning' : 'success',
-        message: addFailures ?
-          t(
-            unresolvedExpressions.length ? 'reference.transform_partial_unresolved' : 'reference.transform_partial_success',
-            { transformed: transformedCount, failed: addFailures, unresolved: unresolvedExpressions.length }
-          ) :
-          t('reference.transform_success', { count: transformedCount }),
-      })
-      fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
-    } else {
-      setAlert({
-        severity: 'warning',
-        message: t('reference.transform_delete_failed', { count: addedItems.length }),
-      })
-      fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
-    }
+    finish({ deleteFailed: ![200, 204].includes(deleteResponse?.status) })
   }
 
   const selectedRows = (result[resource]?.results || []).filter(r => selected.includes(r.version_url || r.url || r.id))
@@ -763,23 +752,27 @@ const Search = props => {
         onSelectItem([])
         setAlert({ severity: 'success', message: t('reference.remove_success') })
         fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
-      } else {
+      } else if(!showRefusalNotice(response)) {
         setAlert({ severity: 'error', message: response?.data?.detail || t('common.generic_error') })
       }
     })
   }
 
   const bulkRemoveFromCollectionAction = isInCollection && isHead && ['concepts', 'mappings'].includes(resource) && isLoggedIn() && selected.length > 0 ? (
-    <Button
-      startIcon={<RemoveCircleOutlineIcon fontSize='inherit' />}
-      variant='contained'
-      size='small'
-      color='error'
-      sx={{textTransform: 'none', whiteSpace: 'nowrap', marginLeft: '8px'}}
-      onClick={() => setBulkRemoveOpen(true)}
-    >
-      {t('reference.remove_from_collection')}
-    </Button>
+    <LockTooltip title={referencesLock} placement='bottom' display='inline-block'>
+      <Button
+        startIcon={<RemoveCircleOutlineIcon fontSize='inherit' />}
+        endIcon={referencesLock ? <LockIcon fontSize='inherit' /> : undefined}
+        disabled={Boolean(referencesLock)}
+        variant='contained'
+        size='small'
+        color='error'
+        sx={{textTransform: 'none', whiteSpace: 'nowrap', marginLeft: '8px'}}
+        onClick={() => setBulkRemoveOpen(true)}
+      >
+        {t('reference.remove_from_collection')}
+      </Button>
+    </LockTooltip>
   ) : null
 
   const closeReferenceActions = () => setReferenceActionsAnchor(null)
@@ -925,7 +918,9 @@ const Search = props => {
         open={Boolean(referenceActionsAnchor)}
         onClose={closeReferenceActions}
       >
-        <MenuItem
+        <LockableMenuItem
+          as={MenuItem}
+          lock={referencesLock}
           onClick={() => {
             closeReferenceActions()
             setTransformReferencesOpen(true)
@@ -935,7 +930,7 @@ const Search = props => {
             <TransformIcon fontSize='small' />
           </ListItemIcon>
           <ListItemText>{t('reference.transform_to_non_versioned')}</ListItemText>
-        </MenuItem>
+        </LockableMenuItem>
         <MenuItem
           onClick={() => {
             closeReferenceActions()
@@ -947,7 +942,9 @@ const Search = props => {
           </ListItemIcon>
           <ListItemText>{t('reference.convert_resource_versioned')}</ListItemText>
         </MenuItem>
-        <MenuItem
+        <LockableMenuItem
+          as={MenuItem}
+          lock={referencesLock}
           onClick={() => {
             closeReferenceActions()
             setDeleteReferencesOpen(true)
@@ -957,14 +954,18 @@ const Search = props => {
             <DeleteForeverIcon fontSize='small' color='error' />
           </ListItemIcon>
           <ListItemText>{t('common.remove')}</ListItemText>
-        </MenuItem>
+        </LockableMenuItem>
       </Menu>
       <TransformReferencesDialog
         open={transformReferencesOpen}
-        onClose={() => setTransformReferencesOpen(false)}
+        onClose={() => {
+          setTransformReferencesOpen(false)
+          setTransformResults(null)
+        }}
         onConfirm={onTransformReferences}
         references={selectedReferenceObjects}
         loading={transformingReferences}
+        results={transformResults}
       />
       {
         convertReferencesOpen &&
@@ -997,6 +998,7 @@ const Search = props => {
         onClose={() => setQuotaError(null)}
         errorCode={quotaError?.errorCode}
         meter={quotaError?.meter}
+        notice={quotaError?.notice}
         surface='tbv3_match'
       />
     </div>

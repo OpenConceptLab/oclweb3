@@ -16,7 +16,9 @@ import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Alert from '@mui/material/Alert'
-import { getTransformPreviewItems } from './referenceTransformUtils'
+import { getTransformPreviewItems, getTransformResultRows } from './referenceTransformUtils'
+import ReferenceOutcomes from '../common/ReferenceOutcomes'
+import { TRANSFORM_OUTCOMES, groupOutcomes, formatTransformSummary, describeError } from '../common/referenceOutcomeUtils'
 
 const expressionSx = {
   fontFamily: 'monospace',
@@ -25,12 +27,39 @@ const expressionSx = {
   maxWidth: '260px',
 }
 
-const TransformReferencesDialog = ({ open, onClose, onConfirm, references, loading }) => {
+const TransformReferencesDialog = ({ open, onClose, onConfirm, references, loading, results }) => {
   const { t } = useTranslation()
-  const previewItems = React.useMemo(() => getTransformPreviewItems(references), [references])
+  const currentItems = React.useMemo(() => getTransformPreviewItems(references), [references])
+  // the selection is cleared once the transform is done, so the result reads the items as they were sent
+  const [sentItems, setSentItems] = React.useState(null)
+  React.useEffect(() => {
+    if(!open)
+      setSentItems(null)
+  }, [open])
+  const previewItems = sentItems || currentItems
   const eligibleItems = previewItems.filter(item => item.eligible)
   const skippedItems = previewItems.filter(item => !item.eligible)
-  const selectedCount = references?.length || 0
+  const selectedCount = previewItems.length
+
+  if(results && sentItems) {
+    const rows = getTransformResultRows(sentItems, results)
+    return (
+      <Dialog open={open} onClose={onClose} maxWidth='md' fullWidth>
+        <DialogTitle>{t('referenceOutcome.transform_result_title')}</DialogTitle>
+        <DialogContent>
+          <ReferenceOutcomes
+            summary={formatTransformSummary(rows, t)}
+            groups={groupOutcomes(rows, TRANSFORM_OUTCOMES)}
+            getLabel={row => row.item.reference?.expression}
+            getDetail={row => (row.detailKey ? t(row.detailKey) : describeError(row.message))}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onClose} variant='contained'>{t('common.close')}</Button>
+        </DialogActions>
+      </Dialog>
+    )
+  }
 
   return (
     <Dialog open={open} onClose={loading ? undefined : onClose} maxWidth='md' fullWidth>
@@ -86,7 +115,10 @@ const TransformReferencesDialog = ({ open, onClose, onConfirm, references, loadi
           {t('common.cancel')}
         </Button>
         <Button
-          onClick={() => onConfirm(eligibleItems)}
+          onClick={() => {
+            setSentItems(previewItems)
+            onConfirm(eligibleItems)
+          }}
           variant='contained'
           disabled={loading || eligibleItems.length === 0}
           startIcon={loading ? <CircularProgress size={16} color='inherit' /> : null}

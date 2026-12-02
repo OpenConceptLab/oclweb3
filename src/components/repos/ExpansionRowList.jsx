@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, CircularProgress, IconButton, Stack, Typography } from '@mui/material';
+import { Box, Chip, CircularProgress, IconButton, Stack, Typography } from '@mui/material';
 import {
   CheckCircleOutlined as DefaultIcon,
   MoreVert as MoreVertIcon,
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import ProcessingChip from '../common/ProcessingChip';
 import ProcessingFlag from './ProcessingFlag';
 import ExpansionHealthChip from './ExpansionHealthChip';
+import RepoVersionChips from './RepoVersionChips';
 import { getDefaultExpansionHealthStatus } from './expansionHealth';
 import ReleaseUpdatesPanel from './ReleaseUpdatesPanel';
 import { isProcessing, isVersionProcessing } from './processingStages';
@@ -17,56 +18,22 @@ import { formatDate } from '../../common/utils';
 import { formatCount } from './versionsTab.styles';
 import { getExpansionCount } from './expansionCounts';
 
-// on a phone the two version lists go under the expansion, each with its own heading
+// on a phone the repo versions go under the expansion, with their own heading
 const rowGridSx = {
   display: 'grid',
   columnGap: 2,
   // eslint-disable-next-line spellcheck/spell-checker
-  gridTemplateColumns: { xs: 'minmax(0, 1fr) 40px', sm: 'minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 40px' },
-  gridTemplateAreas: { xs: '"name menu" "explicit explicit" "evaluated evaluated"', sm: '"name explicit evaluated menu"' }
+  gridTemplateColumns: { xs: 'minmax(0, 1fr) 40px', sm: 'minmax(0, 1.4fr) minmax(0, 2fr) 40px' },
+  gridTemplateAreas: { xs: '"name menu" "versions versions"', sm: '"name versions menu"' }
 };
 const columnHeadingSx = { fontSize: '11px', fontWeight: 700, color: 'secondary.main', textTransform: 'uppercase' };
-
-const renderRepoVersionLabel = version => `${version.owner} / ${version.short_code}:${version.version}`;
-
-const getExplicitRepoVersions = expansion => [
-  ...(expansion?.explicit_source_versions || []),
-  ...(expansion?.explicit_collection_versions || [])
-];
-
-const getEvaluatedRepoVersions = expansion => [
-  ...(expansion?.evaluated_source_versions || []),
-  ...(expansion?.evaluated_collection_versions || [])
-];
-
-const RepoVersionList = ({ versions, emptyLabel, heading, area }) => (
-  <Box sx={{ minWidth: 0, gridArea: area, mt: { xs: 0.75, sm: 0 } }}>
-    <Typography sx={{ ...columnHeadingSx, display: { xs: 'block', sm: 'none' } }}>{heading}</Typography>
-    {versions.length ? versions.map(version => (
-      <Typography
-        key={version.version_url || `${version.owner}-${version.short_code}-${version.version}`}
-        sx={{
-          fontSize: '12px',
-          lineHeight: 1.5,
-          wordBreak: 'break-word',
-          '& a': { color: 'primary.main', textDecoration: 'none' },
-          '& a:hover': { textDecoration: 'underline' }
-        }}
-      >
-        <a href={version.version_url} target="_blank" rel="noreferrer">
-          {renderRepoVersionLabel(version)}
-        </a>
-      </Typography>
-    )) : (
-      <Typography sx={{ fontSize: '12px', color: 'secondary.main' }}>{emptyLabel}</Typography>
-    )}
-  </Box>
-);
 
 // Inline list of a version's expansions, rendered inside the expanded table row
 // instead of a separate dialog — keeps the power-user detail (including exactly
 // which resolved repo version changed) one toggle away without leaving the table.
-// Laid out as three aligned columns: Expansion ID, Explicit Repo Versions, Evaluated Repo Versions.
+// Laid out as two aligned columns: Expansion ID and its repo versions.
+// The Rebuild under an expansion's updates opens the rebuild confirmation, whose own Rebuild follows the version's
+// notices while its Create Similar can still pick another version.
 const ExpansionRowList = ({
   expansions = [],
   loading,
@@ -112,15 +79,12 @@ const ExpansionRowList = ({
     <Box sx={{ py: 0.5 }}>
       <Box sx={{ ...rowGridSx, display: { xs: 'none', sm: 'grid' }, px: 1, pb: 0.5 }}>
         <Typography sx={{ ...columnHeadingSx, gridArea: 'name' }}>{t('repo.expansions')}</Typography>
-        <Typography sx={{ ...columnHeadingSx, gridArea: 'explicit' }}>{t('repo.explicit_repo_versions')}</Typography>
-        <Typography sx={{ ...columnHeadingSx, gridArea: 'evaluated' }}>{t('repo.evaluated_repo_versions')}</Typography>
+        <Typography sx={{ ...columnHeadingSx, gridArea: 'versions' }}>{t('repo.repo_versions')}</Typography>
       </Box>
 
       {expansions.map(expansion => {
         const repoUpdates = getRepoUpdates?.(expansion);
         const stageVersion = getStageVersion?.(expansion) || null;
-        const explicitVersions = getExplicitRepoVersions(expansion);
-        const evaluatedVersions = getEvaluatedRepoVersions(expansion);
 
         return (
           <Box
@@ -141,12 +105,12 @@ const ExpansionRowList = ({
                     {expansion.mnemonic}
                   </Typography>
                   {expansion.default && (
-                    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                      <DefaultIcon sx={{ width: 14, height: 14, color: 'primary.main' }} />
-                      <Typography sx={{ fontSize: '11px', fontWeight: 700, color: 'primary.main', textTransform: 'uppercase' }}>
-                        {t('common.default')}
-                      </Typography>
-                    </Stack>
+                    <Chip
+                      size="small"
+                      icon={<DefaultIcon sx={{ fontSize: '14px !important' }} />}
+                      label={t('common.default')}
+                      sx={{ height: '22px', fontWeight: 600 }}
+                    />
                   )}
                   <ExpansionHealthChip status={getDefaultExpansionHealthStatus(expansion)} health={expansion.health} onClick={() => onSelectExpansion(expansion)} />
                   {isStale(expansion) && (
@@ -169,8 +133,10 @@ const ExpansionRowList = ({
                 </Typography>
               </Box>
 
-              <RepoVersionList versions={explicitVersions} emptyLabel={t('common.none')} heading={t('repo.explicit_repo_versions')} area="explicit" />
-              <RepoVersionList versions={evaluatedVersions} emptyLabel={t('common.none')} heading={t('repo.evaluated_repo_versions')} area="evaluated" />
+              <Box sx={{ minWidth: 0, gridArea: 'versions', mt: { xs: 0.75, sm: 0 } }}>
+                <Typography sx={{ ...columnHeadingSx, display: { xs: 'block', sm: 'none' } }}>{t('repo.repo_versions')}</Typography>
+                <RepoVersionChips expansion={expansion} />
+              </Box>
 
               <IconButton
                 size="small"

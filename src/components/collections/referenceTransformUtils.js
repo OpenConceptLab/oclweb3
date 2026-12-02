@@ -102,17 +102,56 @@ export const getTransformAddGroups = previewItems => {
   return Object.values(groups)
 }
 
-// For a transform's add response: the items whose replacement joined the collection, and the
-// expressions of replacements that were saved but resolved to nothing, to roll back
+// For a transform's add response: the items whose replacement joined the collection, the expressions of
+// replacements that were saved but resolved to nothing, to roll back, and the items not saved with the API's reason
 export const getTransformOutcome = (response, items) => {
   if (![200, 201].includes(response?.status))
-    return { addedItems: [], unresolvedExpressions: [] }
+    return {
+      addedItems: [],
+      unresolvedExpressions: [],
+      failedItems: items.map(item => ({ item, message: response?.detail || response?.error || null })),
+    }
   if (!Array.isArray(response?.data))
-    return { addedItems: items, unresolvedExpressions: [] }
+    return { addedItems: items, unresolvedExpressions: [], failedItems: [] }
   const groups = groupReferenceResults(response.data)
-  const addedExpressions = groups.added.map(item => item.expression)
+  const addedExpressions = groups.added.map(result => result.expression)
+  const unresolvedExpressions = groups.unresolved.map(result => result.expression)
   return {
     addedItems: items.filter(item => addedExpressions.includes(item.proposedExpression)),
-    unresolvedExpressions: groups.unresolved.map(item => item.expression),
+    unresolvedExpressions,
+    failedItems: items
+      .filter(item => !addedExpressions.includes(item.proposedExpression) && !unresolvedExpressions.includes(item.proposedExpression))
+      .map(item => ({ item, message: groups.failed.find(result => result.expression === item.proposedExpression)?.message || null })),
   }
 }
+
+// What happened to each reference sent, by reference id: `rollbackFailed` when the resolved-to-nothing replacements
+// couldn't be removed, `deleteFailed` when the originals of the added ones couldn't be
+export const getTransformResults = (outcomes, { rollbackFailed = false, deleteFailed = false } = {}) => {
+  const results = {}
+  outcomes.forEach(outcome => {
+    outcome.failedItems.forEach(({ item, message }) => {
+      results[item.reference.id] = { key: 'save_failed', message }
+    })
+    outcome.group.items
+      .filter(item => outcome.unresolvedExpressions.includes(item.proposedExpression))
+      .forEach(item => {
+        results[item.reference.id] = rollbackFailed ?
+          { key: 'change_incomplete' } :
+          { key: 'cant_transform', detailKey: 'referenceOutcome.cant_transform_adds_nothing' }
+      })
+    outcome.addedItems.forEach(item => {
+      results[item.reference.id] = { key: rollbackFailed || deleteFailed ? 'change_incomplete' : 'transformed' }
+    })
+  })
+  return results
+}
+
+// One row per reference previewed, those not sent taking their outcome from the preview
+export const getTransformResultRows = (previewItems, results) => (previewItems || []).map(item => {
+  if(item.eligible)
+    return { item, ...(results?.[item.reference.id] || { key: 'save_failed' }) }
+  if(item.reasonKey === 'reference.already_non_versioned')
+    return { item, key: 'already_unversioned' }
+  return { item, key: 'cant_transform', detailKey: item.reasonKey }
+})

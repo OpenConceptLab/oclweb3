@@ -13,12 +13,6 @@ import Select from '@mui/material/Select'
 import MenuItem from '@mui/material/MenuItem'
 import Checkbox from '@mui/material/Checkbox'
 import FormControlLabel from '@mui/material/FormControlLabel'
-import Table from '@mui/material/Table'
-import TableHead from '@mui/material/TableHead'
-import TableBody from '@mui/material/TableBody'
-import TableRow from '@mui/material/TableRow'
-import TableCell from '@mui/material/TableCell'
-import Divider from '@mui/material/Divider'
 import Chip from '@mui/material/Chip'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import { DialogContent, DialogActions } from '@mui/material'
@@ -32,20 +26,12 @@ import CascadeSelector from '../common/CascadeSelector'
 import GroupHeader from '../common/GroupHeader'
 import GroupItems from '../common/GroupItems'
 import AutocompleteLoading from '../common/AutocompleteLoading'
-import UnresolvedReferencesTable from '../common/UnresolvedReferencesTable'
-import { groupReferenceResults, formatReferenceSummary } from '../common/referenceResults'
+import ReferenceOutcomes from '../common/ReferenceOutcomes'
+import { groupReferenceResults } from '../common/referenceResults'
+import { getAddOutcomes, formatAddSummary, getAddDetail } from '../common/referenceOutcomeUtils'
+import { showRefusalNotice } from '../common/LimitNotice'
 
 // ---- error formatting (same pattern as AddToCollectionDialog) ----
-
-const extractLabel = expression => {
-  if (!expression) return expression
-  const parts = expression.replace(/\/$/, '').split('/')
-  for (const resource of ['concepts', 'mappings']) {
-    const idx = parts.lastIndexOf(resource)
-    if (idx !== -1 && parts[idx + 1]) return parts[idx + 1]
-  }
-  return expression
-}
 
 const formatErrorEntry = entry => {
   if (!entry || typeof entry !== 'object') return String(entry)
@@ -102,6 +88,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   const [ids, setIds] = React.useState('')
   const [expression, setExpression] = React.useState('')
   const [includeExclude, setIncludeExclude] = React.useState('include')
+  const [resultsExclude, setResultsExclude] = React.useState(false)
   const [cascadeRequest, setCascadeRequest] = React.useState({})
 
   // Submission state
@@ -203,6 +190,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
     setSubmitting(true)
     setError(null)
     setResults(null)
+    setResultsExclude(includeExclude === 'exclude')
     // CollectionVersionReferencesView (matched by /HEAD/references/) is read-only;
     // strip any version segment so the request hits CollectionReferencesView which handles PUT.
     const refsUrl = collectionUrl.replace(/\/HEAD\//i, '/') + 'references/'
@@ -221,7 +209,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
         } else if (response?.status === 202) {
           setResults('pending')
           if (onSuccess) onSuccess()
-        } else {
+        } else if (!showRefusalNotice(response)) {
           setError((response?.detail || response?.error) || t('common.something_went_wrong'))
         }
       })
@@ -466,73 +454,12 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
           <Box>
             {isPending && <Alert severity="info">{t('addToCollection.request_accepted')}</Alert>}
             {!isPending && (
-              <React.Fragment>
-                <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
-                  {formatReferenceSummary(groups, t)}
-                </Typography>
-
-                {addedCount > 0 && (
-                  <Box sx={[{
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    borderRadius: 1,
-                    overflow: 'hidden'
-                  }, failedCount + unresolvedCount > 0 ? {
-                    mb: 2
-                  } : {
-                    mb: 0
-                  }]}>
-                    {groups.added.map((item, idx, arr) => (
-                      <React.Fragment key={item.expression || idx}>
-                        <Box sx={{ px: 1.5, py: 1, bgcolor: 'primary.95', display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Typography
-                            variant="body2"
-                            sx={{
-                              color: "text.secondary",
-                              fontSize: '0.8rem',
-                              fontFamily: 'monospace',
-                              wordBreak: 'break-all'
-                            }}>
-                            {item.expression}
-                          </Typography>
-                        </Box>
-                        {idx < arr.length - 1 && <Divider />}
-                      </React.Fragment>
-                    ))}
-                  </Box>
-                )}
-
-                {unresolvedCount > 0 && (
-                  <UnresolvedReferencesTable items={groups.unresolved} getLabel={extractLabel} sx={failedCount > 0 ? { mb: 2 } : {}} />
-                )}
-
-                {failedCount > 0 && (
-                  <Table size="small" sx={{ border: '1px solid', borderColor: 'error.main', borderRadius: 1, overflow: 'hidden' }}>
-                    <TableHead>
-                      <TableRow sx={{ bgcolor: 'error.95' }}>
-                        <TableCell sx={{ fontWeight: 600, width: '40%', color: 'error.main' }}>
-                          {t('addToCollection.reference_header')}
-                        </TableCell>
-                        <TableCell sx={{ fontWeight: 600, color: 'error.main' }}>
-                          {t('addToCollection.error_header')}
-                        </TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {groups.failed.map((item, idx) => (
-                        <TableRow key={item.expression || idx} sx={{ bgcolor: 'error.95' }}>
-                          <TableCell sx={{ fontSize: '0.8rem', color: 'error.main' }}>
-                            {extractLabel(item.expression)}
-                          </TableCell>
-                          <TableCell sx={{ fontSize: '0.8rem', whiteSpace: 'pre-line', color: 'error.main' }}>
-                            {formatErrorMessage(item.message)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </React.Fragment>
+              <ReferenceOutcomes
+                summary={formatAddSummary(results, t)}
+                groups={getAddOutcomes(results, { exclude: resultsExclude })}
+                getLabel={row => row.item.expression}
+                getDetail={row => getAddDetail(row, t, formatErrorMessage)}
+              />
             )}
           </Box>
         )}
