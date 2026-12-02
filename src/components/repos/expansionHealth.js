@@ -51,9 +51,11 @@ export const REASONS = {
   ambiguous_members: ['repo.expansion_health.reason_ambiguous_members'],
   unattributed_members: ['repo.expansion_health.reason_unattributed_members'],
 }
+// facts the API lists among the reasons that don't make an expansion a problem
+export const INFORMATION_REASONS = ['resource_versioned_references']
 export const UNKNOWN_REASON_KEY = 'repo.expansion_health.reason_unknown'
 
-// Each reason as {code, count, key, urls, hiddenCount, headConcepts, headMappings}, in the API's order
+// Each reason as {code, count, key, problem, urls, hiddenCount, headConcepts, headMappings}, in the API's order
 export const getHealthReasons = health => (health?.reasons || []).filter(reason => reason?.code).map(reason => {
   const [key, urlField] = REASONS[reason.code] || [UNKNOWN_REASON_KEY]
   const count = Number(reason.count) || 0
@@ -62,6 +64,7 @@ export const getHealthReasons = health => (health?.reasons || []).filter(reason 
     code: reason.code,
     count,
     key,
+    problem: !INFORMATION_REASONS.includes(reason.code),
     urls,
     // a deleted lock on another owner's private version is counted but not named
     hiddenCount: reason.code === 'locked_version_deleted' ? Math.max(count - urls.length, 0) : 0,
@@ -91,9 +94,10 @@ export const getReasonChipKey = code => REASONS[code] ? `repo.expansion_health.c
 // One chip per named problem, then the neutral facts; none when the expansion checks out
 export const getHealthChips = (status, health) => {
   if(!status) return []
-  const chips = status.state ? getHealthReasons(health).map(reason => ({
-    id: reason.code, key: getReasonChipKey(reason.code), count: reason.count, code: reason.code, problem: true,
-  })) : []
+  const reasons = status.state ? getHealthReasons(health) : []
+  const chips = [...reasons.filter(reason => reason.problem), ...reasons.filter(reason => !reason.problem)].map(reason => ({
+    id: reason.code, key: getReasonChipKey(reason.code), count: reason.count, code: reason.code, problem: reason.problem,
+  }))
   if(status.state && (status.state === 'head_resolved' || getHeadResolvedRepositories(health).length))
     chips.push({id: 'head_resolved', key: HEAD_RESOLVED_CHIP_KEY})
   if(status.state === 'empty') chips.push({id: 'no_members', key: NO_MEMBERS_CHIP_KEY})
@@ -109,8 +113,10 @@ const STATE_DESCRIPTIONS = {
   head_resolved: 'repo.expansion_health.description_head_resolved',
   empty: 'repo.expansion_health.description_empty',
 }
-export const getHealthDescriptionKey = (status, reasons = []) => {
+// Health stored before a reason became information still says unhealthy: without a problem left, HEAD decides
+export const getHealthDescriptionKey = (status, reasons = [], usesHead = false) => {
   if(!status?.state) return 'repo.expansion_health.description_checking'
-  if(reasons.length) return 'repo.expansion_health.description_problems'
+  if(reasons.some(reason => reason.problem)) return 'repo.expansion_health.description_problems'
+  if(status.state === 'unhealthy' && reasons.length) return STATE_DESCRIPTIONS[usesHead ? 'head_resolved' : 'healthy']
   return STATE_DESCRIPTIONS[status.state] || UNKNOWN_STATE_DESCRIPTION_KEY
 }

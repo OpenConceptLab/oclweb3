@@ -685,6 +685,7 @@
       "description_healthy": "每个未指定版本的引用都解析到其存储库的同一个已发布版本，且每个成员都在其引用解析到的版本中。",
       "description_head_resolved": "一致，但至少有一个存储库解析到 HEAD，而 HEAD 仍可能变化。",
       "description_problems": "OCL 在此扩展中发现以下问题：",
+      "information": "信息",
       "description_empty": "此扩展没有成员。",
       "description_checking": "正在首次检查健康状况。",
       "checked_at": "检查于 {{date}}",

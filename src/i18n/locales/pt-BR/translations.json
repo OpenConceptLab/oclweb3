@@ -1080,6 +1080,7 @@
       "description_healthy": "Cada referência sem versão resolve para uma única versão publicada do seu repositório, e cada membro está na versão para a qual sua referência resolveu.",
       "description_head_resolved": "Consistente, mas pelo menos um repositório resolve para HEAD, que ainda pode mudar.",
       "description_problems": "O OCL encontrou estes problemas nesta expansão:",
+      "information": "Informações",
       "description_empty": "Esta expansão não tem membros.",
       "description_checking": "A saúde está sendo verificada pela primeira vez.",
       "checked_at": "Verificada em {{date}}",

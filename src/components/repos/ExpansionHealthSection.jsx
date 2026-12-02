@@ -52,6 +52,32 @@ const SubHeading = ({ children }) => (
   </Typography>
 );
 
+const ReasonList = ({ reasons }) => {
+  const { t } = useTranslation();
+  return reasons.length ? (
+    <Box component="ul" sx={{ pl: 2.5, mt: 0.5, mb: 0 }}>
+      {reasons.map(reason => (
+        <li key={reason.code}>
+          <Typography sx={{ fontSize: '13px' }}>
+            {t(reason.key, { count: reason.count, code: reason.code })}
+          </Typography>
+          {(reason.headConcepts > 0 || reason.headMappings > 0) && (
+            <Typography sx={{ fontSize: '12px', color: 'secondary.main' }}>
+              {t('repo.expansion_health.head_objects', { concepts: reason.headConcepts, mappings: reason.headMappings })}
+            </Typography>
+          )}
+          {reason.code === 'locked_version_deleted' ? <URLList urls={reason.urls} /> : <RepoChipList urls={reason.urls} />}
+          {reason.hiddenCount > 0 && (
+            <Typography sx={{ fontSize: '12px', color: 'secondary.main' }}>
+              {t('repo.expansion_health.hidden_versions', { count: reason.hiddenCount })}
+            </Typography>
+          )}
+        </li>
+      ))}
+    </Box>
+  ) : null;
+};
+
 // The stored health of an expansion: its named problems and how its members were judged
 const ExpansionHealthSection = ({ expansion }) => {
   const { t } = useTranslation();
@@ -63,7 +89,9 @@ const ExpansionHealthSection = ({ expansion }) => {
   const headResolved = getHeadResolvedRepositories(health);
   const multipleNamed = getMultipleNamedVersions(health);
   const memberCounts = getMemberClassCounts(health);
-  const description = getHealthDescriptionKey(status, reasons);
+  const problems = reasons.filter(reason => reason.problem);
+  const information = reasons.filter(reason => !reason.problem);
+  const description = getHealthDescriptionKey(status, reasons, headResolved.length > 0);
 
   return (
     <Box sx={{ mb: 2 }} data-testid="expansion-health">
@@ -82,27 +110,12 @@ const ExpansionHealthSection = ({ expansion }) => {
         {t(description)}
       </Typography>
 
-      {reasons.length > 0 && (
-        <Box component="ul" sx={{ pl: 2.5, mt: 0.5, mb: 0 }}>
-          {reasons.map(reason => (
-            <li key={reason.code}>
-              <Typography sx={{ fontSize: '13px' }}>
-                {t(reason.key, { count: reason.count, code: reason.code })}
-              </Typography>
-              {(reason.headConcepts > 0 || reason.headMappings > 0) && (
-                <Typography sx={{ fontSize: '12px', color: 'secondary.main' }}>
-                  {t('repo.expansion_health.head_objects', { concepts: reason.headConcepts, mappings: reason.headMappings })}
-                </Typography>
-              )}
-              {reason.code === 'locked_version_deleted' ? <URLList urls={reason.urls} /> : <RepoChipList urls={reason.urls} />}
-              {reason.hiddenCount > 0 && (
-                <Typography sx={{ fontSize: '12px', color: 'secondary.main' }}>
-                  {t('repo.expansion_health.hidden_versions', { count: reason.hiddenCount })}
-                </Typography>
-              )}
-            </li>
-          ))}
-        </Box>
+      <ReasonList reasons={problems} />
+      {information.length > 0 && (
+        <>
+          <SubHeading>{t('repo.expansion_health.information')}</SubHeading>
+          <ReasonList reasons={information} />
+        </>
       )}
 
       {headResolved.length > 0 && (
