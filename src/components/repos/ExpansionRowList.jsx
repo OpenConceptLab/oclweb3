@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Button as MuiButton, CircularProgress, IconButton, Stack, Typography } from '@mui/material';
+import { Box, Button as MuiButton, Chip, CircularProgress, IconButton, Stack, Typography } from '@mui/material';
 import {
   CheckCircleOutlined as DefaultIcon,
   MoreVert as MoreVertIcon,
@@ -10,13 +10,16 @@ import { useTranslation } from 'react-i18next';
 
 import ProcessingChip from '../common/ProcessingChip';
 import ProcessingFlag from './ProcessingFlag';
+import ExpansionHealthChip from './ExpansionHealthChip';
+import RepoVersionChips from './RepoVersionChips';
+import { getDefaultExpansionHealthStatus } from './expansionHealth';
 import { isProcessing } from './processingStages';
 import { dropVersion, formatDate } from '../../common/utils';
 import { formatCount } from './versionsTab.styles';
 import { getExpansionCount } from './expansionCounts';
 
 // eslint-disable-next-line spellcheck/spell-checker
-const GRID_COLUMNS = 'minmax(200px, 1.4fr) minmax(160px, 1fr) minmax(160px, 1fr) 40px';
+const GRID_COLUMNS = 'minmax(200px, 1.4fr) minmax(240px, 2fr) 40px';
 
 const labelFromVersionUrl = url => {
   const parts = url.split('/').filter(Boolean);
@@ -25,45 +28,10 @@ const labelFromVersionUrl = url => {
   return url;
 };
 
-const renderRepoVersionLabel = version => `${version.owner} / ${version.short_code}:${version.version}`;
-
-const getExplicitRepoVersions = expansion => [
-  ...(expansion?.explicit_source_versions || []),
-  ...(expansion?.explicit_collection_versions || [])
-];
-
-const getEvaluatedRepoVersions = expansion => [
-  ...(expansion?.evaluated_source_versions || []),
-  ...(expansion?.evaluated_collection_versions || [])
-];
-
-const RepoVersionList = ({ versions, emptyLabel }) => (
-  <Box sx={{ minWidth: 0 }}>
-    {versions.length ? versions.map(version => (
-      <Typography
-        key={version.version_url || `${version.owner}-${version.short_code}-${version.version}`}
-        sx={{
-          fontSize: '12px',
-          lineHeight: 1.5,
-          wordBreak: 'break-word',
-          '& a': { color: 'primary.main', textDecoration: 'none' },
-          '& a:hover': { textDecoration: 'underline' }
-        }}
-      >
-        <a href={version.version_url} target="_blank" rel="noreferrer">
-          {renderRepoVersionLabel(version)}
-        </a>
-      </Typography>
-    )) : (
-      <Typography sx={{ fontSize: '12px', color: 'secondary.main' }}>{emptyLabel}</Typography>
-    )}
-  </Box>
-);
-
 // Inline list of a version's expansions, rendered inside the expanded table row
 // instead of a separate dialog — keeps the power-user detail (including exactly
 // which resolved repo version changed) one toggle away without leaving the table.
-// Laid out as three aligned columns: Expansion ID, Explicit Repo Versions, Evaluated Repo Versions.
+// Laid out as two aligned columns: Expansion ID and its repo versions.
 // The Rebuild under an expansion's updates opens the rebuild confirmation, whose own Rebuild follows the version's
 // notices while its Create Similar can still pick another version.
 const ExpansionRowList = ({
@@ -111,10 +79,7 @@ const ExpansionRowList = ({
           {t('repo.expansions')}
         </Typography>
         <Typography sx={{ fontSize: '11px', fontWeight: 700, color: 'secondary.main', textTransform: 'uppercase' }}>
-          {t('repo.explicit_repo_versions')}
-        </Typography>
-        <Typography sx={{ fontSize: '11px', fontWeight: 700, color: 'secondary.main', textTransform: 'uppercase' }}>
-          {t('repo.evaluated_repo_versions')}
+          {t('repo.repo_versions')}
         </Typography>
         <span />
       </Box>
@@ -123,8 +88,6 @@ const ExpansionRowList = ({
         const repoUpdates = getRepoUpdates?.(expansion);
         const hasRepoUpdates = repoUpdates && Object.keys(repoUpdates).length > 0;
         const stageVersion = getStageVersion?.(expansion) || null;
-        const explicitVersions = getExplicitRepoVersions(expansion);
-        const evaluatedVersions = getEvaluatedRepoVersions(expansion);
 
         return (
           <Box
@@ -145,13 +108,14 @@ const ExpansionRowList = ({
                     {expansion.mnemonic}
                   </Typography>
                   {(expansion.default || expansion.auto) && (
-                    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                      <DefaultIcon sx={{ width: 14, height: 14, color: 'primary.main' }} />
-                      <Typography sx={{ fontSize: '11px', fontWeight: 700, color: 'primary.main', textTransform: 'uppercase' }}>
-                        {t('common.default')}
-                      </Typography>
-                    </Stack>
+                    <Chip
+                      size="small"
+                      icon={<DefaultIcon sx={{ fontSize: '14px !important' }} />}
+                      label={t('common.default')}
+                      sx={{ height: '22px', fontWeight: 600 }}
+                    />
                   )}
+                  <ExpansionHealthChip status={getDefaultExpansionHealthStatus(expansion)} health={expansion.health} onClick={() => onSelectExpansion(expansion)} />
                   {isStale(expansion) && (
                     <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
                       <WarningIcon sx={{ width: 14, height: 14, color: 'error.main' }} />
@@ -172,8 +136,7 @@ const ExpansionRowList = ({
                 </Typography>
               </Box>
 
-              <RepoVersionList versions={explicitVersions} emptyLabel={t('common.none')} />
-              <RepoVersionList versions={evaluatedVersions} emptyLabel={t('common.none')} />
+              <RepoVersionChips expansion={expansion} />
 
               <IconButton
                 size="small"
