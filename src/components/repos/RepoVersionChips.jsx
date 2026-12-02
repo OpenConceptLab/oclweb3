@@ -28,7 +28,7 @@ const RepoVersionChips = ({ expansion, emptyLabel }) => {
   return (
     <Stack spacing={0.5} sx={{ minWidth: 0 }}>
       {items.map(item => (
-        <Stack key={item.key} direction="row" spacing={0.25} sx={{ alignItems: 'center', minWidth: 0 }}>
+        <Stack key={item.key} direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
           <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0, minWidth: '32px' }}>
             {item.explicit && <Flag title={t('repo.repo_version_explicit_tooltip')} Icon={ExplicitIcon} />}
             {item.evaluated && <Flag title={t('repo.repo_version_evaluated_tooltip')} Icon={EvaluatedIcon} />}
