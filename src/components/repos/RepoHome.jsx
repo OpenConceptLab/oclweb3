@@ -95,6 +95,7 @@ const RepoHome = () => {
   const [{repo, repoRoute}, setRepoState] = React.useState({repo: false, repoRoute: null})
   const [owner, setOwner] = React.useState(false)
   const [repoSummary, setRepoSummary] = React.useState(false)
+  const [repoSummaryFailed, setRepoSummaryFailed] = React.useState(false)
   const [versions, setVersions] = React.useState(false)
   const [versionsLoading, setVersionsLoading] = React.useState(true)
   const [versionsHeaders, setVersionsHeaders] = React.useState(false)
@@ -125,6 +126,7 @@ const RepoHome = () => {
   const [versionPending, setVersionPending] = React.useState(!route.version)
   const prevRouteRef = React.useRef(null)
   const versionCacheRef = React.useRef({})
+  const summaryRequestRef = React.useRef(0)
   // False once this page is gone (e.g. moved to another repository): its late responses must not navigate or set the context repo
   const aliveRef = React.useRef(true)
   // True in a response that comes back after the page moved to another version: prevRouteRef is the route it's on by then
@@ -317,10 +319,14 @@ const RepoHome = () => {
   }
 
   const fetchRepoSummary = () => {
+    const request = ++summaryRequestRef.current
     setRepoSummary(false)
+    setRepoSummaryFailed(false)
     APIService.new().overrideURL(getURL()).appendToUrl('summary/').get(null, null, {verbose: true}, true).then(response => {
-      if(aliveRef.current && !hasLeftVersion())
-        setRepoSummary(response?.data || false)
+      if(!aliveRef.current || hasLeftVersion() || request !== summaryRequestRef.current)
+        return
+      setRepoSummary(response?.data || false)
+      setRepoSummaryFailed(!response?.data)
     })
   }
 
@@ -754,7 +760,7 @@ const RepoHome = () => {
                   } : {
                     width: '12px !important'
                   }]}>
-                    <RepoSummary repo={repo} summary={repoSummary} show={showSummary} onShow={() => setShowSummary(!showSummary)} />
+                    <RepoSummary repo={repo} summary={repoSummary} failed={repoSummaryFailed} show={showSummary} onShow={() => setShowSummary(!showSummary)} />
                   </Paper>
               }
             </React.Fragment>

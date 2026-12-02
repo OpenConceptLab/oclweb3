@@ -32,8 +32,6 @@ import { getResourceCounts } from './summaryCounts'
 
 const SkeletonText = () => (<Skeleton width={60} variant='text' />)
 
-const formatCount = count => count === false ? '…' : count.toLocaleString()
-
 
 const PropertyChip = ({label, icon, ...rest}) => {
   return (
@@ -47,7 +45,7 @@ const PropertyChip = ({label, icon, ...rest}) => {
   )
 }
 
-const RepoSummary = ({ repo, summary, show, onShow }) => {
+const RepoSummary = ({ repo, summary, failed, show, onShow }) => {
   const { t } = useTranslation()
   const { setAlert } = React.useContext(OperationsContext);
   const [viewAll, setViewAll] = React.useState(false)
@@ -58,6 +56,8 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
 
   const repoSubType = repo?.source_type || repo?.collection_type
   const isLoading = isEmpty(summary)
+  const unknown = failed ? '—' : <SkeletonText />
+  const formatCount = count => count === false ? (failed ? '—' : '…') : count.toLocaleString()
   const concepts = getResourceCounts(repo, isLoading ? false : summary, 'concepts')
   const mappings = getResourceCounts(repo, isLoading ? false : summary, 'mappings')
   const mapTypes = isLoading ? false : (summary?.mappings?.map_type?.length || 0)
@@ -147,7 +147,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
             <ListItemText
               primary={
                 concepts.active === false ?
-                  <SkeletonText /> :
+                  unknown :
                   <Trans
                     i18nKey={isCollection ? 'repo.summary_concepts_with_retired' : 'repo.summary_active_concepts_from_total'}
                     values={mapValues(concepts, formatCount)}
@@ -165,7 +165,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
             <ListItemText
               primary={
                 mappings.active === false ?
-                  <SkeletonText /> :
+                  unknown :
                   <Trans
                     i18nKey={isCollection ? 'repo.summary_mappings_with_retired' : 'repo.summary_active_mappings_from_total'}
                     values={mapValues(mappings, formatCount)}
@@ -183,7 +183,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
             <ListItemText
               primary={
                 locales === false ?
-                  <SkeletonText /> :
+                  unknown :
                   <>{pluralize(locales, t('repo.locale'), t('repo.locales'))}</>
               }
               sx={{
@@ -198,7 +198,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
             <ListItemText
               primary={
                 conceptClasses === false ?
-                  <SkeletonText /> :
+                  unknown :
                   <>{pluralize(conceptClasses, t('concept.concept_class'), t('concept.concept_classes'))}</>
               }
               sx={{
@@ -213,7 +213,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
             <ListItemText
               primary={
                 datatypes === false ?
-                  <SkeletonText /> :
+                  unknown :
                   <>{pluralize(datatypes, t('concept.datatype'), t('concept.datatypes'))}</>
               }
               sx={{
@@ -228,7 +228,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
             <ListItemText
               primary={
                 nameTypes === false ?
-                  <SkeletonText /> :
+                  unknown :
                   <>{pluralize(nameTypes, t('concept.name_types'), t('concept.name_types'))}</>
               }
               sx={{
@@ -243,7 +243,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
             <ListItemText
               primary={
                 mapTypes === false ?
-                  <SkeletonText /> :
+                  unknown :
                   <>{pluralize(mapTypes, t('mapping.map_type'), t('mapping.map_types'))}</>
               }
               sx={{
@@ -261,7 +261,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
                   <ListItemText
                     primary={
                       concepts.active === false ?
-                        <SkeletonText /> :
+                        unknown :
                         <Trans
                           i18nKey='repo.summary_concepts_references'
                           values={{count: summary.references.concepts?.toLocaleString()}}
@@ -279,7 +279,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
                   <ListItemText
                     primary={
                       mappings.active === false ?
-                        <SkeletonText /> :
+                        unknown :
                         <Trans
                           i18nKey='repo.summary_mappings_references'
                           values={{count: summary.references.mappings?.toLocaleString()}}
@@ -301,7 +301,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
                 <ListItemText
                   primary={
                     totalVersions === false ?
-                      <SkeletonText /> :
+                      unknown :
                       <Trans
                         i18nKey='repo.summary_released_versions_from_total'
                         values={{released: releasedVersions?.toLocaleString(), unreleased: ((totalVersions || 0) - (releasedVersions || 0))?.toLocaleString()}}
