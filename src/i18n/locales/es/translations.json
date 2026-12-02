@@ -799,6 +799,7 @@
       "case_head": "Usa HEAD, y ya existe una versión publicada:",
       "compare_first": "Cree primero una expansión similar y compare ambas antes de reconstruir.",
       "released_nudge": "Esta versión de la colección está publicada. Reconstruirla puede cambiar sus miembros. Para mantenerla como está, reconstruya la expansión de HEAD y luego cree una nueva versión a partir de HEAD con Copiar los parámetros de HEAD.",
+      "locks_recalculated": "Una reconstrucción vuelve a calcular los bloqueos de esta expansión. Las referencias que no nombran una versión pueden pasar a versiones publicadas más recientes.",
       "compare_with": "Comparar con {{mnemonic}}",
       "newer_available": "Hay versiones más recientes de {{repo}} disponibles:",
       "compare_with_version": "comparar con {{version}}",

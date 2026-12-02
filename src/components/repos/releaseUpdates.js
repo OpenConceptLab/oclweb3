@@ -75,6 +75,9 @@ export const getDeletedLocks = expansion => {
 // A released collection version is better left as it is, with a fixed version made from HEAD
 export const isReleasedCollectionVersion = version => Boolean(version?.released) && version?.version !== 'HEAD' && version?.id !== 'HEAD'
 
+// A rebuild works the locks out again, except for a version made with Copy HEAD's parameters, which keeps what it copied
+export const doesRebuildRecalculateLocks = expansion => Boolean(expansion) && expansion.built_with !== 'lock'
+
 // The newest other expansion of the same version, made after this one: what a Create similar produced
 export const getComparableExpansion = (expansion, expansions = []) => {
   const createdAt = new Date(expansion?.created_on || 0).getTime()

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const i18next = (await import('i18next')).default
 const {
-  getReleaseUpdates, getReleaseNotice, getDeletedLocks, isReleasedCollectionVersion, getComparableExpansion,
+  getReleaseUpdates, getReleaseNotice, getDeletedLocks, doesRebuildRecalculateLocks, isReleasedCollectionVersion, getComparableExpansion,
   getCompareExpansionsURL, pickExpansion,
 } = await import('../releaseUpdates.js')
 
@@ -182,12 +182,19 @@ test("the compare page picks each side's expansion from the URL, then the versio
   assert.equal(pickExpansion(null, ['a/'], 'default/'), false)
 })
 
+test('a rebuild recalculates the locks, except where the version was made with Copy HEAD\'s parameters', () => {
+  assert.equal(doesRebuildRecalculateLocks({built_with: 'lock'}), false)
+  assert.equal(doesRebuildRecalculateLocks({built_with: 'latest'}), true)
+  assert.equal(doesRebuildRecalculateLocks({built_with: null}), true)
+  assert.equal(doesRebuildRecalculateLocks(null), false)
+})
+
 test('every rebuild-offer string is in each language', async () => {
   const keys = [
     'repo.resolved_repo_updates_available',
     ...[
       'case_head', 'newer_available', 'compare_with_version', 'not_released', 'retired_since_built', 'named_by_reference',
-      'compare_first', 'released_nudge', 'compare_with',
+      'compare_first', 'released_nudge', 'locks_recalculated', 'compare_with',
     ].map(key => `repo.release_updates.${key}`),
   ]
   for(const locale of ['en', 'es', 'pt-BR', 'zh']) {

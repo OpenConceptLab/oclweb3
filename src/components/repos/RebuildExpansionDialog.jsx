@@ -1,8 +1,8 @@
 import React from "react";
 import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
-import { Button as MuiButton, CircularProgress } from "@mui/material";
-import { LockOutlined as LockIcon } from "@mui/icons-material";
+import { Box, Button as MuiButton, CircularProgress, Typography } from "@mui/material";
+import { InfoOutlined as InfoIcon, LockOutlined as LockIcon } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
 
 import GAService from "../../services/GAService";
@@ -10,7 +10,7 @@ import Dialog from "../common/Dialog";
 import DialogTitle from "../common/DialogTitle";
 import { LockTooltip } from "../common/NoticeLocks";
 import { canSendRebuild } from "./rebuildExpansion";
-import { isReleasedCollectionVersion } from "./releaseUpdates";
+import { doesRebuildRecalculateLocks, isReleasedCollectionVersion } from "./releaseUpdates";
 
 // `lock` is the reason the expansion's version notices lock its rebuild (NoticeLocks): Rebuild is disabled and says
 // why, while Create Similar, which can write to another version, stays open. While those notices are `pending`,
@@ -43,6 +43,12 @@ const RebuildExpansionDialog = ({
             <br />
             <strong>{t("repo.release_updates.released_nudge")}</strong>
           </>
+        )}
+        {doesRebuildRecalculateLocks(expansion) && (
+          <Box sx={{ display: "flex", gap: 1, mt: 2, p: 1.5, borderRadius: "8px", backgroundColor: "surface.main" }}>
+            <InfoIcon sx={{ fontSize: "20px", color: "primary.main" }} />
+            <Typography sx={{ fontSize: "14px" }}>{t("repo.release_updates.locks_recalculated")}</Typography>
+          </Box>
         )}
       </DialogContent>
       <DialogActions sx={{ padding: "24px 0 0 0" }}>
