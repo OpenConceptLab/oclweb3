@@ -120,7 +120,7 @@ const ReleaseUpdatesPanel = ({ expansion, version, expansions, repoUpdates, proc
       ))}
       {notice.named.length > 0 && (
         <Typography component="div" sx={neutralSx}>
-          <span>{t('repo.release_updates.named_by_reference')}</span>
+          <span>{t('repo.release_updates.from_naming_references')}</span>
           {notice.named.map((url, index) => (
             <React.Fragment key={url}>
               <VersionLink url={url} />{index < notice.named.length - 1 ? ',' : ''}

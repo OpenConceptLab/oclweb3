@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const i18next = (await import('i18next')).default
 const {
-  getReleaseUpdates, getReleaseNotice, getDeletedLocks, doesRebuildRecalculateLocks, isReleasedCollectionVersion, getComparableExpansion,
+  getReleaseUpdates, getReleaseNotice, getDeletedLocks, getLocksRecalculated, isReleasedCollectionVersion, getComparableExpansion,
   getCompareExpansionsURL, pickExpansion,
 } = await import('../releaseUpdates.js')
 
@@ -182,19 +182,39 @@ test("the compare page picks each side's expansion from the URL, then the versio
   assert.equal(pickExpansion(null, ['a/'], 'default/'), false)
 })
 
-test('a rebuild recalculates the locks, except where the version was made with Copy HEAD\'s parameters', () => {
-  assert.equal(doesRebuildRecalculateLocks({built_with: 'lock'}), false)
-  assert.equal(doesRebuildRecalculateLocks({built_with: 'latest'}), true)
-  assert.equal(doesRebuildRecalculateLocks({built_with: null}), true)
-  assert.equal(doesRebuildRecalculateLocks(null), false)
+test('a rebuild works locks out again, except for versions the parameters fix', () => {
+  const version = (type, shortCode) => ({
+    short_code: shortCode, version: 'v1', url: `/orgs/OCL/${type}/${shortCode}/`, version_url: `/orgs/OCL/${type}/${shortCode}/v1/`,
+  })
+  const CIEL = version('sources', 'CIEL'), LOINC = version('sources', 'LOINC'), VS = version('collections', 'VS')
+  const lists = {evaluated_source_versions: [CIEL, LOINC], evaluated_collection_versions: [VS]}
+  const parameters = {'system-version': '/orgs/OCL/sources/CIEL/|v1,/orgs/OCL/sources/LOINC/|v1'}
+
+  assert.equal(getLocksRecalculated({...lists, built_with: 'latest'}), 'all')
+  assert.equal(getLocksRecalculated({...lists, built_with: 'lock', parameters}), null)
+  // Create similar copies the parameters, not built_with: the value set isn't kept
+  assert.equal(getLocksRecalculated({...lists, built_with: null, parameters}), 'some')
+  assert.equal(getLocksRecalculated({evaluated_source_versions: [CIEL, LOINC], built_with: null, parameters}), null)
+  // made with lock when HEAD had nothing to copy
+  assert.equal(getLocksRecalculated({evaluated_source_versions: [CIEL], built_with: 'lock'}), 'all')
+  // a copied lock that was deleted
+  const deleted = {default: true, health_is_current: true, health: {reasons: [{code: 'locked_version_deleted', count: 1}]}}
+  assert.equal(getLocksRecalculated({...lists, ...deleted, built_with: 'lock', parameters}), 'some')
+  // what references name isn't a lock
+  assert.equal(getLocksRecalculated({explicit_source_versions: [CIEL], built_with: 'lock'}), null)
+
+  assert.equal(getLocksRecalculated({built_with: 'lock'}), null)
+  assert.equal(getLocksRecalculated({built_with: 'latest'}), 'all')
+  assert.equal(getLocksRecalculated({built_with: null}), 'all')
+  assert.equal(getLocksRecalculated(null), null)
 })
 
 test('every rebuild-offer string is in each language', async () => {
   const keys = [
     'repo.resolved_repo_updates_available',
     ...[
-      'case_head', 'newer_available', 'compare_with_version', 'not_released', 'retired_since_built', 'named_by_reference',
-      'compare_first', 'released_nudge', 'locks_recalculated', 'compare_with',
+      'case_head', 'newer_available', 'compare_with_version', 'not_released', 'retired_since_built', 'from_naming_references',
+      'compare_first', 'released_nudge', 'locks_recalculated', 'locks_kept', 'compare_with',
     ].map(key => `repo.release_updates.${key}`),
   ]
   for(const locale of ['en', 'es', 'pt-BR', 'zh']) {

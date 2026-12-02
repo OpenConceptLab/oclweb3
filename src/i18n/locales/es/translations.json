@@ -802,11 +802,12 @@
       "compare_first": "Cree primero una expansión similar y compare ambas antes de reconstruir.",
       "released_nudge": "Esta versión de la colección está publicada. Reconstruirla puede cambiar sus miembros. Para mantenerla como está, reconstruya la expansión de HEAD y luego cree una nueva versión a partir de HEAD con Copiar los parámetros de HEAD.",
       "locks_recalculated": "Una reconstrucción vuelve a calcular los bloqueos de esta expansión. Las referencias que no nombran una versión pueden pasar a versiones publicadas más recientes.",
+      "locks_kept": "Las versiones fijadas por sus parámetros no cambian.",
       "compare_with": "Comparar con {{mnemonic}}",
       "newer_available": "Hay versiones más recientes de {{repo}} disponibles:",
       "compare_with_version": "comparar con {{version}}",
       "not_released": "Usa {{version}}, que no está publicada",
-      "named_by_reference": "Nombradas por una referencia:",
+      "from_naming_references": "De referencias que nombran una versión:",
       "retired_since_built": "{{repo}} {{version}} se retiró después de construir esta expansión"
     },
     "summary_concepts_with_retired": "{{total}} conceptos ({{retired}} retirados)",

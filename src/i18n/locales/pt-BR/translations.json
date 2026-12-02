@@ -1150,11 +1150,12 @@
       "compare_first": "Crie primeiro uma expansão similar e compare as duas antes de reconstruir.",
       "released_nudge": "Esta versão da coleção está publicada. Reconstruí-la pode mudar seus membros. Para mantê-la como está, reconstrua a expansão de HEAD e depois crie uma nova versão a partir de HEAD com Copiar os parâmetros do HEAD.",
       "locks_recalculated": "Uma reconstrução recalcula os bloqueios desta expansão. As referências que não nomeiam uma versão podem passar para versões publicadas mais recentes.",
+      "locks_kept": "As versões fixadas por seus parâmetros não mudam.",
       "compare_with": "Comparar com {{mnemonic}}",
       "newer_available": "Há versões mais recentes de {{repo}} disponíveis:",
       "compare_with_version": "comparar com {{version}}",
       "not_released": "Usa {{version}}, que não está publicada",
-      "named_by_reference": "Nomeadas por uma referência:",
+      "from_naming_references": "De referências que nomeiam uma versão:",
       "retired_since_built": "{{repo}} {{version}} foi descontinuada depois que esta expansão foi construída"
     }
   },

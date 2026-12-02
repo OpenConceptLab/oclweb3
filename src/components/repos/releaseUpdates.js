@@ -1,5 +1,6 @@
 import { dropVersion } from '../../common/uri.js'
 import { getHealthReasons } from './expansionHealth.js'
+import { getExpansionRepoVersions } from './expansionRepoVersions.js'
 
 // Why resolved-repo-updates lists a recorded repo version, in the order the panel shows them
 export const UPDATE_CASES = ['head', 'retired', 'unreleased', 'newer']
@@ -75,8 +76,16 @@ export const getDeletedLocks = expansion => {
 // A released collection version is better left as it is, with a fixed version made from HEAD
 export const isReleasedCollectionVersion = version => Boolean(version?.released) && version?.version !== 'HEAD' && version?.id !== 'HEAD'
 
-// A rebuild works the locks out again, except for a version made with Copy HEAD's parameters, which keeps what it copied
-export const doesRebuildRecalculateLocks = expansion => Boolean(expansion) && expansion.built_with !== 'lock'
+// What a rebuild does to the locks: 'all' works every one out again, 'some' keeps those the parameters fix, and null
+// keeps them all. A deleted lock can't be kept, and a version made with Copy HEAD's parameters may hold others
+export const getLocksRecalculated = expansion => {
+  if(!expansion) return null
+  const evaluated = getExpansionRepoVersions(expansion).filter(item => item.evaluated)
+  const kept = evaluated.filter(item => item.lock === 'kept')
+  const isMoving = evaluated.length ? kept.length < evaluated.length : expansion.built_with !== 'lock'
+  if(!isMoving && !getDeletedLocks(expansion)) return null
+  return kept.length ? 'some' : 'all'
+}
 
 // The newest other expansion of the same version, made after this one: what a Create similar produced
 export const getComparableExpansion = (expansion, expansions = []) => {

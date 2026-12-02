@@ -725,11 +725,12 @@
       "compare_first": "请先创建一个相似的扩展，比较两者后再重建。",
       "released_nudge": "此集合版本已发布。重建可能会改变其成员。如需保持不变，请改为重建 HEAD 的扩展，然后使用“复制 HEAD 的参数”从 HEAD 创建新版本。",
       "locks_recalculated": "重建会重新计算此扩展的锁定。未指定版本的引用可能会改用更新的发布版本。",
+      "locks_kept": "由其参数固定的版本不会改变。",
       "compare_with": "与 {{mnemonic}} 比较",
       "newer_available": "{{repo}} 有更新的版本可用：",
       "compare_with_version": "与 {{version}} 比较",
       "not_released": "使用 {{version}}，该版本未发布",
-      "named_by_reference": "由引用指定：",
+      "from_naming_references": "来自指定了版本的引用：",
       "retired_since_built": "{{repo}} {{version}} 在此扩展构建后已退役"
     }
   },
