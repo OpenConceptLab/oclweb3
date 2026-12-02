@@ -17,7 +17,7 @@ import ConceptClassIcon from '@mui/icons-material/CategoryOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import HideIcon from '@mui/icons-material/ArrowForwardIos';
 
-import { uniq, compact, isEmpty } from 'lodash'
+import { uniq, compact, isEmpty, mapValues } from 'lodash'
 
 import APIService from '../../services/APIService'
 import { currentUserHasAccess, pluralize, formatDate } from '../../common/utils'
@@ -28,8 +28,11 @@ import AccessChip from '../common/AccessChip'
 import EntityAttributesDialog from '../common/EntityAttributesDialog'
 import ConceptIcon from '../concepts/ConceptIcon'
 import MappingIcon from '../mappings/MappingIcon'
+import { getResourceCounts } from './summaryCounts'
 
 const SkeletonText = () => (<Skeleton width={60} variant='text' />)
+
+const formatCount = count => count === false ? '…' : count.toLocaleString()
 
 
 const PropertyChip = ({label, icon, ...rest}) => {
@@ -54,20 +57,16 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
   const isCollection = (repo?.type || '').startsWith('Collection')
 
   const repoSubType = repo?.source_type || repo?.collection_type
-  const isLoaded = isEmpty(summary)
-  const activeConcepts = isLoaded ? false : (summary?.concepts?.active || 0)
-  const retiredConcepts = isLoaded ? false : (summary?.concepts?.retired || 0)
-  const totalConcepts = isLoaded ? false : (activeConcepts + retiredConcepts)
-  const activeMappings = isLoaded ? false : (summary?.mappings?.active || 0)
-  const retiredMappings = isLoaded ? false : (summary?.mappings?.retired || 0)
-  const totalMappings = isLoaded ? false : (activeMappings + retiredMappings)
-  const mapTypes = isLoaded ? false : (summary?.mappings?.map_type?.length || 0)
-  const datatypes = isLoaded ? false : (summary?.concepts?.datatype?.length || 0)
-  const conceptClasses = isLoaded ? false : (summary?.concepts?.concept_class?.length || 0)
-  const nameTypes = isLoaded ? false : (summary?.concepts?.name_type?.length || 0)
-  const locales = isLoaded ? false : (summary?.concepts?.locale?.length || 0)
-  const totalVersions = isLoaded ? false : (summary?.versions?.total || 0)
-  const releasedVersions = isLoaded ? false : (summary?.versions?.released || 0)
+  const isLoading = isEmpty(summary)
+  const concepts = getResourceCounts(repo, isLoading ? false : summary, 'concepts')
+  const mappings = getResourceCounts(repo, isLoading ? false : summary, 'mappings')
+  const mapTypes = isLoading ? false : (summary?.mappings?.map_type?.length || 0)
+  const datatypes = isLoading ? false : (summary?.concepts?.datatype?.length || 0)
+  const conceptClasses = isLoading ? false : (summary?.concepts?.concept_class?.length || 0)
+  const nameTypes = isLoading ? false : (summary?.concepts?.name_type?.length || 0)
+  const locales = isLoading ? false : (summary?.concepts?.locale?.length || 0)
+  const totalVersions = isLoading ? false : (summary?.versions?.total || 0)
+  const releasedVersions = isLoading ? false : (summary?.versions?.released || 0)
   const onRefresh = () => {
     APIService.new().overrideURL(repo.version_url || repo.url).appendToUrl('summary/').put().then(() => {
       setAlert({message: t('repo.repo_summary_is_calculating')})
@@ -147,11 +146,11 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
             </ListItemIcon>
             <ListItemText
               primary={
-                totalConcepts === false ?
+                concepts.active === false ?
                   <SkeletonText /> :
                   <Trans
                     i18nKey={isCollection ? 'repo.summary_concepts_with_retired' : 'repo.summary_active_concepts_from_total'}
-                    values={{total: totalConcepts.toLocaleString(), active: activeConcepts.toLocaleString(), retired: retiredConcepts.toLocaleString()}}
+                    values={mapValues(concepts, formatCount)}
                   />
               }
               sx={{
@@ -165,11 +164,11 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
             </ListItemIcon>
             <ListItemText
               primary={
-                totalMappings === false ?
+                mappings.active === false ?
                   <SkeletonText /> :
                   <Trans
                     i18nKey={isCollection ? 'repo.summary_mappings_with_retired' : 'repo.summary_active_mappings_from_total'}
-                    values={{total: totalMappings.toLocaleString(), active: activeMappings.toLocaleString(), retired: retiredMappings.toLocaleString()}}
+                    values={mapValues(mappings, formatCount)}
                   />
               }
               sx={{
@@ -261,7 +260,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
                   </ListItemIcon>
                   <ListItemText
                     primary={
-                      totalConcepts === false ?
+                      concepts.active === false ?
                         <SkeletonText /> :
                         <Trans
                           i18nKey='repo.summary_concepts_references'
@@ -279,7 +278,7 @@ const RepoSummary = ({ repo, summary, show, onShow }) => {
                   </ListItemIcon>
                   <ListItemText
                     primary={
-                      totalMappings === false ?
+                      mappings.active === false ?
                         <SkeletonText /> :
                         <Trans
                           i18nKey='repo.summary_mappings_references'

@@ -317,8 +317,10 @@ const RepoHome = () => {
   }
 
   const fetchRepoSummary = () => {
+    setRepoSummary(false)
     APIService.new().overrideURL(getURL()).appendToUrl('summary/').get(null, null, {verbose: true}, true).then(response => {
-      setRepoSummary(response?.data || response?.response?.data)
+      if(aliveRef.current && !hasLeftVersion())
+        setRepoSummary(response?.data || false)
     })
   }
 
