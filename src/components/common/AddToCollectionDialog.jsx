@@ -5,11 +5,7 @@ import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import Box from '@mui/material/Box'
 import Alert from '@mui/material/Alert'
-import Table from '@mui/material/Table'
-import TableHead from '@mui/material/TableHead'
-import TableBody from '@mui/material/TableBody'
-import TableRow from '@mui/material/TableRow'
-import TableCell from '@mui/material/TableCell'
+import LockIcon from '@mui/icons-material/LockOutlined'
 import { includes, toLower } from 'lodash'
 import { useTranslation } from 'react-i18next'
 import APIService from '../../services/APIService'
@@ -24,8 +20,12 @@ import AutocompleteLoading from './AutocompleteLoading'
 import CascadeSelector from './CascadeSelector'
 import RepoChip from '../repos/RepoChip'
 import RepoTooltip from '../repos/RepoTooltip'
-import UnresolvedReferencesTable from './UnresolvedReferencesTable'
-import { groupReferenceResults, formatReferenceSummary } from './referenceResults'
+import ReferenceOutcomes from './ReferenceOutcomes'
+import { getAddReferencesOutcome } from './referenceResults'
+import { getAddOutcomes, formatAddSummary, getAddDetail } from './referenceOutcomeUtils'
+import { showNotice } from './LimitNotice'
+import { LockTooltip, useNoticeLocks } from './NoticeLocks'
+import { useResourceNoticeLookup } from './useNotices'
 
 // Extract "[id] [name]" from an expression URL like /orgs/CIEL/sources/CIEL/concepts/1234/
 const extractConceptLabel = expression => {
@@ -89,6 +89,10 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
   const [submitting, setSubmitting] = React.useState(false)
   const [results, setResults] = React.useState(null) // array of { added, expression, message }
   const [error, setError] = React.useState(null)
+  // Adding writes to the chosen collection, so Add follows that collection's notices and locks when they lock adding
+  // references (NoticeLocks); another collection can still be chosen. Add waits until they're in.
+  const destination = useResourceNoticeLookup(open && selected?.url ? selected.url : null)
+  const addLock = useNoticeLocks(destination.notices)('addReferences')
 
   React.useEffect(() => {
     if (open) {
@@ -132,7 +136,7 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
   const conceptUrls = concepts.map(c => dropVersion(c.url) || c.url).filter(Boolean)
 
   const handleSubmit = () => {
-    if (!selected || !conceptUrls.length) return
+    if (!selected || !conceptUrls.length || destination.pending || addLock) return
     GAService.recordActionEvent('Collection References', 'add_to_collection', selected?.short_code || selected?.id, {
       collection: selected?.url,
       count: conceptUrls.length
@@ -154,22 +158,16 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
       )
       .then(response => {
         setSubmitting(false)
-        if (response && (response.status === 200 || response.status === 201)) {
-          setResults(Array.isArray(response.data) ? response.data : [])
-        } else if (response && response.status === 202) {
-          setResults('pending')
-        } else {
-          const msg = (response && (response.detail || response.error)) || 'Something went wrong'
-          setError(msg)
-        }
+        // a refusal that carries a notice (the collection is read-only, say) opens it in the notice dialog
+        const outcome = getAddReferencesOutcome(response)
+        if (outcome.results) setResults(outcome.results)
+        else if (outcome.pending) setResults('pending')
+        else if (outcome.notice) showNotice(outcome.notice)
+        else setError(outcome.error || 'Something went wrong')
       })
   }
 
   const isPending = results === 'pending'
-  const groups = groupReferenceResults(results)
-  const addedCount = groups.added.length
-  const unresolvedCount = groups.unresolved.length
-  const failedCount = groups.failed.length
   const done = results !== null
 
   return (
@@ -287,84 +285,29 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
             )}
 
             {!isPending && (
-              <React.Fragment>
-                <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
-                  {formatReferenceSummary(groups, t)}
-                </Typography>
-
-                {/* Successes */}
-                {addedCount > 0 && (
-                  <Box sx={[{
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    borderRadius: 1,
-                    overflow: 'hidden'
-                  }, failedCount + unresolvedCount > 0 ? {
-                    mb: 2
-                  } : {
-                    mb: 0
-                  }]}>
-                    {groups.added.map((item, idx, arr) => (
-                      <React.Fragment key={item.expression || idx}>
-                        <Box sx={{ px: 1.5, py: 1, bgcolor: 'primary.95', display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Typography
-                            variant="body2"
-                            sx={{
-                              color: "text.secondary",
-                              fontSize: '0.8rem'
-                            }}>
-                            {typeof item.message === 'string' ? item.message : ''}
-                          </Typography>
-                        </Box>
-                        {idx < arr.length - 1 && <Divider />}
-                      </React.Fragment>
-                    ))}
-                  </Box>
-                )}
-
-                {/* Saved, but resolved to nothing */}
-                {unresolvedCount > 0 && (
-                  <UnresolvedReferencesTable items={groups.unresolved} getLabel={extractConceptLabel} sx={failedCount > 0 ? { mb: 2 } : {}} />
-                )}
-
-                {/* Failures */}
-                {failedCount > 0 && (
-                  <Table size="small" sx={{ border: '1px solid', borderColor: 'error.main', borderRadius: 1, overflow: 'hidden' }}>
-                    <TableHead>
-                      <TableRow sx={{ bgcolor: 'error.95' }}>
-                        <TableCell sx={{ fontWeight: 600, width: '40%', color: 'error.main' }}>{t('addToCollection.reference_header')}</TableCell>
-                        <TableCell sx={{ fontWeight: 600, color: 'error.main' }}>{t('addToCollection.error_header')}</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {groups.failed.map((item, idx) => (
-                        <TableRow key={item.expression || idx} sx={{ verticalAlign: 'top', bgcolor: 'error.95' }}>
-                          <TableCell sx={{ fontSize: '0.8rem', color: 'error.main' }}>
-                            {extractConceptLabel(item.expression)}
-                          </TableCell>
-                          <TableCell sx={{ fontSize: '0.8rem', whiteSpace: 'pre-line', color: 'error.main' }}>
-                            {formatErrorMessage(item.message)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </React.Fragment>
+              <ReferenceOutcomes
+                summary={formatAddSummary(results, t)}
+                groups={getAddOutcomes(results)}
+                getLabel={row => extractConceptLabel(row.item.expression)}
+                getDetail={row => getAddDetail(row, t, formatErrorMessage)}
+              />
             )}
           </Box>
         )}
       </DialogContent>
       <DialogActions sx={{ pt: 2, px: 0 }}>
         {!done && (
-          <Button
-            variant="contained"
-            onClick={handleSubmit}
-            disabled={!selected || submitting}
-            sx={{ textTransform: 'none' }}
-          >
-            {t('addToCollection.add_button')}
-          </Button>
+          <LockTooltip title={addLock} placement='top' display='inline-block'>
+            <Button
+              variant="contained"
+              onClick={handleSubmit}
+              disabled={!selected || submitting || destination.pending || Boolean(addLock)}
+              endIcon={addLock ? <LockIcon fontSize='inherit' /> : undefined}
+              sx={{ textTransform: 'none' }}
+            >
+              {t('addToCollection.add_button')}
+            </Button>
+          </LockTooltip>
         )}
       </DialogActions>
     </Dialog>

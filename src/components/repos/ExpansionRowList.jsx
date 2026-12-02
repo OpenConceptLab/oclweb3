@@ -32,6 +32,8 @@ const labelFromVersionUrl = url => {
 // instead of a separate dialog — keeps the power-user detail (including exactly
 // which resolved repo version changed) one toggle away without leaving the table.
 // Laid out as two aligned columns: Expansion ID and its repo versions.
+// The Rebuild under an expansion's updates opens the rebuild confirmation, whose own Rebuild follows the version's
+// notices while its Create Similar can still pick another version.
 const ExpansionRowList = ({
   expansions = [],
   loading,
