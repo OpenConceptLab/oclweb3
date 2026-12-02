@@ -588,7 +588,7 @@
     "could_not_clear_processing": "No se pudo borrar el estado de procesamiento",
     "export_not_ready_tooltip": "La exportación de esta versión aún se está generando",
     "expansion_processing_tooltip": "Esta expansión aún se está construyendo",
-    "resolved_repo_updates_available": "Hay nuevas versiones disponibles para algunas versiones de repositorio resueltas en esta expansión:",
+    "resolved_repo_updates_available": "Hay versiones más recientes disponibles para algunos repositorios que usa esta expansión",
     "version_url": "URL de la versión",
     "previous_version_url": "URL de la versión anterior",
     "source": "Fuente",
@@ -796,6 +796,19 @@
       "reason_ambiguous_members_many": "{{count}} miembros se evalúan de forma distinta según la referencia",
       "reason_unattributed_members_many": "{{count}} miembros no se explican por ninguna referencia",
       "hidden_versions_many": "{{count}} más pertenecen a otro propietario y son privadas"
+    },
+    "release_updates": {
+      "case_head": "Usa HEAD, y ya existe una versión publicada:",
+      "compare_first": "Cree primero una expansión similar y compare ambas antes de reconstruir.",
+      "released_nudge": "Esta versión de la colección está publicada. Reconstruirla puede cambiar sus miembros. Para mantenerla como está, reconstruya la expansión de HEAD y luego cree una nueva versión a partir de HEAD con Copiar los parámetros de HEAD.",
+      "locks_recalculated": "Una reconstrucción vuelve a calcular los bloqueos de esta expansión. Las referencias que no nombran una versión pueden pasar a versiones publicadas más recientes.",
+      "locks_kept": "Las versiones fijadas por sus parámetros no cambian.",
+      "compare_with": "Comparar con {{mnemonic}}",
+      "newer_available": "Hay versiones más recientes de {{repo}} disponibles:",
+      "compare_with_version": "comparar con {{version}}",
+      "not_released": "Usa {{version}}, que no está publicada",
+      "from_naming_references": "De referencias que nombran una versión:",
+      "retired_since_built": "{{repo}} {{version}} se retiró después de construir esta expansión"
     },
     "summary_concepts_with_retired": "{{total}} conceptos ({{retired}} retirados)",
     "summary_mappings_with_retired": "{{total}} mapeos ({{retired}} retirados)"

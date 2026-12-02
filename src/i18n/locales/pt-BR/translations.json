@@ -816,7 +816,7 @@
     "repo_version_lock_kept_tooltip": "Bloqueada: uma reconstrução mantém esta versão",
     "unresolved_repo_versions": "Versões de Repo não resolvidas",
     "resolved_repo_versions": "Versões de Repo resolvidas",
-    "resolved_repo_updates_available": "Novas versões estão disponíveis para algumas versões de repo resolvidas nesta expansão:",
+    "resolved_repo_updates_available": "Há versões mais recentes disponíveis para alguns repositórios que esta expansão usa",
     "version": {
       "vectorized_for_mapper": "Vetorização de conceitos está habilitada para esta versão do repositório",
       "form": {
@@ -1144,6 +1144,19 @@
       "reason_ambiguous_members_many": "{{count}} membros são avaliados de forma diferente por referências diferentes",
       "reason_unattributed_members_many": "{{count}} membros não são explicados por nenhuma referência",
       "hidden_versions_many": "Mais {{count}} pertencem a outro proprietário e são privadas"
+    },
+    "release_updates": {
+      "case_head": "Usa HEAD, e já existe uma versão publicada:",
+      "compare_first": "Crie primeiro uma expansão similar e compare as duas antes de reconstruir.",
+      "released_nudge": "Esta versão da coleção está publicada. Reconstruí-la pode mudar seus membros. Para mantê-la como está, reconstrua a expansão de HEAD e depois crie uma nova versão a partir de HEAD com Copiar os parâmetros do HEAD.",
+      "locks_recalculated": "Uma reconstrução recalcula os bloqueios desta expansão. As referências que não nomeiam uma versão podem passar para versões publicadas mais recentes.",
+      "locks_kept": "As versões fixadas por seus parâmetros não mudam.",
+      "compare_with": "Comparar com {{mnemonic}}",
+      "newer_available": "Há versões mais recentes de {{repo}} disponíveis:",
+      "compare_with_version": "comparar com {{version}}",
+      "not_released": "Usa {{version}}, que não está publicada",
+      "from_naming_references": "De referências que nomeiam uma versão:",
+      "retired_since_built": "{{repo}} {{version}} foi descontinuada depois que esta expansão foi construída"
     }
   },
   "org": {

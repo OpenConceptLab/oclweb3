@@ -33,6 +33,7 @@ import {
   EditOutlined as EditIcon,
   ExpandLess as CollapseIcon,
   ExpandMore as ExpandIcon,
+  InfoOutlined as InfoIcon,
   ListAlt as AttributesIcon,
   MoreVert as MoreVertIcon,
   NewReleases as ReleaseIcon,
@@ -66,6 +67,7 @@ import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionRowList from './ExpansionRowList';
 import ExpansionHealthChip from './ExpansionHealthChip';
 import { getHealthChips, getVersionHealthStatus } from './expansionHealth';
+import { getDeletedLocks, getReleaseUpdates } from './releaseUpdates';
 import ExternalExportsDialog from './ExternalExportsDialog';
 import ClearProcessingDialog from './ClearProcessingDialog';
 import ProcessingFlag from './ProcessingFlag';
@@ -101,6 +103,7 @@ import {
 } from './versionsTab.styles';
 
 const PROCESSED_CHIP_FADE_MS = 6000;
+const VISIBLE_WIDTH_VAR = '--versions-visible-width';
 
 const isStaleExpansion = expansion =>
   Boolean(
@@ -203,6 +206,7 @@ const CollectionVersionsTab = ({
   const [expansionMenu, setExpansionMenu] = React.useState({ anchorEl: null, version: null, expansion: null });
 
   const fetchedRepoUpdatesRef = React.useRef(new Set());
+  const tableContainerRef = React.useRef(null);
   const loadedVersionsOnceRef = React.useRef(false);
   const refreshedVersionsRef = React.useRef(false);
   const processingStatusRef = React.useRef({});
@@ -274,6 +278,17 @@ const CollectionVersionsTab = ({
 
   const { versions: displayVersions } = useProcessingVersions(rawDisplayVersions);
 
+  // a row's details span the whole table, which can be wider than a phone, so they are held to the visible width
+  React.useLayoutEffect(() => {
+    const element = tableContainerRef.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const update = () => element.style.setProperty(VISIBLE_WIDTH_VAR, `${element.clientWidth}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   const fetchExpansions = React.useCallback((version, force = false) => {
     const versionKey = getVersionKey(version);
     if (!versionKey || loadingByVersion[versionKey] || (!force && expansionsByVersion[versionKey])) return;
@@ -344,7 +359,7 @@ const CollectionVersionsTab = ({
       const defaultExpansion = getDefaultExpansion(version);
       if (defaultExpansion) fetchResolvedRepoUpdates(version, defaultExpansion);
     });
-  }, [displayVersions, expansionsByVersion, fetchResolvedRepoUpdates, getDefaultExpansion]);
+  }, [displayVersions, expansionsByVersion, fetchResolvedRepoUpdates, getDefaultExpansion, repoUpdatesByExpansion]);
 
   // Auto-expand any row whose default expansion has something worth flagging
   // (resolved repo updates available, or stale) so the warning isn't hidden a click away.
@@ -354,7 +369,7 @@ const CollectionVersionsTab = ({
       const defaultExpansion = getDefaultExpansion(version);
       if (!defaultExpansion) return;
       const updates = repoUpdatesByExpansion[defaultExpansion.url];
-      const hasUpdates = hasAccess && updates && Object.keys(updates).length > 0;
+      const hasUpdates = hasAccess && (getReleaseUpdates(defaultExpansion, updates).length > 0 || Boolean(getDeletedLocks(defaultExpansion)));
       if (hasUpdates || isStaleExpansion(defaultExpansion)) toExpand.push(getVersionKey(version));
     });
     if (!toExpand.length) return;
@@ -372,7 +387,8 @@ const CollectionVersionsTab = ({
       if (!version) return;
       (expansionsByVersion[versionKey] || []).forEach(expansion => fetchResolvedRepoUpdates(version, expansion));
     });
-  }, [expandedVersionKeys, expansionsByVersion, displayVersions, fetchResolvedRepoUpdates]);
+    // repoUpdatesByExpansion: a rebuilt expansion's updates, once forgotten, are fetched again
+  }, [expandedVersionKeys, expansionsByVersion, displayVersions, fetchResolvedRepoUpdates, repoUpdatesByExpansion]);
 
   React.useEffect(() => {
     if (handledDeepLinkRef.current) return;
@@ -420,6 +436,12 @@ const CollectionVersionsTab = ({
     });
   }, [clearProcessedCleanup]);
 
+  // a rebuild keeps the expansion's URL, so what it was locked to is read again once it finishes
+  const forgetRepoUpdates = React.useCallback(url => {
+    fetchedRepoUpdatesRef.current.delete(url);
+    setRepoUpdatesByExpansion(prev => withoutExpansionState(prev, url));
+  }, []);
+
   const markExpansionProcessed = React.useCallback((url, onlyIfTracked = false) => {
     if (!url) return;
     const currentState = processingStatusRef.current[url]?.state;
@@ -427,6 +449,7 @@ const CollectionVersionsTab = ({
       clearProcessingPoll(url);
       return;
     }
+    forgetRepoUpdates(url);
     clearProcessingPoll(url);
     clearProcessedCleanup(url);
     setProcessingStatusByExpansion(prev => ({ ...prev, [url]: { state: 'processed', processedAt: Date.now() } }));
@@ -439,7 +462,7 @@ const CollectionVersionsTab = ({
       });
       delete processedCleanupRef.current[url];
     }, PROCESSED_CHIP_FADE_MS);
-  }, [clearProcessedCleanup, clearProcessingPoll]);
+  }, [clearProcessedCleanup, clearProcessingPoll, forgetRepoUpdates]);
 
   React.useEffect(() => () => {
     Object.keys(processingPollsRef.current).forEach(clearProcessingPoll);
@@ -540,6 +563,8 @@ const CollectionVersionsTab = ({
       const outcome = getRebuildOutcome(response);
       if (!(outcome.severity === 'error' && showRefusalNotice(response)))
         setAlert({ severity: outcome.severity, message: outcome.detail || t(outcome.messageKey) });
+      // the 204 answers once the rebuild ran, so what it's locked to is read again even if it was marked done early
+      if (outcome.severity === 'success') forgetRepoUpdates(expansion.url);
       if (outcome.refresh) refreshSelectedExpansions(expansion.__version);
       else setProcessingStatusByExpansion(prev => withoutExpansionState(prev, expansion.url));
     });
@@ -757,7 +782,9 @@ const CollectionVersionsTab = ({
     const versionLoading = loadingByVersion[versionKey] && !versionExpansions.length;
     const defaultExpansion = getDefaultExpansion(version);
     const expansionUpdates = defaultExpansion ? repoUpdatesByExpansion[defaultExpansion.url] : null;
-    const hasRepoUpdates = hasAccess && expansionUpdates && Object.keys(expansionUpdates).length > 0;
+    const hasReleaseUpdates = hasAccess && getReleaseUpdates(defaultExpansion, expansionUpdates).length > 0;
+    const deletedLocks = hasAccess ? getDeletedLocks(defaultExpansion) : null;
+    const hasRepoUpdates = hasReleaseUpdates || Boolean(deletedLocks);
     const stale = isStaleExpansion(defaultExpansion);
     // only the version's own default expansion carries its health
     const healthExpansion = defaultExpansion?.url === version.expansion_url ? defaultExpansion : null;
@@ -842,12 +869,12 @@ const CollectionVersionsTab = ({
           </TableCell>
           <TableCell sx={{ ...bodyCellSx, width: '1%' }}>
             {showWarning && (
-              <Tooltip title={hasRepoUpdates ? t('repo.resolved_repo_updates_available') : t('repo.stale')}>
+              <Tooltip title={deletedLocks ? t('repo.expansion_health.reason_locked_version_deleted', { count: deletedLocks.count }) : (stale ? t('repo.stale') : t('repo.resolved_repo_updates_available'))}>
                 <IconButton
                   size="small"
                   onClick={() => defaultExpansion && setRebuildExpansion({ ...defaultExpansion, __version: version })}
                 >
-                  <WarningIcon fontSize="small" color="warning" />
+                  {deletedLocks || stale ? <WarningIcon fontSize="small" color="warning" /> : <InfoIcon fontSize="small" color="info" />}
                 </IconButton>
               </Tooltip>
             )}
@@ -866,7 +893,7 @@ const CollectionVersionsTab = ({
             sx={[{ p: 0, borderColor: 'surface.nv80' }, expanded ? { borderBottom: '1px solid' } : { borderBottom: 0 }]}
           >
             <Collapse in={expanded} timeout="auto" unmountOnExit>
-              <Box sx={{ px: 2, py: 1, backgroundColor: 'surface.n96' }}>
+              <Box sx={{ px: 2, py: 1, backgroundColor: 'surface.n96', position: 'sticky', left: 0, maxWidth: `var(${VISIBLE_WIDTH_VAR}, none)` }}>
                 <ExpansionRowList
                   expansions={versionExpansions}
                   loading={versionLoading}
@@ -878,6 +905,12 @@ const CollectionVersionsTab = ({
                   onSelectExpansion={expansion => setDetailsExpansion(expansion)}
                   onOpenExpansionMenu={(event, expansion) => openExpansionMenu(event, version, expansion)}
                   onRebuild={expansion => setRebuildExpansion({ ...expansion, __version: version })}
+                  onCreateSimilar={expansion => {
+                    GAService.recordActionEvent('Expansion', 'create_similar_expansion', expansion.mnemonic || expansion.url, { expansion: expansion.url });
+                    setExpansionFormState({ open: true, version, copyFrom: expansion });
+                  }}
+                  version={version}
+                  canEdit={hasAccess}
                 />
               </Box>
             </Collapse>
@@ -920,7 +953,7 @@ const CollectionVersionsTab = ({
           {countLabel}
         </Typography>
       </Toolbar>
-      <TableContainer sx={{ flex: 1, minHeight: 0 }}>
+      <TableContainer ref={tableContainerRef} sx={{ flex: 1, minHeight: 0 }}>
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>

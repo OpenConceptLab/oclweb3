@@ -827,7 +827,7 @@
     "repo_version_lock_kept_tooltip": "Locked: a rebuild keeps this version",
     "unresolved_repo_versions": "Unresolved Repo Versions",
     "resolved_repo_versions": "Resolved Repo Versions",
-    "resolved_repo_updates_available": "New releases are available for some resolved repo versions in this expansion:",
+    "resolved_repo_updates_available": "Newer versions are available for some repositories this expansion uses",
     "version": {
       "vectorized_for_mapper": "Concepts vectorization is enabled for this repository version",
       "semantic_search": {
@@ -1139,6 +1139,19 @@
       "hidden_versions_one": "{{count}} more is private to another owner",
       "hidden_versions_other": "{{count}} more are private to another owner",
       "description_unknown": "OCL reported a health state this page doesn't describe yet."
+    },
+    "release_updates": {
+      "case_head": "Uses HEAD, and a release now exists:",
+      "compare_first": "Create a similar expansion first, then compare the two before you rebuild.",
+      "released_nudge": "This collection version is released. A rebuild can change its members. To keep it as it is, rebuild HEAD's expansion instead, then create a new version from HEAD with Copy HEAD's parameters.",
+      "locks_recalculated": "A rebuild recalculates this expansion's locks. References that don't name a version can move to newer releases.",
+      "locks_kept": "Versions fixed by its parameters don't move.",
+      "compare_with": "Compare with {{mnemonic}}",
+      "newer_available": "Newer versions of {{repo}} are available:",
+      "compare_with_version": "compare with {{version}}",
+      "not_released": "Uses {{version}}, which isn't released",
+      "from_naming_references": "From references that name a version:",
+      "retired_since_built": "{{repo}} {{version}} has been retired since this expansion was built"
     }
   },
   "org": {
