@@ -813,6 +813,7 @@
     "repo_version_explicit_tooltip": "Explícita: uma referência nomeia esta versão",
     "repo_version_evaluated_tooltip": "Avaliada: resolvida para referências que não nomeiam uma versão",
     "repo_version_locked_tooltip": "Bloqueada: referências adicionadas sem versão resolvem para esta versão até uma reconstrução",
+    "repo_version_lock_kept_tooltip": "Bloqueada: uma reconstrução mantém esta versão",
     "unresolved_repo_versions": "Versões de Repo não resolvidas",
     "resolved_repo_versions": "Versões de Repo resolvidas",
     "resolved_repo_updates_available": "Novas versões estão disponíveis para algumas versões de repo resolvidas nesta expansão:",

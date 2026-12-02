@@ -495,6 +495,7 @@
     "repo_version_explicit_tooltip": "显式：有引用指定了此版本",
     "repo_version_evaluated_tooltip": "已评估：为未指定版本的引用解析得到",
     "repo_version_locked_tooltip": "已锁定：未指定版本的新增引用会解析为此版本，直到重新构建",
+    "repo_version_lock_kept_tooltip": "已锁定：重建会保留此版本",
     "unresolved_repo_versions": "未解析仓库版本",
     "select_expansions_to_compare": "请为两个版本选择一个扩展以比较内容。",
     "select_different_version_or_expansion": "两侧的版本和扩展相同。请选择不同的扩展或版本以查看比较结果。",

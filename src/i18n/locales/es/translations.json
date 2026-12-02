@@ -513,6 +513,7 @@
     "repo_version_explicit_tooltip": "Explícita: una referencia nombra esta versión",
     "repo_version_evaluated_tooltip": "Evaluada: resuelta para referencias que no nombran una versión",
     "repo_version_locked_tooltip": "Bloqueada: las referencias agregadas sin versión se resuelven a esta versión hasta una reconstrucción",
+    "repo_version_lock_kept_tooltip": "Bloqueada: una reconstrucción conserva esta versión",
     "unresolved_repo_versions": "Versiones de Repositorio No Resueltas",
     "select_expansions_to_compare": "Selecciona una expansión para ambas versiones para comparar el contenido.",
     "select_different_version_or_expansion": "La versión y la expansión son idénticas en ambos lados. Elige una expansión o versión diferente para ver una comparación.",
