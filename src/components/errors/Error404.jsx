@@ -2,8 +2,10 @@ import React from 'react';
 import SvgIcon from '@mui/material/SvgIcon';
 import { useTranslation } from 'react-i18next'
 import { BLACK, PRIMARY_COLORS } from '../../common/colors';
+import ErrorNextStep from './ErrorNextStep';
 
-const Error404 = ({ nested, message }) => {
+// `description` and `action` (a line and a button) go under a nested error's message
+const Error404 = ({ nested, message, description, action }) => {
   const { t } = useTranslation()
   return (
     <div style={{display: 'flex', height: nested ? '100%' : 'calc(var(--app-height) - 100px)', padding: nested ? '24px 16px' : 0, boxSizing: 'border-box', alignItems: 'center', justifyContent: 'center', textAlign: 'center', flexDirection: 'column'}}>
@@ -57,6 +59,7 @@ const Error404 = ({ nested, message }) => {
           {message || t('errors.404')}
         </p>
       </div>
+      <ErrorNextStep description={description} action={action} />
       {
         !nested &&
           <div className='col-xs-12'>

@@ -41,6 +41,8 @@ import CollectionVersionsTab from './CollectionVersionsTab';
 import SourceVersionsTab from './SourceVersionsTab';
 import { getVersionChange } from './versionChange';
 import { isPanelReady } from './panelReady';
+import { asksForVersion, getAskedVersion, getLoadProblem, getVersionNotShown, FAILED } from './loadProblem';
+import RepoNotShown from './RepoNotShown';
 import ReferenceHome from '../references/ReferenceHome'
 import AddReferencesDialog from '../collections/AddReferencesDialog'
 import ExpansionDropDown from './ExpansionDropDown';
@@ -107,6 +109,8 @@ const RepoHome = () => {
   const versionsPageSize = DEFAULT_VERSIONS_PAGE_SIZE
   const [versionsRefreshKey, setVersionsRefreshKey] = React.useState(0)
   const [loading, setLoading] = React.useState(true)
+  // Set while the repository, or the version the address names, can't be shown: {problem, repo (its HEAD), latestRelease}
+  const [notShown, setNotShown] = React.useState(false)
 
   const routeRepoURL = buildRepoApiUrl({...route, version: ''})
   const isRepoForRoute = Boolean(repo?.url) && repo.url.toLowerCase() === routeRepoURL.toLowerCase()
@@ -211,8 +215,13 @@ const RepoHome = () => {
   const applyRepoData = (_repo, newStatus, sameRepoAsBefore, hasReleasedVersion) => {
     if(!aliveRef.current || hasLeftVersion())
       return
-    if(route.version && (newStatus !== 200 || !_repo?.url)) {
-      history.replace(buildRepoPath(route, {version: '', expansion: '', tab: '', resource: ''}))
+    const problem = (newStatus === 200 && _repo?.url) ? null : getLoadProblem(newStatus)
+    if(problem && asksForVersion(route)) {
+      showVersionNotShown(problem, sameRepoAsBefore)
+      return
+    }
+    if(problem === FAILED) {
+      showNotShown({problem})
       return
     }
 
@@ -247,12 +256,50 @@ const RepoHome = () => {
     }
   }
 
+  const showNotShown = value => {
+    setRepoState({repo: false, repoRoute: null})
+    setContextRepo(false)
+    setNotShown(value)
+    setLoading(false)
+  }
+
+  // The address stays as it is. The repository itself is asked for too: for the header, and because one this person may
+  // not open has its own error, whatever version the address names.
+  const showVersionNotShown = (problem, sameRepoAsBefore) => {
+    const repoURL = dropVersion(getURL())
+    Promise.all([
+      APIService.new().overrideURL(repoURL).get(null, null, {verbose: true}, true),
+      problem === FAILED ? null : APIService.new().overrideURL(repoURL).appendToUrl('latest/').getAsVisitor()
+    ]).then(([repoResponse, latestResponse]) => {
+      if(!aliveRef.current || hasLeftVersion())
+        return
+      // no answer at all: the page is on its way to sign in
+      if(repoResponse === undefined || latestResponse === undefined) {
+        setLoading(false)
+        return
+      }
+      const { status: repoStatus, ...value } = getVersionNotShown({problem, repoResponse, latestResponse})
+      if(value.repo && !sameRepoAsBefore)
+        fetchOwner()
+      showNotShown(repoStatus ? false : value)
+      if(repoStatus)
+        setStatus(repoStatus)
+    })
+  }
+
+  const onRetry = () => {
+    fetchRepo(false, {forceRefresh: true})
+    if(!versions?.length)
+      fetchVersions()
+  }
+
   const stayOnHEAD = () => {
     setVersionPending(false)
     fetchRepoSummary()
   }
 
   const fetchRepo = (sameRepoAsBefore = false, { forceRefresh = false } = {}) => {
+    setNotShown(false)
     const hasReleasedVersion = (route.version || route.resource) ? null : fetchHasReleasedVersion()
     const cached = !forceRefresh && versionCacheRef.current[versionCacheKey(route.version)]
     if(cached) {
@@ -263,7 +310,16 @@ const RepoHome = () => {
     setStatus(false)
     setExpansions([])
     setSelectedExpansion(false)
-    APIService.new().overrideURL(getRepoFetchURL()).get(null, null, {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}, true).then(response => {
+    const query = {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}
+    const request = APIService.new().overrideURL(getRepoFetchURL())
+    const asked = asksForVersion(route) ? request.getAsVisitor(query) : request.get(null, null, query, true)
+    asked.then(response => {
+      // no answer at all: the page is on its way to sign in
+      if(response === undefined) {
+        if(aliveRef.current && !hasLeftVersion())
+          setLoading(false)
+        return
+      }
       const newStatus = response?.status || response?.response?.status
       const _repo = response?.data || response?.response?.data || {}
       if(newStatus === 200)
@@ -781,6 +837,28 @@ const RepoHome = () => {
                     <RepoSummary repo={repo} summary={repoSummary} failed={repoSummaryFailed} show={showSummary} onShow={() => setShowSummary(!showSummary)} />
                   </Paper>
               }
+            </React.Fragment>
+        }
+        {
+          !loading && notShown &&
+            <React.Fragment>
+              {
+                notShown.repo &&
+                  <RepoHeader
+                    owner={owner}
+                    repo={{...notShown.repo, version: getAskedVersion(route), version_url: getURL(), extras: undefined}}
+                    repoHref={buildRepoPath(route, {version: 'HEAD', expansion: '', tab: '', resource: ''})}
+                    versions={versions}
+                    versionsLoading={versionsLoading}
+                    hasMoreVersions={hasMoreVersions}
+                    onLoadMoreVersions={fetchMoreVersions}
+                    onVersionChange={getAskedVersion(route) ? onVersionChange : undefined}
+                    hideActions
+                  />
+              }
+              <div className='col-xs-12 padding-0' style={{height: `calc(var(--app-height) - ${notShown.repo ? 220 : 102}px)`, overflow: 'auto'}}>
+                <RepoNotShown problem={notShown.problem} route={route} latestRelease={notShown.latestRelease} onRetry={onRetry} />
+              </div>
             </React.Fragment>
         }
         {
