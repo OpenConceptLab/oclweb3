@@ -106,17 +106,26 @@ class APIService {
       Accept: '*/*'
     };
 
-    if (id) {
-      this.URL += `${toPathPart(id)}/`;
-    }
+    if (id)
+      this.addId(id);
     if (relations) {
       relations.forEach(relation => {
         this[relation] = relationId => {
-          this.URL += `${relation}/${relationId ? `${toPathPart(relationId)}/` : ''}`;
+          this.URL += `${relation}/`;
+          if(relationId)
+            this.addId(relationId);
           return this;
         };
       });
     }
+  }
+
+  // One or two dots would be a step in the path, and not a part of it, however they're encoded.
+  addId(id) {
+    const part = toPathPart(id);
+    if(part === '.' || part === '..')
+      this.refused = true;
+    this.URL += `${part}/`;
   }
 
   appendToUrl(s) {

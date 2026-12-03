@@ -71,6 +71,21 @@ test('an id is one part of the path, whatever is in it', async () => {
   }
 })
 
+test('an id of one or two dots is refused, because it would be a step in the path', async () => {
+  for(const id of ['.', '..', '%2e', '%2E', '%2e%2e', '%2E%2E', '%2e%2E', '.%2e', '%2E.'])
+    for(const service of [() => APIService.users(id), () => APIService.users(id).appendToUrl('events/'), () => APIService.orgs(id).sources('B'), () => APIService.orgs('A').sources(id).appendToUrl('concepts/')]) {
+      assert.equal(await service().get(), 'Refused a request outside the OCL API', id)
+      assert.ok(await service().get(null, null, {}, true) instanceof Error, id)
+      await assert.rejects(service().request('GET', null, null, {}), /Refused/, id)
+    }
+  assert.deepEqual(sent, [])
+})
+
+test('an id with dots in it is one part of the path', async () => {
+  for(const id of ['...', '.a', 'a..', 'a..b', 'v1.0', '1D62.1', '2.16.840.1', '..%'])
+    assert.equal((await ask(APIService.orgs('A').sources(id)))[1], `/orgs/A/sources/${encodeURIComponent(id)}/`, id)
+})
+
 test('a path keeps the ids in it as they are, and a backslash stays inside its part', async () => {
   for(const id of ['116128', 'a b', 'a%20b', 'a%2Fb', 'a%252Fb', '100%25', 'A00.0', 'v1.0', '2.16.840.1'])
     for(const service of [APIService.new().overrideURL(`/orgs/A/sources/B/concepts/${id}/`), APIService.new().overrideURL('/orgs/A/sources/B/').appendToUrl(`concepts/${id}/`)])
