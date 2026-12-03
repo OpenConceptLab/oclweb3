@@ -36,6 +36,7 @@ const readCache = (username, lang) => safely(() => {
   const cached = JSON.parse(window.sessionStorage.getItem(CACHE_KEY))
   return (cached?.username === username && cached?.lang === lang && isCacheFresh(cached, Date.now())) ? cached.notices : null
 })
+const clearCache = () => safely(() => window.sessionStorage.removeItem(CACHE_KEY))
 const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices, at: Date.now()})))
 
 // The notices a person closed this session. With storage unavailable they're forgotten at the next page load.
@@ -69,50 +70,57 @@ const useRequestGuard = () => {
 }
 
 // The signed-in person's account notices: asked at each page load and each return to the page (at most once an hour while
-// there are none), and whenever they may have changed. A notice's link can send the person to another tab, where they may
-// change what it says, and it can change with time. One that can be closed stays closed for the session.
+// there are none), and whenever they may have changed. A notice's link can send the person to another tab or site, where
+// they may change what it says, and it can change with time. One that can be closed stays closed for the session.
 export const useAccountNotices = () => {
   const { i18n } = useTranslation()
   const lang = i18n.language
   const username = isLoggedIn() ? getCurrentUserUsername() : null
-  const [notices, setNotices] = React.useState(() => (username && readCache(username, lang)) || [])
+  // the notices shown, and whose they are: no one else's show
+  const [shown, setShown] = React.useState(() => ({username, notices: (username && readCache(username, lang)) || []}))
   const [closed, setClosed] = React.useState(() => readClosed(username))
   const guard = useRequestGuard()
 
   const load = React.useCallback(() => {
     const isLatest = guard.start()
-    if(!username) {
-      setNotices([])
+    if(!username)
       return
-    }
     fetchNotices({lang}).then(({ status, notices }) => {
-      if(!isLatest())
+      // another tab may have signed in as someone else, whose answer this would be
+      if(!isLatest() || getCurrentUserUsername() !== username)
         return
       // an answer, or a server with no such route, is kept; a failed request changes nothing, so what's shown stays, and
       // the next page load or return asks again
       if([200, 404].includes(status)) {
         writeCache(username, lang, notices)
-        setNotices(notices)
+        setShown({username, notices})
       }
     })
   }, [username, lang, guard])
 
-  // At a page load, a change of user or language, and each return to the page, the cache answers if it can (isCacheFresh)
+  // At a page load, a change of user or language, and each return to the page, the cache answers if it can (isCacheFresh).
+  // Until a new language's answer arrives, the notices stay in the last one.
   React.useEffect(() => {
     const askUnlessNone = cached => {
       if(!cached || cached.length)
         load()
     }
     const cached = username && readCache(username, lang)
-    // a request still in flight is stale, and another person's notices go
+    // a request still in flight is stale
     guard.invalidate()
     setClosed(readClosed(username))
-    setNotices(cached || [])
+    if(cached)
+      setShown({username, notices: cached})
     askUnlessNone(cached)
     return watchReturns(window, document, () => askUnlessNone(username && readCache(username, lang)))
   }, [load, guard])
 
-  useRefetchOnChange(load)
+  // A stored "none" may no longer hold, so it goes even if asking now fails
+  useRefetchOnChange(React.useCallback(() => {
+    if(!readCache(username, lang)?.length)
+      clearCache()
+    load()
+  }, [load]))
 
   const close = notice => {
     const keys = [...closed, getNoticeKey(notice)]
@@ -120,7 +128,7 @@ export const useAccountNotices = () => {
     setClosed(keys)
   }
 
-  return {notices: withoutClosed(notices, closed), close}
+  return {notices: withoutClosed(shown.username === username ? shown.notices : [], closed), close}
 }
 
 // The notices for one repository, version or map project (its relative URL), with the locks they carry, and whether

@@ -2,13 +2,15 @@ import React from 'react';
 import TextField from '@mui/material/TextField'
 import Autocomplete from '@mui/material/Autocomplete'
 import Skeleton from '@mui/material/Skeleton'
-import find from 'lodash/find'
 import GroupHeader from './GroupHeader';
 import GroupItems from './GroupItems';
 import { generateRandomString } from '../../common/utils'
+import { getSelectedOption } from './selectedOption'
 
 const AutocompleteGroupByRepoSummary = ({id, options, label, value, onChange, edit, required, freeSolo, helperText, error}) => {
-  const selected = find(options, {id: value}) || (freeSolo ? {id: value, name: value, resultType: 'Suggested'} : '')
+  const selectedRef = React.useRef('')
+  const selected = getSelectedOption(options, value, freeSolo, selectedRef.current)
+  selectedRef.current = selected
   const isLoaded = options?.length && (!edit || !required || value)
   return isLoaded ?
     <Autocomplete
@@ -17,6 +19,7 @@ const AutocompleteGroupByRepoSummary = ({id, options, label, value, onChange, ed
       id={id}
       options={options}
       getOptionLabel={option => option.name || ''}
+      isOptionEqualToValue={(option, selectedOption) => option.id === selectedOption.id}
       fullWidth
       required
       groupBy={option => option.resultType}
