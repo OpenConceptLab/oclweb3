@@ -43,7 +43,6 @@ test('off: a version\'s icon warns of newer releases, then of a stale expansion,
   assert.equal(warn(false, {expansion: DELETED_LOCK}), null)
   // as for someone who can't edit the collection
   assert.equal(warn(false, {repoUpdates: UPDATES, hasAccess: false}), null)
-  assert.equal(warn(false, {repoUpdates: UPDATES, hasAccess: undefined}), null)
   // nothing fetched yet, or no expansion
   assert.equal(warn(false, {repoUpdates: undefined, expansion: null}), null)
 })

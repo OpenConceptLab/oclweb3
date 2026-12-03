@@ -8,7 +8,7 @@ export const showsExpansionMarks = toggles => toggles?.EXPANSION_MARKS_TOGGLE ==
 // What the icon on a version's line says about its default expansion: {icon, key, count}, or null for no icon.
 // A locked version that was deleted is known only from the expansion's health, so only with the marks.
 export const getVersionWarning = ({ showMarks, hasAccess, expansion, repoUpdates, isStale }) => {
-  const hasUpdates = Boolean(hasAccess) && getReleaseUpdates(expansion, repoUpdates).length > 0
+  const hasUpdates = hasAccess && getReleaseUpdates(expansion, repoUpdates).length > 0
   if(!showMarks) {
     if(hasUpdates) return {icon: 'warning', key: 'repo.resolved_repo_updates_available_without_marks'}
     return isStale ? {icon: 'warning', key: 'repo.stale'} : null
