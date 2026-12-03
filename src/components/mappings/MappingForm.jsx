@@ -163,6 +163,13 @@ class MappingForm extends FormComponent {
   // the concept each name was saved or filled in for, so that it goes when that end becomes another concept
   nameOwners = {}
 
+  isPreviousConceptsName = prefix => {
+    const { fields } = this.state
+    const owner = this.nameOwners[prefix]
+    return Boolean(owner) && owner.url !== fields[`${prefix}_concept_url`].value &&
+           owner.name === fields[`${prefix}_concept_name`].value
+  }
+
   // fills in the name of a public concept on the end that has it by then, unless there's a name already
   fillInName = url => {
     if(!url)
@@ -261,12 +268,11 @@ class MappingForm extends FormComponent {
       if(response?.status !== 200 || response?.data?.url !== this.state.fields[`${prefix}_concept_url`].value)
         return
       this.setState({[key]: response.data})
-      const owner = this.nameOwners[prefix]
-      if(owner?.url === url)
+      if(this.nameOwners[prefix]?.url === url)
         return
-      const field = this.state.fields[`${prefix}_concept_name`]
-      if(owner && field.value === owner.name) // the previous concept's
-        this.setState(state => ({fields: {...state.fields, [`${prefix}_concept_name`]: {...field, value: ''}}}))
+      if(this.isPreviousConceptsName(prefix))
+        this.setState(state => ({fields: {
+          ...state.fields, [`${prefix}_concept_name`]: {...state.fields[`${prefix}_concept_name`], value: ''}}}))
       this.fillInName(url)
     })
   }
@@ -411,6 +417,10 @@ class MappingForm extends FormComponent {
         payload.update_comment = fields.comment.value
       if(!payload.sort_weight)
         delete payload.sort_weight
+      ;['from', 'to'].forEach(prefix => {
+        if(this.isPreviousConceptsName(prefix))
+          delete payload[`${prefix}_concept_name`]
+      })
       OPTIONAL_BLANK_FIELDS.forEach(field => { if(!payload[field]) delete payload[field] })
       GAService.recordUpsertEvent('Mapping', edit)
 
