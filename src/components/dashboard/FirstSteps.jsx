@@ -31,9 +31,9 @@ export const FirstStepsCard = ({ user }) => {
   )
 }
 
-export const EmptyFeed = ({ scope, user }) => {
+export const EmptyFeed = ({ scope, account }) => {
   const { t } = useTranslation()
-  const reason = getEmptyFeedReason(scope, user)
+  const reason = getEmptyFeedReason(scope, account)
   if(reason === 'orgs')
     return (
       <EmptyOverview

@@ -1,19 +1,18 @@
-const isJoinedOCL = event => event?.event_type?.toLowerCase() === 'joined' && !event.referenced_object
-
 const isEmptyList = list => Array.isArray(list) && list.length === 0
 
-// Someone with nothing in OCL yet: no repositories, no organization, and not following anything. Their cached account
-// can be behind (it isn't fetched again when they create a repository), so their own activity has to agree.
-export const isNewUser = (user, ownEvents) => Boolean(user?.username) &&
-  !user.sources && !user.collections && isEmptyList(user.subscribed_orgs) && isEmptyList(user.following) &&
-  Array.isArray(ownEvents) && ownEvents.every(isJoinedOCL)
+// No repositories of their own, private ones included, and no organization
+export const hasNoContent = account => Boolean(account?.username) &&
+  !account.sources && !account.collections && isEmptyList(account.subscribed_orgs)
 
-// What an empty home feed is waiting for: 'orgs', 'following' or 'all', or null when the feed has something to come
-// from and just has no updates.
-export const getEmptyFeedReason = (scope, user) => {
-  const noOrgs = isEmptyList(user?.subscribed_orgs)
-  const noFollowing = isEmptyList(user?.following)
-  if((scope === 'orgs' && noOrgs) || (scope === 'following' && noFollowing) || (scope === 'all' && noOrgs && noFollowing))
-    return scope
+// Nothing in OCL yet, and nothing followed
+export const isNewAccount = account => hasNoContent(account) && isEmptyList(account.following)
+
+// What an empty home feed is waiting for: 'orgs', 'following' or 'all'. Null when the feed has something to come from
+// and just has no updates, and for anyone who already has content.
+export const getEmptyFeedReason = (scope, account) => {
+  if(scope === 'orgs')
+    return hasNoContent(account) ? scope : null
+  if(scope === 'following' || scope === 'all')
+    return isNewAccount(account) ? scope : null
   return null
 }

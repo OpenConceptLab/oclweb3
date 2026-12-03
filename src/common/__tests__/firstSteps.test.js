@@ -1,47 +1,46 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { isNewUser, getEmptyFeedReason } = await import('../firstSteps.js')
+const { hasNoContent, isNewAccount, getEmptyFeedReason } = await import('../firstSteps.js')
 
-const newUser = {username: 'demo', sources: 0, collections: 0, subscribed_orgs: [], following: []}
-const joined = {event_type: 'Joined', referenced_object: null}
+const newAccount = {username: 'demo', sources: 0, collections: 0, subscribed_orgs: [], following: []}
+const follower = {...newAccount, following: [{id: 1}]}
 
-test('someone who has only joined is new', () => {
-  assert.equal(isNewUser(newUser, [joined]), true)
-  assert.equal(isNewUser(newUser, []), true)
+test('an account with no repositories and no organization has no content', () => {
+  assert.equal(hasNoContent(newAccount), true)
+  assert.equal(hasNoContent(follower), true)
+  assert.equal(hasNoContent({...newAccount, sources: 1}), false)
+  assert.equal(hasNoContent({...newAccount, collections: 1}), false)
+  assert.equal(hasNoContent({...newAccount, subscribed_orgs: [{id: 'CIEL'}]}), false)
 })
 
-test('a repository, an organization or a follow ends it', () => {
-  assert.equal(isNewUser({...newUser, sources: 1}, [joined]), false)
-  assert.equal(isNewUser({...newUser, collections: 1}, [joined]), false)
-  assert.equal(isNewUser({...newUser, subscribed_orgs: [{id: 'CIEL'}]}, [joined]), false)
-  assert.equal(isNewUser({...newUser, following: [{id: 1}]}, [joined]), false)
+test('following something ends being new', () => {
+  assert.equal(isNewAccount(newAccount), true)
+  assert.equal(isNewAccount(follower), false)
 })
 
-test('their own activity overrules an account cached before they did anything', () => {
-  assert.equal(isNewUser(newUser, [{event_type: 'Created', referenced_object: {url: '/users/demo/sources/a/'}}, joined]), false)
-  assert.equal(isNewUser(newUser, [{event_type: 'Joined', referenced_object: {url: '/orgs/CIEL/'}}, joined]), false)
-})
-
-test('nobody is new until their account and activity are known', () => {
-  assert.equal(isNewUser(newUser, false), false)
-  assert.equal(isNewUser(undefined, []), false)
-  assert.equal(isNewUser({...newUser, following: undefined}, [joined]), false)
-  assert.equal(isNewUser({...newUser, subscribed_orgs: undefined}, [joined]), false)
+test('nothing is concluded from an account that is missing or partly loaded', () => {
+  assert.equal(hasNoContent(null), false)
+  assert.equal(hasNoContent({}), false)
+  assert.equal(hasNoContent({...newAccount, subscribed_orgs: undefined}), false)
+  assert.equal(isNewAccount({...newAccount, following: undefined}), false)
 })
 
 test('an empty feed says what it is waiting for', () => {
-  assert.equal(getEmptyFeedReason('orgs', newUser), 'orgs')
-  assert.equal(getEmptyFeedReason('following', newUser), 'following')
-  assert.equal(getEmptyFeedReason('all', newUser), 'all')
+  assert.equal(getEmptyFeedReason('orgs', newAccount), 'orgs')
+  assert.equal(getEmptyFeedReason('following', newAccount), 'following')
+  assert.equal(getEmptyFeedReason('all', newAccount), 'all')
+  assert.equal(getEmptyFeedReason('community', newAccount), null)
 })
 
-test('a feed that has something to come from gives no reason', () => {
-  const inOrg = {...newUser, subscribed_orgs: [{id: 'CIEL'}]}
-  assert.equal(getEmptyFeedReason('orgs', inOrg), null)
-  assert.equal(getEmptyFeedReason('all', inOrg), null)
-  assert.equal(getEmptyFeedReason('following', inOrg), 'following')
-  assert.equal(getEmptyFeedReason('all', {...newUser, following: [{id: 1}]}), null)
-  assert.equal(getEmptyFeedReason('community', newUser), null)
-  assert.equal(getEmptyFeedReason('following', {username: 'demo'}), null)
+test('a feed with something to come from gives no reason', () => {
+  assert.equal(getEmptyFeedReason('following', follower), null)
+  assert.equal(getEmptyFeedReason('all', follower), null)
+  assert.equal(getEmptyFeedReason('orgs', follower), 'orgs')
+})
+
+test('someone who has content keeps the plain message in every feed', () => {
+  for(const account of [{...newAccount, sources: 1}, {...newAccount, subscribed_orgs: [{id: 'CIEL'}]}, null])
+    for(const scope of ['orgs', 'following', 'all'])
+      assert.equal(getEmptyFeedReason(scope, account), null)
 })
