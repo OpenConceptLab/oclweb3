@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import APIService from '../../services/APIService'
 import { getCurrentUserUsername, isLoggedIn } from '../../common/utils'
-import { createRequestGuard, createResourceNoticeLookup, getNoticeKey, getNotices, readNoticeLookup, withoutClosed } from './limitNoticePayload'
+import {
+  createRequestGuard, createResourceNoticeLookup, getNoticeKey, getNotices, readNoticeLookup, watchReturns, withoutClosed
+} from './limitNoticePayload'
 import { NOTICES_CHANGED_EVENT, refreshNotices } from './LimitNotice'
 import { watchTask } from '../repos/taskState'
 
@@ -36,12 +38,12 @@ const readCache = (username, lang) => safely(() => {
 const clearCache = () => safely(() => window.sessionStorage.removeItem(CACHE_KEY))
 const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices})))
 
-// The notices closed this session. With storage unavailable they're forgotten at the next page load.
-const readClosed = () => safely(() => {
+// The notices a person closed this session. With storage unavailable they're forgotten at the next page load.
+const readClosed = username => safely(() => {
   const closed = JSON.parse(window.sessionStorage.getItem(CLOSED_KEY))
-  return Array.isArray(closed) ? closed : null
+  return (closed?.username === username && Array.isArray(closed.keys)) ? closed.keys : null
 }) || []
-const writeClosed = closed => safely(() => window.sessionStorage.setItem(CLOSED_KEY, JSON.stringify(closed)))
+const writeClosed = (username, keys) => safely(() => window.sessionStorage.setItem(CLOSED_KEY, JSON.stringify({username, keys})))
 
 // A write the API queued (a repository's deletion, say) changes the notices only once its task has ended, so they're
 // fetched again then. The watch outlives the page that started it: the account strips are on every page.
@@ -66,14 +68,16 @@ const useRequestGuard = () => {
   return guard
 }
 
-// The signed-in person's account notices: asked once a session, and again whenever they may have changed. One that can
-// be closed stays closed for the session.
+// The signed-in person's account notices: asked once a session, and again whenever they may have changed. While there are
+// some, they're asked again at each page load and each return to the page too: a notice's link can send the person to
+// another tab, where they may change what it says, and it can change with time. One that can be closed stays closed for
+// the session.
 export const useAccountNotices = () => {
   const { i18n } = useTranslation()
   const lang = i18n.language
   const username = isLoggedIn() ? getCurrentUserUsername() : null
   const [notices, setNotices] = React.useState(() => (username && readCache(username, lang)) || [])
-  const [closed, setClosed] = React.useState(readClosed)
+  const [closed, setClosed] = React.useState(() => readClosed(username))
   const guard = useRequestGuard()
 
   const load = React.useCallback(() => {
@@ -95,22 +99,28 @@ export const useAccountNotices = () => {
     })
   }, [username, lang, guard])
 
-  // On a change of user or language, the cache answers if it can; either way a request still in flight is stale
+  // At a page load, or a change of user or language, the cache answers if it can; either way a request still in flight is
+  // stale. No notices holds for the session; some are shown at once and asked about again.
   React.useEffect(() => {
     const cached = username && readCache(username, lang)
+    setClosed(readClosed(username))
     if(cached) {
       guard.invalidate()
       setNotices(cached)
-    } else
+    }
+    if(!cached || cached.length)
       load()
   }, [load, guard])
+
+  const hasNotices = notices.length > 0
+  React.useEffect(() => hasNotices ? watchReturns(window, document, load) : undefined, [hasNotices, load])
 
   useRefetchOnChange(load)
 
   const close = notice => {
-    const next = [...closed, getNoticeKey(notice)]
-    writeClosed(next)
-    setClosed(next)
+    const keys = [...closed, getNoticeKey(notice)]
+    writeClosed(username, keys)
+    setClosed(keys)
   }
 
   return {notices: withoutClosed(notices, closed), close}
