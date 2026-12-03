@@ -237,6 +237,8 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
 
     const isExpanded = expanded?.includes(id)
     const sourceLabel = getSourceLabel(change)
+    const compareURL = ['changed_retired', 'changed_major', 'changed_minor'].includes(section) &&
+      getCompareURL(change, resource, getBaseURL1(), getBaseURL2())
     return (
       <React.Fragment>
         <TableCell>
@@ -265,8 +267,8 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
             View
           </Button>
           {
-            ['changed_retired', 'changed_major', 'changed_minor'].includes(section) &&
-              <Button color='warning' type='text' href={getCompareURL(change, resource, getBaseURL1(), getBaseURL2())} size='small' startIcon={<DiffIcon fontSize='inherit' />} target='_blank' sx={{textTransform: 'none', marginLeft: '12px'}}>
+            compareURL &&
+              <Button color='warning' type='text' href={compareURL} size='small' startIcon={<DiffIcon fontSize='inherit' />} target='_blank' sx={{textTransform: 'none', marginLeft: '12px'}}>
                 Compare
               </Button>
           }
