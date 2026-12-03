@@ -13,5 +13,6 @@ require.extensions['.js'] = (module, filename) => (filename.includes('node_modul
 require.extensions['.jsx'] = compile // eslint-disable-line spellcheck/spell-checker
 require.extensions['.scss'] = require.extensions['.css'] = () => {}
 
-// A component, by its path in src: loadComponent('components/common/About')
-export const loadComponent = path => require(`../../${path}`).default
+// By path in src: loadComponent('components/common/About')
+export const loadModule = path => require(`../../${path}`)
+export const loadComponent = path => loadModule(path).default
