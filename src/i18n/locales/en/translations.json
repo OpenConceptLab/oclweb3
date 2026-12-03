@@ -1481,6 +1481,8 @@
     "could_not_load_projects": "Could not load mapping projects."
   },
   "notice": {
+    "more_one": "1 more notice",
+    "more_other": "{{count}} more notices",
     "request_not_completed": "Request not completed",
     "read_only": "Read-only",
     "restricted": "Restricted",

@@ -277,8 +277,9 @@ const NoticeStrip = ({ notice, detail, onDismiss, sx }) => {
     >
       <NoticeIcon notice={notice} tone={tone} size='21px' />
       <Box sx={{flex: '1 1 auto', minWidth: 0}}>
-        <Box sx={{display: 'flex', flexDirection: {xs: 'column', sm: 'row'}, alignItems: {xs: 'flex-start', sm: 'center'}, columnGap: 2, rowGap: 0.75}}>
-          <Box sx={{flex: '1 1 auto', minWidth: 0}}>
+        {/* the buttons go under the text when the strip itself is too narrow for both, whatever the window's width */}
+        <Box sx={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.75}}>
+          <Box sx={{flex: '1 1 320px', minWidth: 0}}>
             {notice && <Typography sx={{fontWeight: 600, fontSize: '14px', lineHeight: 1.45, color: 'surface.dark'}}>{notice.title}</Typography>}
             {line && <Typography sx={{fontSize: '13px', lineHeight: 1.5, color: 'surface.contrastText'}}>{line}</Typography>}
           </Box>

@@ -1056,6 +1056,7 @@
     "add_to_collection": "添加到集合"
   },
   "notice": {
+    "more_other": "另有 {{count}} 条通知",
     "request_not_completed": "请求未完成",
     "read_only": "只读",
     "restricted": "受限",

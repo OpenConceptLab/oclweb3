@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import APIService from '../../services/APIService'
 import { getCurrentUserUsername, isLoggedIn } from '../../common/utils'
 import {
-  createRequestGuard, createResourceNoticeLookup, getNoticeKey, getNotices, readNoticeLookup, watchReturns, withoutClosed
+  createRequestGuard, createResourceNoticeLookup, getNoticeKey, getNotices, isCacheFresh, readNoticeLookup, watchReturns,
+  withoutClosed
 } from './limitNoticePayload'
 import { NOTICES_CHANGED_EVENT, refreshNotices } from './LimitNotice'
 import { watchTask } from '../repos/taskState'
@@ -33,10 +34,9 @@ const safely = fn => {
 
 const readCache = (username, lang) => safely(() => {
   const cached = JSON.parse(window.sessionStorage.getItem(CACHE_KEY))
-  return (cached?.username === username && cached?.lang === lang && Array.isArray(cached.notices)) ? cached.notices : null
+  return (cached?.username === username && cached?.lang === lang && isCacheFresh(cached, Date.now())) ? cached.notices : null
 })
-const clearCache = () => safely(() => window.sessionStorage.removeItem(CACHE_KEY))
-const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices})))
+const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices, at: Date.now()})))
 
 // The notices a person closed this session. With storage unavailable they're forgotten at the next page load.
 const readClosed = username => safely(() => {
@@ -68,8 +68,8 @@ const useRequestGuard = () => {
   return guard
 }
 
-// The signed-in person's account notices: asked once a session, and again whenever they may have changed. While there are
-// some, they're asked again at each page load and each return to the page too: a notice's link can send the person to
+// The signed-in person's account notices: asked at a page load, at most once an hour while there are none, and again
+// whenever they may have changed. While there are some, they're asked again at each page load and each return to the page too: a notice's link can send the person to
 // another tab, where they may change what it says, and it can change with time. One that can be closed stays closed for
 // the session.
 export const useAccountNotices = () => {
@@ -89,25 +89,22 @@ export const useAccountNotices = () => {
     fetchNotices({lang}).then(({ status, notices }) => {
       if(!isLatest())
         return
-      // an answer, or a server with no such route, holds for the session; after a failed request nothing is kept, so
-      // the next page load asks again
-      if([200, 404].includes(status))
+      // an answer, or a server with no such route, is kept; a failed request changes nothing, so what's shown stays, and
+      // the next page load or return asks again
+      if([200, 404].includes(status)) {
         writeCache(username, lang, notices)
-      else
-        clearCache()
-      setNotices(notices)
+        setNotices(notices)
+      }
     })
   }, [username, lang, guard])
 
-  // At a page load, or a change of user or language, the cache answers if it can; either way a request still in flight is
-  // stale. No notices holds for the session; some are shown at once and asked about again.
+  // At a page load, or a change of user or language, the cache answers if it can (isCacheFresh); either way a request still
+  // in flight is stale, and another person's notices go
   React.useEffect(() => {
     const cached = username && readCache(username, lang)
+    guard.invalidate()
     setClosed(readClosed(username))
-    if(cached) {
-      guard.invalidate()
-      setNotices(cached)
-    }
+    setNotices(cached || [])
     if(!cached || cached.length)
       load()
   }, [load, guard])

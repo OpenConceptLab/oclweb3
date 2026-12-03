@@ -101,6 +101,12 @@ export const getNoticeDetail = value => {
 // The notices GET /capabilities/notices/ answers with, or none
 export const getNotices = body => Array.isArray(body?.notices) ? body.notices.map(normalizeNotice).filter(Boolean) : []
 
+// Whether the session's stored answer still stands. One with notices is shown at once and asked about again; one with none
+// saves asking, for an hour.
+const NO_NOTICES_HOLD = 60 * 60 * 1000
+export const isCacheFresh = (cached, now) =>
+  Array.isArray(cached?.notices) && (cached.notices.length > 0 || now - cached.at < NO_NOTICES_HOLD)
+
 // A closed notice is remembered by all it says, so one that says something new shows again
 export const getNoticeKey = notice => JSON.stringify(notice)
 export const withoutClosed = (notices, closedKeys) =>
@@ -113,17 +119,20 @@ export const orderActions = (actions, size) => {
   return size === 'dialog' ? wayFirst.reverse() : wayFirst
 }
 
+const toLines = value => (value || '').split('\n').map(text).filter(Boolean)
+
 // A strip opens with its title, one line (when it resets, else what's restricted) and its leading action. The rest waits
 // behind Details: each text on lines of its own, the meter's label, the other actions and the help link. The scope is
 // left to the dialog: a strip's title says whose limit it is. `details` is null when there's nothing more.
 export const getStripParts = notice => {
   const [action = null, ...actions] = orderActions(notice.actions, 'strip')
-  const line = notice.reset || notice.restricted || null
-  const lines = [notice.reset && notice.restricted, notice.still_works, notice.managed_by].filter(Boolean).flatMap(
-    each => each.split('\n').map(text).filter(Boolean))
+  const [line = null, ...more] = toLines(notice.reset || notice.restricted)
+  const lines = [
+    ...more, ...toLines(notice.reset && notice.restricted), ...toLines(notice.still_works), ...toLines(notice.managed_by)
+  ]
   const meter = notice.meter?.label || null
-  const more = lines.length || meter || actions.length || notice.help
-  return {line, action, details: more ? {lines, meter, actions, help: notice.help || null} : null}
+  const hasDetails = lines.length || meter || actions.length || notice.help
+  return {line, action, details: hasDetails ? {lines, meter, actions, help: notice.help || null} : null}
 }
 
 // The color comes from the payload's tone (or its meter's), never from the numbers

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
-  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getStripParts,
+  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getStripParts, isCacheFresh,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
 
@@ -144,6 +144,16 @@ test('the way out leads: first in a strip or an inline notice, rightmost in a di
   assert.deepEqual(NOTICE.actions, [details, wayOut])
 })
 
+test('an answer with notices is kept to show at once; one with none holds for an hour', () => {
+  const now = Date.parse('2030-01-01T12:00:00Z')
+  const minutes = count => now - count * 60 * 1000
+  assert.equal(isCacheFresh({notices: [NOTICE], at: minutes(600)}, now), true)
+  assert.equal(isCacheFresh({notices: [], at: minutes(59)}, now), true)
+  assert.equal(isCacheFresh({notices: [], at: minutes(61)}, now), false)
+  assert.equal(isCacheFresh({notices: []}, now), false)
+  assert.equal(isCacheFresh({}, now), false)
+})
+
 test('a strip opens with one line and the way out; the rest is its details, a line for each thing', () => {
   const [details, wayOut] = NOTICE.actions
   assert.deepEqual(getStripParts({...NOTICE, still_works: 'One thing.\nAnother.'}), {
@@ -162,6 +172,10 @@ test('with no reset, a strip opens with what is restricted, and does not repeat 
   const { line, details } = getStripParts({...NOTICE, reset: undefined})
   assert.equal(line, 'Example restriction')
   assert.deepEqual(details.lines, ['Example of what still works', 'Example managers'])
+  // only its first line opens the strip
+  assert.deepEqual(getStripParts({title: 'Example notice', restricted: 'One.\nTwo.'}), {
+    line: 'One.', action: null, details: {lines: ['Two.'], meter: null, actions: [], help: null},
+  })
 })
 
 test('a notice that says no more than its opening has no details', () => {

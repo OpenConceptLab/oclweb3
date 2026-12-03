@@ -1,5 +1,9 @@
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 
 import LimitNotice from '../common/LimitNotice'
 import { getNoticeKey } from '../common/limitNoticePayload'
@@ -7,15 +11,19 @@ import { useAccountNotices } from '../common/useNotices'
 import usePublishedHeight from '../common/usePublishedHeight'
 
 // The signed-in person's account notices (OpenConceptLab/ocl_online#702), fixed under the announcement banner and above
-// the app bar on every page while they last, or until the person closes one that can be closed. Header moves the app
-// bar down by --account-notice-height, and index.scss takes it off --app-height. However many there are, they take at
-// most 40% of the viewport and scroll within it, so the app bar and the page stay usable.
+// the app bar on every page while they last, or until the person closes one that can be closed. One shows, and any others
+// wait behind one line. Header moves the app bar down by --account-notice-height, and index.scss takes it off
+// --app-height. Opened, they take at most 40% of the viewport and scroll within it, so the app bar and the page stay usable.
 const AccountNotices = () => {
+  const { t } = useTranslation()
   const { notices, close } = useAccountNotices()
+  const [showAll, setShowAll] = React.useState(false)
   const ref = usePublishedHeight('--account-notice-height', notices.length > 0)
 
   if(!notices.length)
     return null
+
+  const more = notices.length - 1
 
   // mui-fixed lets MUI's scroll lock pad it like the app bar when a modal opens
   return (
@@ -24,7 +32,22 @@ const AccountNotices = () => {
       className='mui-fixed'
       sx={{position: 'fixed', top: 'var(--announcement-height, 0px)', left: 0, right: 0, zIndex: theme => theme.zIndex.drawer + 1, maxHeight: '40vh', overflowY: 'auto'}}
     >
-      {notices.map(notice => <LimitNotice key={getNoticeKey(notice)} size='strip' notice={notice} onDismiss={() => close(notice)} sx={{pl: {xs: 2, sm: 3}}} />)}
+      {(showAll ? notices : notices.slice(0, 1)).map(notice => <LimitNotice key={getNoticeKey(notice)} size='strip' notice={notice} onDismiss={() => close(notice)} sx={{pl: {xs: 2, sm: 3}}} />)}
+      {
+        more > 0 &&
+          <Box sx={{backgroundColor: 'primary.95', borderBottom: '1px solid', borderColor: 'primary.80', pl: {xs: 2, sm: 3}}}>
+            <Button
+              variant='text'
+              size='small'
+              aria-expanded={showAll}
+              onClick={() => setShowAll(!showAll)}
+              endIcon={showAll ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+              sx={{textTransform: 'none', ml: '25px', px: 1, py: 0, fontSize: '12.5px', '.MuiButton-endIcon': {ml: 0.25}}}
+            >
+              {t('notice.more', {count: more})}
+            </Button>
+          </Box>
+      }
     </Box>
   )
 }
