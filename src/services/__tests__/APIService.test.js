@@ -51,6 +51,34 @@ test('a path goes to the API with the token, spaces in an id included', async ()
   assert.deepEqual(sent.map(({url, token}) => [url, token]), paths.map(path => [`${API}${path}versions/`, 'Token a-token']))
 })
 
+// The address a service asks for, and the path the browser makes of it
+const ask = async service => {
+  sent = []
+  await service.get()
+  return [sent[0].url.replace(API, ''), new URL(sent[0].url).pathname]
+}
+
+test('an id is one part of the path, whatever is in it', async () => {
+  for(const [id, part] of Object.entries({
+    'CIEL': 'CIEL', 'ICD-11-WHO': 'ICD-11-WHO', 'a.b_c-1': 'a.b_c-1', 'v1.0.2': 'v1.0.2', 'a b': 'a%20b', '100%': '100%25', '50% off': '50%25%20off', 'a/b': 'a%2Fb', 'a?b#c': 'a%3Fb%23c', 'Ä': '%C3%84', '$x': '%24x',
+    // already encoded, so as it was
+    'a%20b': 'a%20b', 'a%2Fb': 'a%2Fb', '100%25': '100%25',
+    // eslint-disable-next-line spellcheck/spell-checker
+    'x\\..\\..\\orgs\\b\\extras': 'x%5C..%5C..%5Corgs%5Cb%5Cextras', 'x%5C..%5C..%5Corgs': 'x%5C..%5C..%5Corgs', 'x/../../orgs': 'x%2F..%2F..%2Forgs',
+  })) {
+    assert.deepEqual(await ask(APIService.users(id)), [`/users/${part}/`, `/users/${part}/`], id)
+    assert.deepEqual(await ask(APIService.orgs(id).sources(id).appendToUrl('concepts/')), [`/orgs/${part}/sources/${part}/concepts/`, `/orgs/${part}/sources/${part}/concepts/`], id)
+  }
+})
+
+test('a path keeps the ids in it as they are, and a backslash stays inside its part', async () => {
+  for(const id of ['116128', 'a b', 'a%20b', 'a%2Fb', 'a%252Fb', '100%25', 'A00.0', 'v1.0', '2.16.840.1'])
+    for(const service of [APIService.new().overrideURL(`/orgs/A/sources/B/concepts/${id}/`), APIService.new().overrideURL('/orgs/A/sources/B/').appendToUrl(`concepts/${id}/`)])
+      assert.equal((await ask(service))[0], `/orgs/A/sources/B/concepts/${id}/`)
+  assert.equal((await ask(APIService.new().overrideURL('/orgs/a\\..\\b/')))[1], '/orgs/a%5C..%5Cb/')
+  assert.equal((await ask(APIService.new().overrideURL('/orgs/').appendToUrl('a\\..\\b/')))[1], '/orgs/a%5C..%5Cb/')
+})
+
 test('a full address on the API works as it is', async () => {
   await APIService.new().overrideURL(`${API}/orgs/CIEL/`).get()
   assert.deepEqual(sent.map(({url, token}) => [url, token]), [[`${API}/orgs/CIEL/`, 'Token a-token']])

@@ -70,6 +70,17 @@ const guardedAdapter = config => {
   return Promise.reject(refusal());
 };
 
+// An id as one part of a path, so it can't lead to another one. An id that's already encoded isn't encoded twice.
+const toPathPart = id => {
+  try {
+    return encodeURIComponent(decodeURIComponent(id));
+  } catch {
+    return encodeURIComponent(id);
+  }
+};
+// A browser reads a backslash in a path as a slash.
+const escapeBackslashes = path => `${path}`.replaceAll('\\', '%5C');
+
 const RESOURCES = [
   { name: 'concepts', relations: [] },
   { name: 'mappings', relations: [] },
@@ -96,12 +107,12 @@ class APIService {
     };
 
     if (id) {
-      this.URL += `${id}/`;
+      this.URL += `${toPathPart(id)}/`;
     }
     if (relations) {
       relations.forEach(relation => {
         this[relation] = relationId => {
-          this.URL += `${relation}/${relationId ? `${relationId}/` : ''}`;
+          this.URL += `${relation}/${relationId ? `${toPathPart(relationId)}/` : ''}`;
           return this;
         };
       });
@@ -109,14 +120,14 @@ class APIService {
   }
 
   appendToUrl(s) {
-    this.URL += s;
+    this.URL += escapeBackslashes(s);
     return this;
   }
 
   overrideURL(url) {
     // Never throws: a refused value is remembered, and fails when the request is sent.
     if(isSinglePath(url)) {
-      this.URL = `${getAPIURL()}${url}`;
+      this.URL = `${getAPIURL()}${escapeBackslashes(url)}`;
     } else if(isAbsoluteURL(url) && isAPIOrigin(url)) {
       this.URL = url;
     } else {
