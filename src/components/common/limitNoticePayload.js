@@ -110,7 +110,7 @@ export const isCacheFresh = (cached, now) =>
 // A closed notice is remembered by all it says, so one that says something new shows again
 export const getNoticeKey = notice => JSON.stringify(notice)
 export const withoutClosed = (notices, closedKeys) =>
-  notices.filter(notice => !notice.dismissible || !closedKeys.includes(getNoticeKey(notice)))
+  notices.filter(notice => !closedKeys.includes(getNoticeKey(notice)))
 
 // The way out (a primary action) leads: first in a strip or an inline notice, rightmost in a dialog
 export const orderActions = (actions, size) => {

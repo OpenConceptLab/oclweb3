@@ -93,17 +93,15 @@ test('a notice can be closed only when the payload says so, and never a read-onl
   assert.equal(normalizeNotice({...NOTICE, kind: 'read_only', dismissible: true}).dismissible, undefined)
 })
 
-test('a closed notice stays closed while it says the same, and one that can\'t be closed always shows', () => {
+test('a closed notice stays closed while it says the same', () => {
   const temporary = normalizeNotice({...NOTICE, dismissible: true})
   const other = normalizeNotice({...NOTICE, title: 'Another example', dismissible: true})
-  const fixed = normalizeNotice(NOTICE)
   assert.deepEqual(withoutClosed([temporary, other], []), [temporary, other])
   assert.deepEqual(withoutClosed([temporary, other], [getNoticeKey(temporary)]), [other])
   // the same answer, read back from the session's cache
   assert.deepEqual(withoutClosed(JSON.parse(JSON.stringify([temporary])), [getNoticeKey(temporary)]), [])
   const changed = normalizeNotice({...NOTICE, meter: {label: 'More'}, dismissible: true})
   assert.deepEqual(withoutClosed([changed], [getNoticeKey(temporary)]), [changed])
-  assert.deepEqual(withoutClosed([fixed], [getNoticeKey(fixed)]), [fixed])
 })
 
 test('locks keep only oclapi2 write actions, once each', () => {

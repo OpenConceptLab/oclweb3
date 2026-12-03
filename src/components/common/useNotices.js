@@ -99,14 +99,17 @@ export const useAccountNotices = () => {
 
   // At a page load, a change of user or language, and each return to the page, the cache answers if it can (isCacheFresh)
   React.useEffect(() => {
-    const askUnlessFresh = cached => (cached && !cached.length) || load()
+    const askUnlessNone = cached => {
+      if(!cached || cached.length)
+        load()
+    }
     const cached = username && readCache(username, lang)
     // a request still in flight is stale, and another person's notices go
     guard.invalidate()
     setClosed(readClosed(username))
     setNotices(cached || [])
-    askUnlessFresh(cached)
-    return watchReturns(window, document, () => askUnlessFresh(username && readCache(username, lang)))
+    askUnlessNone(cached)
+    return watchReturns(window, document, () => askUnlessNone(username && readCache(username, lang)))
   }, [load, guard])
 
   useRefetchOnChange(load)
