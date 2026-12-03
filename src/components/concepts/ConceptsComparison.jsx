@@ -260,10 +260,10 @@ const ConceptsComparison = () => {
     },
   }
 
-  const fetcher = (uri, attr, loadingAttr, state, callback) => {
+  const fetcher = (uri, attr, loadingAttr, state, callback, onNotFound) => {
     if(uri && attr && loadingAttr) {
       const { isVersion } = state;
-      const isAnyVersion = isVersion || uri.match(/\//g).length === 8;
+      const isAnyVersion = isVersion || uri.split('/').length === 9;
       return APIService
         .new()
         .overrideURL(encodeURI(uri))
@@ -283,6 +283,8 @@ const ConceptsComparison = () => {
               callback(newState)
             return newState
           }
+          if(onNotFound)
+            onNotFound()
         })
     }
   }
@@ -426,6 +428,7 @@ const ConceptsComparison = () => {
   return <Comparison
            fetcher={fetcher}
            search={location.search}
+           notFoundMessage={t('errors.concept_404')}
            postFetch={formatData}
            getHeaderSubAttributeValues={getHeaderSubAttributeValues}
            getAttributeValue={getAttributeValue}

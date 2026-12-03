@@ -33,10 +33,10 @@ const MappingsComparison = () => {
     updated_on: {...cloneDeep(attributeState), type: 'date', position: 19},
   }
 
-  const fetcher = (uri, attr, loadingAttr, state, callback) => {
+  const fetcher = (uri, attr, loadingAttr, state, callback, onNotFound) => {
     if(uri && attr && loadingAttr) {
       const { isVersion } = state;
-      const isAnyVersion = isVersion || uri.match(/\//g).length === 8;
+      const isAnyVersion = isVersion || uri.split('/').length === 9;
       return APIService
         .new()
         .overrideURL(encodeURI(uri))
@@ -56,6 +56,8 @@ const MappingsComparison = () => {
               callback(newState)
             return newState
           }
+          if(onNotFound)
+            onNotFound()
         })
     }
   }
@@ -127,6 +129,7 @@ const MappingsComparison = () => {
   return <Comparison
            fetcher={fetcher}
            search={location.search}
+           notFoundMessage={t('errors.mapping_404')}
            getHeaderSubAttributeValues={getHeaderSubAttributeValues}
            getAttributeValue={getAttributeValue}
   />
