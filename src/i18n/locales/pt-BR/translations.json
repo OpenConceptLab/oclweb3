@@ -222,7 +222,8 @@
     "network_error": "Erro de rede",
     "concept_404": "Desculpe, este conceito não pôde ser encontrado.",
     "mapping_404": "Desculpe, este mapeamento não pôde ser encontrado.",
-    "reference_404": "Desculpe, esta referência não pôde ser encontrada."
+    "reference_404": "Desculpe, esta referência não pôde ser encontrada.",
+    "version_404": "Desculpe, esta versão não pôde ser encontrada."
   },
   "success": {
     "queued": "Enfileirado com sucesso"

@@ -416,7 +416,9 @@ const RepoCreate = () => {
     const parsed = parseRepoURL(copyFromParam)
     if(parsed) {
       setTabForRepoType(parsed.repoType)
-      fetchRepoFrom(parsed)
+      // The app's own links are to this server. Another server's address is filled in, for the person to fetch.
+      if(!parsed.isExternal)
+        fetchRepoFrom(parsed)
     }
     else
       setFromOCLURLError(t('repo.invalid_repo_url'))

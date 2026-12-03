@@ -24,20 +24,23 @@ const getBestSynonym = synonyms => {
 
 export const getConceptSourceLabel = concept => concept?.source || concept?.repo?.short_code || concept?.repo?.id || ''
 
-const getSynonymPrefix = concept => {
+// The synonym the search matched, with <em> around the matched parts
+const getMatchedSynonym = concept => {
   const highlights = concept?.search_meta?.search_highlight
   const nameHighlight = highlights?.name
   const synonymHighlight = highlights?.synonyms
   if(nameHighlight?.length || !synonymHighlight?.length)
     return ''
-  const bestMatch = getBestSynonym(synonymHighlight) || synonymHighlight[0]
-  return bestMatch.replace('<em>', "<b className='searchable'>").replace('</em>', '</b>')
+  return getBestSynonym(synonymHighlight) || synonymHighlight[0]
 }
+
+// eslint-disable-next-line react/no-array-index-key
+const boldMatches = synonym => synonym.split(/<em>(.*?)<\/em>/).map((part, index) => index % 2 ? <b key={index}>{part}</b> : part)
 
 const ConceptListItem = ({ concept, showSource, sx, ...listItemProps }) => {
   const source = showSource ? getConceptSourceLabel(concept) : ''
   const hasProperties = Boolean(concept?.property?.length || concept?.concept_class || concept?.datatype)
-  const synonymPrefix = getSynonymPrefix(concept)
+  const synonym = getMatchedSynonym(concept)
 
   return (
     <ListItem {...listItemProps} sx={[{alignItems: 'flex-start'}, ...(Array.isArray(sx) ? sx : [sx])]}>
@@ -51,9 +54,10 @@ const ConceptListItem = ({ concept, showSource, sx, ...listItemProps }) => {
               </Typography>
               <span style={{marginLeft: '4px', color: BLACK}}>
                 {
-                  synonymPrefix &&
+                  synonym &&
                     <span>
-                      <span dangerouslySetInnerHTML={{__html: synonymPrefix}} />
+                      {/* The key replaces the whole synonym when it changes, because highlightTexts edits the text inside it */}
+                      <span key={synonym}>{boldMatches(synonym)}</span>
                       <span style={{margin: '0 5px'}}>&rarr;</span>
                     </span>
                 }

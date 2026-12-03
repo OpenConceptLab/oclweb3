@@ -47,7 +47,7 @@ const OrgOverview = ({ org, bookmarks, height, canPin, onBookmarkDelete }) => {
                 {t('org.about_the_org')}
               </Typography>
               <header className='col-xs-12 padding-0' style={{backgroundImage: `url(${overviewBackgroundImage})`, width: '100%', height: '200px', backgroundSize: 'cover'}} />
-              <About text={org?.text} expanded style={{marginTop: 0}} />
+              <About text={org?.text} expanded style={{marginTop: '12px'}} />
             </div>
           </Paper>
           {emptyOverview}

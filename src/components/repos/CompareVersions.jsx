@@ -21,6 +21,13 @@ import { pickExpansion } from './releaseUpdates'
 
 const VERSIONS_PAGE_SIZE = 10
 
+// null when there's no such version, or the address isn't one of the API's
+export const fetchVersion = url =>
+  APIService.new().overrideURL(url).get(null, null, {includeSummary: true, verbose: true}, true).then(response => {
+    const data = response?.data || response?.response?.data
+    return data?.id ? data : null
+  })
+
 const CompareVersions = () => {
   const location = useLocation()
   const history = useHistory()
@@ -59,18 +66,16 @@ const CompareVersions = () => {
     return moment(a?.created_on).isAfter(b?.created_on)
   }
 
-  const fetchMissingVersion = url =>
-    APIService.new().overrideURL(url).get(null, null, {includeSummary: true, verbose: true}, true).then(response => {
-      let data = response?.data || response?.response?.data
-      if(!data?.id) return null
-      if(isHeadVersion(data) && data.id !== 'HEAD')
-        data = {...data, id: 'HEAD', version_url: data.url || data.version_url}
+  const fetchMissingVersion = url => fetchVersion(url).then(data => {
+    if(data && isHeadVersion(data) && data.id !== 'HEAD')
+      data = {...data, id: 'HEAD', version_url: data.url || data.version_url}
+    if(data)
       setVersions(prev => {
         const list = Array.isArray(prev) ? prev : []
         return find(list, version => getVersionURLKey(version) === getVersionURLKey(data)) ? list : [...list, data]
       })
-      return data
-    })
+    return data
+  })
 
   const resolveVersion = (url, repoVersions, fallback) => {
     if(!url) return Promise.resolve(fallback)
@@ -240,6 +245,7 @@ const CompareVersions = () => {
       setExpansion2(false)
   }, [isCollection, version1, version2, expansion1, expansion2])
 
+  const versionNotFound = version1 === null || version2 === null
   const identicalSelection = isSameVersion(version1, version2) &&
     (!isCollection || Boolean(expansion1?.url && expansion2?.url && expansion1.url === expansion2.url))
 
@@ -277,10 +283,10 @@ const CompareVersions = () => {
           onExpansionChange={onExpansionChange}
         />
         {
-          identicalSelection ?
+          versionNotFound || identicalSelection ?
             <div className='col-xs-12 padding-0' style={{height: 'calc(var(--app-height) - 270px)', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
               <Typography variant='body1' color='text.secondary'>
-                {t(isCollection ? 'repo.select_different_version_or_expansion' : 'repo.select_different_version')}
+                {versionNotFound ? t('errors.version_404') : t(isCollection ? 'repo.select_different_version_or_expansion' : 'repo.select_different_version')}
               </Typography>
             </div> :
           <React.Fragment>
