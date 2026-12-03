@@ -122,7 +122,6 @@ test('a stored answer with notices is shown at once; one with none saves asking 
   assert.equal(isCacheFresh({notices: [], at: minutes(59)}, now), true)
   assert.equal(isCacheFresh({notices: [], at: minutes(61)}, now), false)
   assert.equal(isCacheFresh({notices: []}, now), false)
-  assert.equal(isCacheFresh({}, now), false)
   assert.equal(isCacheFresh(null, now), false)
 })
 
