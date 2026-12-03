@@ -569,6 +569,7 @@
     "export_not_ready_tooltip": "此版本的导出仍在生成中",
     "expansion_processing_tooltip": "此扩展仍在构建中",
     "resolved_repo_updates_available": "此扩展使用的部分存储库有更新的版本可用",
+    "resolved_repo_updates_available_without_marks": "此扩展中的部分已解析仓库版本有新发布版本可用：",
     "version_url": "版本 URL",
     "previous_version_url": "上一版本 URL",
     "collection": "集合",
