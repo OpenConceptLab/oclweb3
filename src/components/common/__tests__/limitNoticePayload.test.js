@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
-  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, shortenNotice,
+  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getStripParts,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
 
@@ -144,21 +144,32 @@ test('the way out leads: first in a strip or an inline notice, rightmost in a di
   assert.deepEqual(NOTICE.actions, [details, wayOut])
 })
 
-test('a short notice keeps its title, meter, reset and the way out, and looks the same', () => {
-  const notice = normalizeNotice({...NOTICE, kind: 'read_only', dismissible: true})
-  const { kind, tone, title, meter, reset } = notice
-  assert.deepEqual(shortenNotice(notice), {kind, tone, title, meter, reset, actions: [NOTICE.actions[1]]})
-  // with no primary action, the first one
-  const [first, second] = [{...NOTICE.actions[0]}, {...NOTICE.actions[1], kind: 'secondary'}]
-  assert.deepEqual(shortenNotice({...NOTICE, actions: [first, second]}).actions, [first])
+test('a strip opens with one line and the way out; the rest is its details, a line for each thing', () => {
+  const [details, wayOut] = NOTICE.actions
+  assert.deepEqual(getStripParts({...NOTICE, still_works: 'One thing.\nAnother.'}), {
+    line: 'Example reset',
+    action: wayOut,
+    details: {
+      lines: ['Example restriction', 'One thing.', 'Another.', 'Example managers'],
+      meter: 'Example meter',
+      actions: [details],
+      help: NOTICE.help,
+    },
+  })
 })
 
-test('a notice with nothing more to say has no short form', () => {
-  const { title, tone, meter, reset, actions, scope } = NOTICE
-  assert.equal(shortenNotice({title, tone, meter, reset, actions: [actions[1]]}), null)
-  assert.equal(shortenNotice({title}), null)
-  assert.deepEqual(shortenNotice({title, scope}), {title})
-  assert.deepEqual(shortenNotice({title, actions}), {title, actions: [actions[1]]})
+test('with no reset, a strip opens with what is restricted, and does not repeat it', () => {
+  const { line, details } = getStripParts({...NOTICE, reset: undefined})
+  assert.equal(line, 'Example restriction')
+  assert.deepEqual(details.lines, ['Example of what still works', 'Example managers'])
+})
+
+test('a notice that says no more than its opening has no details', () => {
+  const { title, reset, actions } = NOTICE
+  assert.deepEqual(getStripParts({title}), {line: null, action: null, details: null})
+  assert.deepEqual(getStripParts({title, reset, actions: [actions[1]]}), {line: reset, action: actions[1], details: null})
+  assert.equal(getStripParts({title, meter: NOTICE.meter}).details.meter, 'Example meter')
+  assert.deepEqual(getStripParts({title, actions}).details.actions, [actions[0]])
 })
 
 test('tone and icon come from the payload', () => {

@@ -113,15 +113,17 @@ export const orderActions = (actions, size) => {
   return size === 'dialog' ? wayFirst.reverse() : wayFirst
 }
 
-// On a phone, a strip opens with the essentials and the rest behind Details: what happened, the meter, the reset and the
-// way out. Null when that's all the notice says.
-const SHORT_FIELDS = ['kind', 'tone', 'title', 'meter', 'reset']
-const MORE_FIELDS = ['scope', 'restricted', 'still_works', 'managed_by', 'help']
-export const shortenNotice = notice => {
-  if(!MORE_FIELDS.some(field => notice[field]) && !(notice.actions?.length > 1))
-    return null
-  const short = compactObject(Object.fromEntries(SHORT_FIELDS.map(field => [field, notice[field]])))
-  return notice.actions ? {...short, actions: orderActions(notice.actions, 'strip').slice(0, 1)} : short
+// A strip opens with its title, one line (when it resets, else what's restricted) and its leading action. The rest waits
+// behind Details: each text on lines of its own, the meter's label, the other actions and the help link. The scope is
+// left to the dialog: a strip's title says whose limit it is. `details` is null when there's nothing more.
+export const getStripParts = notice => {
+  const [action = null, ...actions] = orderActions(notice.actions, 'strip')
+  const line = notice.reset || notice.restricted || null
+  const lines = [notice.reset && notice.restricted, notice.still_works, notice.managed_by].filter(Boolean).flatMap(
+    each => each.split('\n').map(text).filter(Boolean))
+  const meter = notice.meter?.label || null
+  const more = lines.length || meter || actions.length || notice.help
+  return {line, action, details: more ? {lines, meter, actions, help: notice.help || null} : null}
 }
 
 // The color comes from the payload's tone (or its meter's), never from the numbers
