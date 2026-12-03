@@ -356,10 +356,15 @@ const RepoHome = () => {
   // A repository anyone can see may have a latest release that not everyone can: they stay on HEAD, visitors included
   const fetchLatestVersion = _repo => {
     APIService.new().overrideURL(dropVersion(getURL())).appendToUrl('latest/').getAsVisitor({includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}).then(response => {
-      if(!aliveRef.current)
+      if(!aliveRef.current || hasLeftVersion())
         return
       const latestStatus = response?.status || response?.response?.status
       const _latest = response?.data || response?.response?.data
+      // undefined is a 401 for someone signed in, whose token is being renewed
+      if(response !== undefined && getLoadProblem(latestStatus) === FAILED) {
+        showNotShown({problem: FAILED, repo: _repo})
+        return
+      }
       if(latestStatus === 200 && _latest?.url) {
         setLatestVersion(_latest)
         cacheVersion(_latest)
@@ -847,7 +852,8 @@ const RepoHome = () => {
                 notShown.repo &&
                   <RepoHeader
                     owner={owner}
-                    repo={{...notShown.repo, version: getAskedVersion(route), version_url: getURL(), extras: undefined}}
+                    repo={notShown.repo}
+                    version={{url: notShown.repo.url, version: getAskedVersion(route), version_url: getURL()}}
                     repoHref={buildRepoPath(route, {version: 'HEAD', expansion: '', tab: '', resource: ''})}
                     versions={versions}
                     versionsLoading={versionsLoading}
@@ -858,7 +864,7 @@ const RepoHome = () => {
                   />
               }
               <div className='col-xs-12 padding-0' style={{height: `calc(var(--app-height) - ${notShown.repo ? 220 : 102}px)`, overflow: 'auto'}}>
-                <RepoNotShown problem={notShown.problem} route={route} latestRelease={notShown.latestRelease} onRetry={onRetry} />
+                <RepoNotShown {...notShown} route={route} onRetry={onRetry} />
               </div>
             </React.Fragment>
         }

@@ -16,7 +16,7 @@ const BUTTON_SX = {textTransform: 'none', maxWidth: '100%', overflowWrap: 'anywh
 const onSignIn = () => getLoginURL(window.location.href).then(url => { window.location.href = url })
 
 // In place of a repository's content, when it or the version its address names can't be shown (loadProblem.js)
-const RepoNotShown = ({ problem, route, latestRelease, onRetry }) => {
+const RepoNotShown = ({ problem, route, repo, latestRelease, onRetry }) => {
   const { t } = useTranslation()
   const version = getAskedVersion(route)
   const tVersion = (key, name) => t(`repo.${key}`, {version: name, interpolation: {escapeValue: false}})
@@ -41,7 +41,7 @@ const RepoNotShown = ({ problem, route, latestRelease, onRetry }) => {
     )
 
   const getFailedTitle = () => {
-    if(!asksForVersion(route))
+    if(!asksForVersion(route) && !repo)
       return t('repo.repository_failed')
     return version ? tVersion('version_failed', version) : t('repo.version_failed_unnamed')
   }

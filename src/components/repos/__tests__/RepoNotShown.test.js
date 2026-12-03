@@ -69,6 +69,10 @@ test('what could not be loaded can be tried again, and leads nowhere else', () =
   })
 })
 
+test('a plain address whose latest release could not be loaded blames the version, not the repository', () => {
+  assert.equal(toText(show('', {problem: 'failed', repo: {url: '/orgs/MyOrg/sources/MySource/'}})), 'This version couldn\'t be loaded|This is usually temporary.|Try again')
+})
+
 test('every language names the version and the release', async () => {
   delete localStorage.token
   for(const locale of LOCALES) {

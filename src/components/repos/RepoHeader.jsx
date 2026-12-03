@@ -17,7 +17,8 @@ import { createSimilarRepoHref } from './utils';
 import FollowActionButton from '../common/FollowActionButton'
 import { OperationsContext } from '../app/LayoutContext';
 
-const RepoHeader = ({repo, owner, versions, versionsLoading, previewVersions, hasMoreVersions, onLoadMoreVersions, onVersionChange, repoHref, onCreateConceptClick, onCreateMappingClick, onVersionEditClick, onCreateVersionClick, onDeleteRepoClick, isVersion, onReleaseVersionClick, hideActions, squareTop}) => {
+// `version` is for a version the address names that isn't the one in `repo`
+const RepoHeader = ({repo, version = repo, owner, versions, versionsLoading, previewVersions, hasMoreVersions, onLoadMoreVersions, onVersionChange, repoHref, onCreateConceptClick, onCreateMappingClick, onVersionEditClick, onCreateVersionClick, onDeleteRepoClick, isVersion, onReleaseVersionClick, hideActions, squareTop}) => {
   const { t } = useTranslation()
   const { setAlert } = React.useContext(OperationsContext)
   const [menu, setMenu] = React.useState(false)
@@ -73,9 +74,9 @@ const RepoHeader = ({repo, owner, versions, versionsLoading, previewVersions, ha
           <RepoChip repo={{...repo, type: repo?.type?.replace(' Version', '')}} sx={{marginLeft: '12px', background: 'transparent', borderColor: 'surface.light'}} onChange={onVersionChange} {...(repoHref ? {href: repoHref} : {})} />
           {
             onVersionChange &&
-              <RepoVersionChip checkbox version={repo} versions={versions} versionsLoading={versionsLoading} previewVersions={previewVersions} hasMoreVersions={hasMoreVersions} onLoadMoreVersions={onLoadMoreVersions} sx={{marginLeft: '8px', borderRadius: '4px'}} onChange={onVersionChange} />
+              <RepoVersionChip checkbox version={version} versions={versions} versionsLoading={versionsLoading} previewVersions={previewVersions} hasMoreVersions={hasMoreVersions} onLoadMoreVersions={onLoadMoreVersions} sx={{marginLeft: '8px', borderRadius: '4px'}} onChange={onVersionChange} />
           }
-          <ProcessingFlag entity={repo} sx={{marginLeft: '8px'}} />
+          <ProcessingFlag entity={version} sx={{marginLeft: '8px'}} />
         </span>
         {
           !hideActions &&
