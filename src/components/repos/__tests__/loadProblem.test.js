@@ -25,7 +25,7 @@ test('an address asks for a version when it names one other than HEAD', () => {
 
 test('only what could be a version\'s id is shown as its name', () => {
   const name = version => getAskedVersion({version})
-  assert.deepEqual(['2.82', 'v2026-11-29', 'a_b@c', 'v%2E1'].map(name), ['2.82', 'v2026-11-29', 'a_b@c', 'v.1'])
+  assert.deepEqual(['2.82', 'v2026-11-29', 'a_b@c', '1.2+b.4', 'v%2E1'].map(name), ['2.82', 'v2026-11-29', 'a_b@c', '1.2+b.4', 'v.1'])
   assert.deepEqual(['Call%20us%20now', 'a%2Fb', '%3Cb%3E', '%E0%A4%A', ''].map(name), ['', '', '', '', ''])
 })
 

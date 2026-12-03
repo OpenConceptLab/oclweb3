@@ -19,7 +19,7 @@ export const getAskedVersion = route => {
   } catch {
     return ''
   }
-  return /^[a-zA-Z0-9\-._@]+$/.test(name) ? name : ''
+  return /^[a-zA-Z0-9\-._@+]+$/.test(name) ? name : ''
 }
 
 // What to show for a version with a problem, from the answers for its repository and that repository's latest release:

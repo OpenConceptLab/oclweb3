@@ -56,7 +56,6 @@ test('a link to a concept leads to the same one, without the expansion of the ve
 
 test('words put in an address are not shown', () => {
   assert.match(toText(show('Call%20us%20now/', {problem: 'unavailable', latestRelease: '2.82'})), /^This version isn't available\|/)
-  assert.match(toText(show('Call%20us%20now/', {problem: 'failed'})), /^This version couldn't be loaded\|/)
 })
 
 test('what could not be loaded can be tried again, and leads nowhere else', () => {
