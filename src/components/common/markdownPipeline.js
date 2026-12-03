@@ -1,4 +1,5 @@
 import escape from 'lodash/escape.js';
+import mapValues from 'lodash/mapValues.js';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -56,14 +57,41 @@ const processor = unified()
   .use(rehypeExternalLinks)
   .use(rehypeStringify);
 
-export const markdownToHtml = markdown => {
+// What run makes of the text, or the text as it was written when it's nested too deeply to format
+const format = (run, text) => {
   try {
-    return processor.processSync(markdown || '').toString();
+    return run(text || '');
   } catch {
-    // Nested too deeply to format: show it as it was written
-    return `<p>${escape(markdown)}</p>`;
+    return `<p>${escape(text)}</p>`;
   }
 };
+
+export const markdownToHtml = markdown => format(text => processor.processSync(text).toString(), markdown);
+
+// The About editor gets stored text as HTML, and what it's given is what it saves. So it also keeps what the display leaves out:
+// the editor's own classes (alignment, indents, fonts), checklists, and the colors that come with pasted text.
+const editorProcessor = unified()
+  .use(rehypeRaw)
+  .use(rehypeNormalizeSchemes)
+  .use(rehypeSanitize, {
+    ...SANITIZE_SCHEMA,
+    attributes: {
+      // The default schema's own class rules, on headings and lists among others, would win over this one
+      ...mapValues(SANITIZE_SCHEMA.attributes, rules => rules.filter(([name]) => name !== 'className')),
+      '*': [
+        ...SANITIZE_SCHEMA.attributes['*'],
+        // Only the classes that format text: Quill turns others into embeds
+        ['className', /^ql-(align|direction|font|indent|size)-|^ql-syntax$/],
+        ['style', /^(\s*(background-)?color:[\w\s#%.,()/-]+(;|$))+\s*$/],
+        'dataChecked',
+      ],
+    },
+  })
+  .use(rehypeStringify);
+
+export const sanitizeForEditor = html => format(
+  value => editorProcessor.stringify(editorProcessor.runSync({ type: 'root', children: [{ type: 'raw', value }] })), html
+);
 
 export const renderInlineMarkdown = markdown => {
   const html = markdownToHtml(markdown);

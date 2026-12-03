@@ -11,7 +11,7 @@ const compile = (module, filename) => module._compile(transformFileSync(filename
 }).code, filename)
 require.extensions['.js'] = (module, filename) => (filename.includes('node_modules') ? loadJS : compile)(module, filename)
 require.extensions['.jsx'] = compile // eslint-disable-line spellcheck/spell-checker
-require.extensions['.scss'] = () => {}
+require.extensions['.scss'] = require.extensions['.css'] = () => {}
 
 // A component, by its path in src: loadComponent('components/common/About')
 export const loadComponent = path => require(`../../${path}`).default
