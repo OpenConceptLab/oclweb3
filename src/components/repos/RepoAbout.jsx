@@ -13,7 +13,7 @@ import { OperationsContext } from '../app/LayoutContext';
 import { copyToClipboard, formatDate } from '../../common/utils';
 import {
   getAboutSections, getSourceRows, getOverviewText, getVerification, getVerificationChecks,
-  getOverviewDescription, getVerificationNotes, getCheckLineKey, VERIFIED_REPOSITORIES_DOCS_URL
+  getOverviewDescription, getVerificationNotes, getCheckLineKey, getProcessDocsURL, VERIFIED_REPOSITORIES_DOCS_URL
 } from './aboutSections';
 import { VERIFIED_COLORS } from './verifiedColors';
 
@@ -117,7 +117,7 @@ const VerificationSection = ({ repo }) => {
             verification.process &&
               <span>
                 {t('repo.verification.process')}{' '}
-                <ExternalLink href={`${VERIFIED_REPOSITORIES_DOCS_URL}#what-is-checked`} sx={{ fontFamily: 'monospace', fontSize: '12.5px' }}>{verification.process}</ExternalLink>
+                <ExternalLink href={getProcessDocsURL(verification.process)} sx={{ fontFamily: 'monospace', fontSize: '12.5px' }}>{verification.process}</ExternalLink>
               </span>
           }
           {
