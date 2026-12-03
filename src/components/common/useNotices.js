@@ -34,6 +34,7 @@ const readCache = (username, lang) => safely(() => {
   const cached = JSON.parse(window.sessionStorage.getItem(CACHE_KEY))
   return (cached?.username === username && cached?.lang === lang && isCacheFresh(cached, Date.now())) ? cached.notices : null
 })
+const clearCache = () => safely(() => window.sessionStorage.removeItem(CACHE_KEY))
 const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices, at: Date.now()})))
 
 // A write the API queued (a repository's deletion, say) changes the notices only once its task has ended, so they're
@@ -101,7 +102,11 @@ export const useAccountNotices = () => {
     return watchReturns(window, document, () => askUnlessNone(username && readCache(username, lang)))
   }, [load, guard])
 
-  useRefetchOnChange(load)
+  // The stored answer may no longer hold, so it goes even if asking now fails
+  useRefetchOnChange(React.useCallback(() => {
+    clearCache()
+    load()
+  }, [load]))
 
   return notices
 }
