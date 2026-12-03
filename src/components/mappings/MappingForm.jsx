@@ -166,7 +166,8 @@ class MappingForm extends FormComponent {
   isPreviousConceptsName = prefix => {
     const { fields } = this.state
     const owner = this.nameOwners[prefix]
-    return Boolean(owner) && owner.url !== fields[`${prefix}_concept_url`].value &&
+    const url = fields[`${prefix}_concept_url`].value
+    return Boolean(owner && url) && owner.url !== url.replace(/\/?$/, '/') &&
            owner.name === fields[`${prefix}_concept_name`].value
   }
 
