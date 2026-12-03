@@ -161,14 +161,25 @@
     "name": "仪表盘",
     "my": "我的仪表盘",
     "welcome_line": "欢迎访问 OCL。",
-    "take_a_tour": "查看发行版本说明并参观浏览一下",
     "hello": "您好",
     "create_repository": "创建存储库",
     "anonymous_heading": "新增内容",
     "community_blog": "社区博文",
     "community_feed": "社区",
     "events_scope_sign_in": "您需要登录才能查看您关注的发布者所提供的内容",
-    "no_events": "目前还没有可供显示的更新。"
+    "no_events": "目前还没有可供显示的更新。",
+    "first_steps": "查找一个存储库开始使用",
+    "first_steps_hint": "存储库包含概念和映射。关注一个存储库，即可在此处查看其更新。",
+    "find_repos": "查找存储库",
+    "no_updates": "还没有更新",
+    "no_updates_hint": "您关注的内容和您所属组织机构的更新会显示在此处。",
+    "no_following": "您还没有关注任何内容",
+    "no_following_hint": "关注存储库、组织机构或个人，即可在此处查看其更新。",
+    "no_orgs": "您还没有加入任何组织机构",
+    "no_orgs_hint": "您所属组织机构的更新会显示在此处。",
+    "sign_up_title": "使用 OCL 账户创建、关注和映射",
+    "sign_up_hint": "无需账户即可搜索和浏览。",
+    "read_docs": "OCL 文档"
   },
   "bookmarks": {
     "name": "书签",
@@ -732,7 +743,10 @@
       "not_released": "使用 {{version}}，该版本未发布",
       "from_naming_references": "来自指定了版本的引用：",
       "retired_since_built": "{{repo}} {{version}} 在此扩展构建后已退役"
-    }
+    },
+    "create_a_repo": "创建存储库",
+    "no_repos_yet": "还没有存储库",
+    "no_repos_yet_hint": "为您自己的概念和映射创建来源，或用其他存储库中的概念创建集合。"
   },
   "org": {
     "my": "我的组织机构",
@@ -823,7 +837,9 @@
     "user_has_not_created_public_repos_suffix": "尚未创建任何公开的存储库",
     "recent_activity": "最近的活动",
     "own_recent_activity": "您的近期活动",
-    "recent_activity_of": "{{name}} 的近期活动"
+    "recent_activity_of": "{{name}} 的近期活动",
+    "first_repo": "创建您的第一个存储库",
+    "first_repo_hint": "您的活动和您钉住的存储库会显示在此页面上。"
   },
   "reference": {
     "actions": "操作",
@@ -1041,7 +1057,11 @@
     "mapping_projects": "映射项目",
     "project_name": "项目名称",
     "no_projects_found": "还没有映射项目。",
-    "could_not_load_projects": "无法加载映射项目。"
+    "could_not_load_projects": "无法加载映射项目。",
+    "no_projects_yet": "还没有映射项目",
+    "no_projects_yet_hint": "上传一个 .csv 或 .xlsx 文件，每行对应一个本地术语，OCL Mapper 会查找匹配的概念。",
+    "create_a_project": "创建映射项目",
+    "download_sample_spreadsheet": "下载示例电子表格"
   },
   "addToCollection": {
     "title": "添加到集合",

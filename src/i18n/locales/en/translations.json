@@ -232,14 +232,25 @@
     "name": "Dashboard",
     "my": "My Dashboard",
     "welcome_line": "Welcome to OCL.",
-    "take_a_tour": "View release notes and take a tour",
     "hello": "Hello",
     "create_repository": "Create Repository",
     "anonymous_heading": "What's new?",
     "community_blog": "Community Blog",
     "community_feed": "Community",
     "events_scope_sign_in": "You need to be signed in to see content from publishers you follow",
-    "no_events": "There are no updates to show yet."
+    "no_events": "There are no updates to show yet.",
+    "first_steps": "Find a repository to start with",
+    "first_steps_hint": "A repository holds concepts and mappings. Follow one to see its updates here.",
+    "find_repos": "Find repositories",
+    "no_updates": "No updates yet",
+    "no_updates_hint": "Updates from what you follow and from your organizations show here.",
+    "no_following": "You aren't following anything yet",
+    "no_following_hint": "Follow a repository, organization or person to see their updates here.",
+    "no_orgs": "You aren't in an organization yet",
+    "no_orgs_hint": "Updates from your organizations show here.",
+    "sign_up_title": "Create, follow and map with an OCL account",
+    "sign_up_hint": "You can search and browse without one.",
+    "read_docs": "OCL Docs"
   },
   "bookmarks": {
     "name": "Bookmarks",
@@ -1152,7 +1163,9 @@
       "not_released": "Uses {{version}}, which isn't released",
       "from_naming_references": "From references that name a version:",
       "retired_since_built": "{{repo}} {{version}} has been retired since this expansion was built"
-    }
+    },
+    "no_repos_yet": "No repositories yet",
+    "no_repos_yet_hint": "Create a source for your own concepts and mappings, or a collection of concepts from other repositories."
   },
   "org": {
     "my": "My Organizations",
@@ -1245,7 +1258,9 @@
     "user_has_not_created_public_repos_suffix": "has not created any public repositories",
     "recent_activity": "recent activity",
     "own_recent_activity": "Your recent activity",
-    "recent_activity_of": "{{name}}'s recent activity"
+    "recent_activity_of": "{{name}}'s recent activity",
+    "first_repo": "Create your first repository",
+    "first_repo_hint": "Your activity and the repositories you pin show on this page."
   },
   "search": {
     "filters": "Filters",
@@ -1478,7 +1493,11 @@
     "mapping_projects": "Mapping Projects",
     "project_name": "Project Name",
     "no_projects_found": "No mapping projects yet.",
-    "could_not_load_projects": "Could not load mapping projects."
+    "could_not_load_projects": "Could not load mapping projects.",
+    "no_projects_yet": "No mapping projects yet",
+    "no_projects_yet_hint": "Upload a .csv or .xlsx file with one row per local term, and OCL Mapper finds matching concepts.",
+    "create_a_project": "Create a mapping project",
+    "download_sample_spreadsheet": "Download a sample spreadsheet"
   },
   "notice": {
     "request_not_completed": "Request not completed",

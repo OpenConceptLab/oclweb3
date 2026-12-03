@@ -15,6 +15,7 @@ import UserSummary from './UserSummary'
 import UserProfile from './UserProfile'
 import useProfileTabs from '../../hooks/useProfileTabs'
 import ProfileTabContent from '../common/ProfileTabContent'
+import EmptyRepositories from './EmptyRepositories'
 
 
 const UserHome = () => {
@@ -138,6 +139,7 @@ const UserHome = () => {
                       onFiltersOpenChange={onFiltersOpenChange}
                       resultSize='medium'
                       excludedColumns={['owner']}
+                      emptyState={<EmptyRepositories user={user} isCurrentUser={isCurrentUser} height={`calc(var(--app-height) - ${baseHeightToDeduct}px)`} />}
                     />
                 }
                 {

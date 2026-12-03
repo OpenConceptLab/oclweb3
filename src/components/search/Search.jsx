@@ -29,6 +29,7 @@ import { isReleaseOnlySearch } from './releaseOnlySearch'
 import { getOwnerScopeFilters } from './ownerScopeFilters'
 import { hasRetiredControl, isCollectionSearchURL, getRetiredRequestParams, getIncludeRetired, getRetiredCount, URL_PARAM as INCLUDE_RETIRED_URL_PARAM } from './retiredControl'
 import { mergeFacets } from './facetMerge'
+import { getEmptyListState } from './emptyList'
 import { OperationsContext } from '../app/LayoutContext';
 import ReferenceFilters from '../repos/ReferenceFilters'
 import { EXCLUDE_FILTER_KEY } from './ResultConstants'
@@ -612,6 +613,11 @@ const Search = props => {
   // Matched Candidates fetches no counts, so the control shows none there
   const retiredControl = hasRetiredControl(resource) ? {checked: includeRetired, defaultChecked: defaultIncludeRetired, count: isMatchOp ? undefined : result[resource]?.retiredCount} : undefined
 
+  const emptyListState = props.emptyState ? getEmptyListState({
+    total: result[resource]?.total, loading, loadingCounts: loadingFacets, input, filters,
+    retiredChanged: includeRetired !== defaultIncludeRetired, retiredCount: result[resource]?.retiredCount
+  }) : null
+
   const getSearchResultsWidth = () => {
     let toSubtract = 0;
     if(showFilters)
@@ -817,7 +823,8 @@ const Search = props => {
               </Tabs>
             </div>
         }
-        <div className='col-xs-12 padding-0' style={{height: '100%'}}>
+        {emptyListState === 'empty' && props.emptyState}
+        <div className='col-xs-12 padding-0' style={{height: '100%', display: emptyListState === 'empty' ? 'none' : undefined}}>
           <div className='col-xs-12 padding-0' style={{height: '100%'}}>
             <div className='col-xs-3 split padding-0' style={{width: showFilters ? `${FILTERS_WIDTH}px` : 0, padding: showFilters ? '0 8px' : 0, ...(showFilters ? {borderRight: '0.3px solid', borderColor: COLORS.surface.n90} : {})}}>
               {
@@ -855,7 +862,7 @@ const Search = props => {
               <div className='col-xs-12 padding-0' style={{height: '100%'}}>
                 <SearchResults
                   display={defaultDisplay}
-                  loading={loading}
+                  loading={loading || emptyListState === 'pending'}
                   noCardDisplay={props.noCardDisplay}
                   order={order}
                   orderBy={orderBy}
