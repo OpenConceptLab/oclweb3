@@ -68,10 +68,9 @@ const useRequestGuard = () => {
   return guard
 }
 
-// The signed-in person's account notices: asked at a page load, at most once an hour while there are none, and again
-// whenever they may have changed. While there are some, they're asked again at each page load and each return to the page too: a notice's link can send the person to
-// another tab, where they may change what it says, and it can change with time. One that can be closed stays closed for
-// the session.
+// The signed-in person's account notices: asked at each page load and each return to the page (at most once an hour while
+// there are none), and whenever they may have changed. A notice's link can send the person to another tab, where they may
+// change what it says, and it can change with time. One that can be closed stays closed for the session.
 export const useAccountNotices = () => {
   const { i18n } = useTranslation()
   const lang = i18n.language
@@ -98,19 +97,17 @@ export const useAccountNotices = () => {
     })
   }, [username, lang, guard])
 
-  // At a page load, or a change of user or language, the cache answers if it can (isCacheFresh); either way a request still
-  // in flight is stale, and another person's notices go
+  // At a page load, a change of user or language, and each return to the page, the cache answers if it can (isCacheFresh)
   React.useEffect(() => {
+    const askUnlessFresh = cached => (cached && !cached.length) || load()
     const cached = username && readCache(username, lang)
+    // a request still in flight is stale, and another person's notices go
     guard.invalidate()
     setClosed(readClosed(username))
     setNotices(cached || [])
-    if(!cached || cached.length)
-      load()
+    askUnlessFresh(cached)
+    return watchReturns(window, document, () => askUnlessFresh(username && readCache(username, lang)))
   }, [load, guard])
-
-  const hasNotices = notices.length > 0
-  React.useEffect(() => hasNotices ? watchReturns(window, document, load) : undefined, [hasNotices, load])
 
   useRefetchOnChange(load)
 

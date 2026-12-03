@@ -18,12 +18,19 @@ const AccountNotices = () => {
   const { t } = useTranslation()
   const { notices, close } = useAccountNotices()
   const [showAll, setShowAll] = React.useState(false)
+  const [first, ...others] = notices
   const ref = usePublishedHeight('--account-notice-height', notices.length > 0)
 
-  if(!notices.length)
+  // any that come later wait behind the line again
+  React.useEffect(() => {
+    if(!others.length)
+      setShowAll(false)
+  }, [others.length])
+
+  if(!first)
     return null
 
-  const more = notices.length - 1
+  const strip = notice => <LimitNotice key={getNoticeKey(notice)} size='strip' notice={notice} onDismiss={() => close(notice)} sx={{pl: {xs: 2, sm: 3}}} />
 
   // mui-fixed lets MUI's scroll lock pad it like the app bar when a modal opens
   return (
@@ -32,9 +39,9 @@ const AccountNotices = () => {
       className='mui-fixed'
       sx={{position: 'fixed', top: 'var(--announcement-height, 0px)', left: 0, right: 0, zIndex: theme => theme.zIndex.drawer + 1, maxHeight: '40vh', overflowY: 'auto'}}
     >
-      {(showAll ? notices : notices.slice(0, 1)).map(notice => <LimitNotice key={getNoticeKey(notice)} size='strip' notice={notice} onDismiss={() => close(notice)} sx={{pl: {xs: 2, sm: 3}}} />)}
+      {strip(first)}
       {
-        more > 0 &&
+        others.length > 0 &&
           <Box sx={{backgroundColor: 'primary.95', borderBottom: '1px solid', borderColor: 'primary.80', pl: {xs: 2, sm: 3}}}>
             <Button
               variant='text'
@@ -44,10 +51,11 @@ const AccountNotices = () => {
               endIcon={showAll ? <ExpandLessIcon /> : <ExpandMoreIcon />}
               sx={{textTransform: 'none', ml: '25px', px: 1, py: 0, fontSize: '12.5px', '.MuiButton-endIcon': {ml: 0.25}}}
             >
-              {t('notice.more', {count: more})}
+              {t('notice.more', {count: others.length})}
             </Button>
           </Box>
       }
+      {showAll && others.map(strip)}
     </Box>
   )
 }
