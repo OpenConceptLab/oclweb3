@@ -67,15 +67,14 @@ export const useAccountNotices = () => {
   const { i18n } = useTranslation()
   const lang = i18n.language
   const username = isLoggedIn() ? getCurrentUserUsername() : null
-  const [notices, setNotices] = React.useState(() => (username && readCache(username, lang)) || [])
+  // the notices shown, and whose they are: no one else's show
+  const [shown, setShown] = React.useState(() => ({username, notices: (username && readCache(username, lang)) || []}))
   const guard = useRequestGuard()
 
   const load = React.useCallback(() => {
     const isLatest = guard.start()
-    if(!username) {
-      setNotices([])
+    if(!username)
       return
-    }
     fetchNotices({lang}).then(({ status, notices }) => {
       // another tab may have signed in as someone else, whose answer this would be
       if(!isLatest() || getCurrentUserUsername() !== username)
@@ -84,21 +83,23 @@ export const useAccountNotices = () => {
       // the next page load or return asks again
       if([200, 404].includes(status)) {
         writeCache(username, lang, notices)
-        setNotices(notices)
+        setShown({username, notices})
       }
     })
   }, [username, lang, guard])
 
-  // At a page load, a change of user or language, and each return to the page, the cache answers if it can (isCacheFresh)
+  // At a page load, a change of user or language, and each return to the page, the cache answers if it can (isCacheFresh).
+  // Until a new language's answer arrives, the notices stay in the last one.
   React.useEffect(() => {
     const askUnlessNone = cached => {
       if(!cached || cached.length)
         load()
     }
     const cached = username && readCache(username, lang)
-    // a request still in flight is stale, and another person's notices go
+    // a request still in flight is stale
     guard.invalidate()
-    setNotices(cached || [])
+    if(cached)
+      setShown({username, notices: cached})
     askUnlessNone(cached)
     return watchReturns(window, document, () => askUnlessNone(username && readCache(username, lang)))
   }, [load, guard])
@@ -110,7 +111,7 @@ export const useAccountNotices = () => {
     load()
   }, [load]))
 
-  return notices
+  return shown.username === username ? shown.notices : []
 }
 
 // The notices for one repository, version or map project (its relative URL), with the locks they carry, and whether
