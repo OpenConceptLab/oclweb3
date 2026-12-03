@@ -29,7 +29,7 @@ import { isReleaseOnlySearch } from './releaseOnlySearch'
 import { getOwnerScopeFilters } from './ownerScopeFilters'
 import { hasRetiredControl, isCollectionSearchURL, getRetiredRequestParams, getIncludeRetired, getRetiredCount, URL_PARAM as INCLUDE_RETIRED_URL_PARAM } from './retiredControl'
 import { mergeFacets } from './facetMerge'
-import { getEmptyListState } from './emptyList'
+import { getEmptyListState, getCountedTotal } from './emptyList'
 import { OperationsContext } from '../app/LayoutContext';
 import ReferenceFilters from '../repos/ReferenceFilters'
 import { EXCLUDE_FILTER_KEY } from './ResultConstants'
@@ -569,7 +569,7 @@ const Search = props => {
       setResult(prev => {
         const previous = prev[__resource] || otherResults
         const facets = mergeFacets(previous?.facets, fields, appliedFilters, previous?.facetsRetiredScope === retiredScope)
-        return {...prev, [__resource]: {...previous, facets, retiredCount: getRetiredCount(fields), hasCounts: Boolean(response?.data?.facets), facetsRetiredScope: retiredScope}}
+        return {...prev, [__resource]: {...previous, facets, retiredCount: getRetiredCount(fields), countedTotal: getCountedTotal(response?.data?.facets), facetsRetiredScope: retiredScope}}
       })
       setLoadingFacets(false)
     })
@@ -615,7 +615,7 @@ const Search = props => {
 
   const emptyListState = props.emptyState ? getEmptyListState({
     total: result[resource]?.total, loading, loadingCounts: loadingFacets, input, filters,
-    retiredChanged: includeRetired !== defaultIncludeRetired, hasCounts: result[resource]?.hasCounts, retiredCount: result[resource]?.retiredCount
+    retiredChanged: includeRetired !== defaultIncludeRetired, countedTotal: result[resource]?.countedTotal
   }) : null
 
   const getSearchResultsWidth = () => {

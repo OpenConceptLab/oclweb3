@@ -4,14 +4,13 @@ import Bookmarks from '../common/Bookmarks';
 import EmptyOverview from '../common/EmptyOverview'
 import Events from '../common/Events';
 import FirstStepButton from '../common/FirstStepButton'
-import { hasNoContent } from '../../common/firstSteps'
 import useEmptyAccount from '../../hooks/useEmptyAccount'
 
 const UserOverview = ({ user, bookmarks, events, height, onLoadMoreEvents, canPin, onBookmarkDelete }) => {
   const { t } = useTranslation()
   const repos = (user?.public_sources || 0) + (user?.public_collections || 0)
   const emptyAccount = useEmptyAccount(user)
-  const offersFirstRepo = hasNoContent(emptyAccount) && Array.isArray(events) && !bookmarks?.length
+  const offersFirstRepo = Boolean(emptyAccount) && Array.isArray(events) && !bookmarks?.length
 
   return (
     <div className='col-xs-12 padding-0' style={{height: height || '100%' }}>

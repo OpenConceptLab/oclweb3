@@ -2,18 +2,18 @@ import React from 'react'
 import { getCurrentUser, refreshCurrentUserCache } from '../common/utils'
 import { hasNoContent } from '../common/firstSteps'
 
-// The signed-in person's account as the server has it, when their cached one has no content, and null until then.
-// The cached one can be behind: it isn't fetched again when they create a repository.
+// The signed-in person's account when it has no content, and null otherwise or for anyone else. It's fetched, because
+// the cached one isn't updated when they create or delete a repository.
 const useEmptyAccount = user => {
   const [account, setAccount] = React.useState(null)
-  const looksEmpty = hasNoContent(user) && getCurrentUser()?.username === user.username
+  const isCurrentUser = Boolean(user?.username) && getCurrentUser()?.username === user.username
 
   React.useEffect(() => {
-    if(looksEmpty)
+    if(isCurrentUser)
       refreshCurrentUserCache(response => setAccount(response.data))
-  }, [looksEmpty, user?.username])
+  }, [isCurrentUser, user?.username])
 
-  return looksEmpty ? account : null
+  return isCurrentUser && hasNoContent(account) ? account : null
 }
 
 export default useEmptyAccount
