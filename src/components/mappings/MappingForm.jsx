@@ -11,6 +11,7 @@ import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import { arrayToObject, toParentURI, URIToParentParams } from '../../common/utils';
 import { navigate } from '../../common/history';
+import { getNameToCopy } from '../../common/mappings';
 import { fetchMapTypes } from './utils';
 import { OperationsContext } from '../app/LayoutContext';
 import { showRefusalNotice } from '../common/LimitNotice'
@@ -149,15 +150,30 @@ class MappingForm extends FormComponent {
       newState.fromConcept = fromConcept
       newState.fromSource = this.sourceFromConcept(fromConcept)
       newState.fields.from_concept_url.value = fromConcept.url
-      newState.fields.from_concept_name.value = fromConcept.display_name
     }
     if(toConcept) {
       newState.toConcept = toConcept
       newState.toSource = this.sourceFromConcept(toConcept)
       newState.fields.to_concept_url.value = toConcept.url
-      newState.fields.to_concept_name.value = toConcept.display_name
     }
-    this.setState(newState)
+    this.setState(newState, () => ['from', 'to'].forEach(this.copyNameOfPublicConcept))
+  }
+
+  copyNameOfPublicConcept = prefix => {
+    const url = this.state[this.getConceptStateKey(prefix)]?.url
+    if(!url)
+      return
+    APIService.new().overrideURL(url).get().then(response => {
+      const name = getNameToCopy(response?.data)
+      this.setState(state => {
+        const field = state.fields[`${prefix}_concept_name`]
+        const isSameConcept = state[this.getConceptStateKey(prefix)]?.url === url &&
+              state.fields[`${prefix}_concept_url`].value === url
+        if(!name || field.value || !isSameConcept) // typed, or changed since
+          return null
+        return {fields: {...state.fields, [`${prefix}_concept_name`]: {...field, value: name}}}
+      })
+    })
   }
 
   swapConcepts = () => {
@@ -202,8 +218,8 @@ class MappingForm extends FormComponent {
     const newState = {...this.state}
     newState[this.getConceptStateKey(prefix)] = concept || null
     newState.fields[`${prefix}_concept_url`] = {...newState.fields[`${prefix}_concept_url`], value: concept?.url || '', errors: []}
-    newState.fields[`${prefix}_concept_name`] = {...newState.fields[`${prefix}_concept_name`], value: concept?.display_name || ''}
-    this.setState(newState)
+    newState.fields[`${prefix}_concept_name`] = {...newState.fields[`${prefix}_concept_name`], value: ''}
+    this.setState(newState, () => this.copyNameOfPublicConcept(prefix))
   }
 
   fillFieldsFromConcept = (newState, prefix) => {
@@ -215,7 +231,6 @@ class MappingForm extends FormComponent {
       return
     }
     newState.fields[`${prefix}_concept_url`].value = concept.url || ''
-    newState.fields[`${prefix}_concept_name`].value = concept.display_name || ''
     newState.fields[`${prefix}_concept_code`].value = concept.id || ''
     newState.fields[`${prefix}_source_url`].value = concept.source_url || (concept.url ? toParentURI(concept.url) : '') || source?.url || ''
   }
