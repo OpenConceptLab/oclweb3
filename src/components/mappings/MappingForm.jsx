@@ -135,6 +135,7 @@ class MappingForm extends FormComponent {
       const conceptURL = newState.fields[`${prefix}_concept_url`].value
       const sourceURL = newState.fields[`${prefix}_source_url`].value || (conceptURL ? toParentURI(conceptURL) : '')
       newState[this.getSourceStateKey(prefix)] = this.buildSource(sourceURL)
+      this.nameOwners[prefix] = {url: conceptURL, name: newState.fields[`${prefix}_concept_name`].value}
     })
 
     this.setState(newState);
@@ -156,22 +157,30 @@ class MappingForm extends FormComponent {
       newState.toSource = this.sourceFromConcept(toConcept)
       newState.fields.to_concept_url.value = toConcept.url
     }
-    this.setState(newState, () => ['from', 'to'].forEach(this.copyNameOfPublicConcept))
+    this.setState(newState, () => [fromConcept, toConcept].forEach(concept => this.fillInName(concept?.url)))
   }
 
-  copyNameOfPublicConcept = prefix => {
-    const url = this.state[this.getConceptStateKey(prefix)]?.url
+  // the concept each name was saved or filled in for, so that it goes when that end becomes another concept
+  nameOwners = {}
+
+  // fills in the name of a public concept on the end that has it by then, unless there's a name already
+  fillInName = url => {
     if(!url)
       return
     APIService.new().overrideURL(url).get().then(response => {
       const name = getNameToCopy(response?.data)
+      if(!name)
+        return
       this.setState(state => {
-        const field = state.fields[`${prefix}_concept_name`]
-        const isSameConcept = state[this.getConceptStateKey(prefix)]?.url === url &&
-              state.fields[`${prefix}_concept_url`].value === url
-        if(!name || field.value || !isSameConcept) // typed, or changed since
-          return null
-        return {fields: {...state.fields, [`${prefix}_concept_name`]: {...field, value: name}}}
+        const fields = {...state.fields}
+        ;['from', 'to'].forEach(prefix => {
+          const field = fields[`${prefix}_concept_name`]
+          if(field.value || fields[`${prefix}_concept_url`].value !== url)
+            return
+          fields[`${prefix}_concept_name`] = {...field, value: name}
+          this.nameOwners[prefix] = {url, name}
+        })
+        return {fields}
       })
     })
   }
@@ -196,6 +205,7 @@ class MappingForm extends FormComponent {
     newState.fields.to_concept_name.value = fields.from_concept_name.value
     newState.fields.to_source_url.value = fields.from_source_url.value
     newState.fields.to_source_version.value = fields.from_source_version.value
+    this.nameOwners = {from: this.nameOwners.to, to: this.nameOwners.from}
 
     this.setState(newState)
   }
@@ -219,7 +229,7 @@ class MappingForm extends FormComponent {
     newState[this.getConceptStateKey(prefix)] = concept || null
     newState.fields[`${prefix}_concept_url`] = {...newState.fields[`${prefix}_concept_url`], value: concept?.url || '', errors: []}
     newState.fields[`${prefix}_concept_name`] = {...newState.fields[`${prefix}_concept_name`], value: ''}
-    this.setState(newState, () => this.copyNameOfPublicConcept(prefix))
+    this.setState(newState, () => this.fillInName(concept?.url))
   }
 
   fillFieldsFromConcept = (newState, prefix) => {
@@ -248,8 +258,16 @@ class MappingForm extends FormComponent {
     if(!url)
       return
     APIService.new().overrideURL(url).get().then(response => {
-      if(response?.status === 200 && response?.data?.url === this.state.fields[`${prefix}_concept_url`].value)
-        this.setState({[key]: response.data})
+      if(response?.status !== 200 || response?.data?.url !== this.state.fields[`${prefix}_concept_url`].value)
+        return
+      this.setState({[key]: response.data})
+      const owner = this.nameOwners[prefix]
+      if(owner?.url === url)
+        return
+      const field = this.state.fields[`${prefix}_concept_name`]
+      if(owner && field.value === owner.name) // the previous concept's
+        this.setState(state => ({fields: {...state.fields, [`${prefix}_concept_name`]: {...field, value: ''}}}))
+      this.fillInName(url)
     })
   }
 
