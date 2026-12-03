@@ -77,7 +77,8 @@ export const useAccountNotices = () => {
       return
     }
     fetchNotices({lang}).then(({ status, notices }) => {
-      if(!isLatest())
+      // another tab may have signed in as someone else, whose answer this would be
+      if(!isLatest() || getCurrentUserUsername() !== username)
         return
       // an answer, or a server with no such route, is kept; a failed request changes nothing, so what's shown stays, and
       // the next page load or return asks again
@@ -102,9 +103,10 @@ export const useAccountNotices = () => {
     return watchReturns(window, document, () => askUnlessNone(username && readCache(username, lang)))
   }, [load, guard])
 
-  // The stored answer may no longer hold, so it goes even if asking now fails
+  // A stored "none" may no longer hold, so it goes even if asking now fails
   useRefetchOnChange(React.useCallback(() => {
-    clearCache()
+    if(!readCache(username, lang)?.length)
+      clearCache()
     load()
   }, [load]))
 
