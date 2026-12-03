@@ -353,8 +353,9 @@ const RepoHome = () => {
     })
   }
 
+  // A repository anyone can see may have a latest release that not everyone can: they stay on HEAD, visitors included
   const fetchLatestVersion = _repo => {
-    APIService.new().overrideURL(dropVersion(getURL())).appendToUrl('latest/').get(null, null, {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}, true).then(response => {
+    APIService.new().overrideURL(dropVersion(getURL())).appendToUrl('latest/').getAsVisitor({includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}).then(response => {
       if(!aliveRef.current)
         return
       const latestStatus = response?.status || response?.response?.status
