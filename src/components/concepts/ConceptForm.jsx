@@ -1,7 +1,7 @@
 /*eslint no-process-env: 0*/
 /*global process*/
 import React from 'react';
-import { compact, map, isEmpty, flatten, values, keys, get, isArray, cloneDeep, isEqual, omit, uniqueId, findIndex, isPlainObject } from 'lodash';
+import { compact, map, isEmpty, flatten, values, keys, get, isArray, cloneDeep, isEqual, omit, uniqueId, findIndex, isPlainObject, mapValues } from 'lodash';
 import TextField from '@mui/material/TextField'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
@@ -31,6 +31,13 @@ import { getQuotaError } from '../common/quotaErrors'
 import CustomAttributesForm from '../common/CustomAttributesForm'
 import { required } from '../../common/validators';
 import { OCL_REQUEST_SOURCE } from '../../common/constants';
+
+const OPTION_SUMMARY_FIELDS = {
+  datatypes: 'concepts.datatype',
+  conceptClasses: 'concepts.concept_class',
+  nameTypes: 'concepts.name_type',
+  locales: 'concepts.locale',
+}
 
 const ANCHOR_UNDERLINE_STYLES = {color: PRIMARY_COLORS.main, textDecoration: 'underline', cursor: 'pointer'}
 
@@ -267,11 +274,11 @@ class ConceptForm extends FormComponent  {
 
   componentDidMount() {
     this.fetchExtrasUsed()
-    fetchDatatypes(data => this.setState({datatypes: sortValuesBySourceSummary(data, this.props.repoSummary, 'concepts.datatype')}))
-    fetchConceptClasses(data => this.setState({conceptClasses: sortValuesBySourceSummary(data, this.props.repoSummary, 'concepts.concept_class')}))
-    fetchNameTypes(data => this.setState({nameTypes: sortValuesBySourceSummary(data, this.props.repoSummary, 'concepts.name_type')}))
+    fetchDatatypes(data => this.setOptions('datatypes', data))
+    fetchConceptClasses(data => this.setOptions('conceptClasses', data))
+    fetchNameTypes(data => this.setOptions('nameTypes', data))
     fetchDescriptionTypes(data => this.setState({descriptionTypes: data}))
-    fetchLocales(this.prepareLocales, true)
+    fetchLocales(data => this.setOptions('locales', compact(data)), true)
     if(this.props.edit && this.props.concept) {
       this.setFieldsForEdit(this.props.concept)
       this.fetchParentConceptURLs()
@@ -285,6 +292,23 @@ class ConceptForm extends FormComponent  {
     }
     else
       this.fetchParent()
+  }
+
+  componentDidUpdate(prevProps) {
+    if(prevProps.repoSummary !== this.props.repoSummary)
+      this.setState(mapValues(this.fetchedOptions, this.sortOptions))
+  }
+
+  // As fetched, to sort again when the repo summary arrives after them
+  fetchedOptions = {}
+
+  sortOptions = (data, name) => sortValuesBySourceSummary(
+    data, this.props.repoSummary, OPTION_SUMMARY_FIELDS[name], name === 'locales'
+  )
+
+  setOptions = (name, data) => {
+    this.fetchedOptions[name] = data
+    this.setState({[name]: this.sortOptions(data, name)})
   }
 
   setFieldsForEdit = instance => {
@@ -374,12 +398,6 @@ class ConceptForm extends FormComponent  {
     parentConceptURLsChanged: true,
     fields: {...state.fields, parent_concept_urls: this.normalizeParentConceptURLs(urls)}
   }))
-
-  prepareLocales = _locales => {
-    this.setState({
-      locales: sortValuesBySourceSummary(compact(_locales), this.props.repoSummary, 'concepts.locale', true)
-    })
-  }
 
   fetchExtrasUsed = () => {
     let URL;
