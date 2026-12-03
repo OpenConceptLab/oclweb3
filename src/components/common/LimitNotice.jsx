@@ -8,9 +8,12 @@ import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import CheckCircleIcon from '@mui/icons-material/CheckCircleOutlineOutlined'
 import CloseIcon from '@mui/icons-material/Close'
 import ErrorIcon from '@mui/icons-material/ErrorOutlineOutlined'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import GroupIcon from '@mui/icons-material/GroupOutlined'
 import HelpIcon from '@mui/icons-material/HelpOutlineOutlined'
 import InfoIcon from '@mui/icons-material/InfoOutlined'
@@ -25,7 +28,7 @@ import WarningIcon from '@mui/icons-material/WarningAmberOutlined'
 import { COLORS } from '../../common/colors'
 import Dialog from './Dialog'
 import DialogTitle from './DialogTitle'
-import { getNotice, getNoticeIcon, getNoticeTone, orderActions } from './limitNoticePayload'
+import { getNotice, getNoticeIcon, getNoticeTone, orderActions, shortenNotice } from './limitNoticePayload'
 
 // LimitNotice is the one slot a connected service fills with a finished notice (limitNoticePayload.js): a dialog at the
 // point of a refusal, a strip while a state lasts, or an inline notice inside a form. It renders each field only if
@@ -136,8 +139,9 @@ const HelpLink = ({ help, size }) => (
   </Link>
 )
 
-const Actions = ({ notice, size }) => {
-  if(!notice.actions && !notice.help)
+// `details` is a strip's Details button, after its other actions
+const Actions = ({ notice, size, details }) => {
+  if(!notice.actions && !notice.help && !details)
     return null
   const buttons = orderActions(notice.actions, size).map((action, index) => <ActionButton key={index} action={action} size={size} />)
   const help = notice.help ? <HelpLink help={notice.help} size={size} /> : null
@@ -152,7 +156,24 @@ const Actions = ({ notice, size }) => {
     <Box sx={{display: 'flex', alignItems: 'center', gap: size === 'strip' ? 0.75 : 1, flexWrap: 'wrap', mt: size === 'strip' ? '3px' : 0}}>
       {buttons}
       {help && <Box sx={{ml: 0.5}}>{help}</Box>}
+      {details}
     </Box>
+  )
+}
+
+const DetailsButton = ({ open, onClick }) => {
+  const { t } = useTranslation()
+  return (
+    <Button
+      variant='text'
+      size='small'
+      aria-expanded={open}
+      onClick={onClick}
+      endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+      sx={{textTransform: 'none', borderRadius: '100px', px: 1, py: '1px', fontSize: '13px', '.MuiButton-endIcon': {ml: 0.25}}}
+    >
+      {t('common.details')}
+    </Button>
   )
 }
 
@@ -256,11 +277,17 @@ const NoticeDialog = ({ open, onClose, ...props }) => {
   )
 }
 
-const NoticeStrip = ({ notice, detail, sx }) => {
+const NoticeStrip = ({ notice: fullNotice, detail, onDismiss, sx }) => {
+  const { t } = useTranslation()
+  // A phone has no room for all of it, so it opens short there
+  const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'), {noSsr: true}) // eslint-disable-line spellcheck/spell-checker
+  const [open, setOpen] = React.useState(false)
+  const short = isPhone && fullNotice ? shortenNotice(fullNotice) : null
+  const notice = short && !open ? short : fullNotice
   const tone = getNoticeTone(notice)
   const colors = TONES[tone]
   const texts = notice ? [notice.restricted, notice.still_works, notice.managed_by].filter(Boolean) : []
-  const hasActions = Boolean(notice?.actions || notice?.help)
+  const hasActions = Boolean(notice?.actions || notice?.help || short)
   const compact = !texts.length && !hasActions
   return (
     <Box
@@ -281,8 +308,8 @@ const NoticeStrip = ({ notice, detail, sx }) => {
               {notice.scope && <Typography component='span' sx={{fontSize: '12.5px', color: 'secondary.main'}}>{notice.scope}</Typography>}
               {
                 notice.meter &&
-                  <Box component='span' sx={{display: 'inline-flex', alignItems: 'center', gap: 1}}>
-                    <Meter meter={notice.meter} tone={tone} width={{xs: 90, sm: 120}} height={6} />
+                  <Box component='span' sx={{display: 'inline-flex', flexDirection: {xs: 'column-reverse', sm: 'row'}, alignItems: {xs: 'flex-start', sm: 'center'}, width: {xs: '100%', sm: 'auto'}, gap: {xs: 0.5, sm: 1}}}>
+                    <Meter meter={notice.meter} tone={tone} width={{xs: '100%', sm: 120}} height={6} />
                     {notice.meter.label && <Typography component='span' sx={{fontSize: '12.5px', fontWeight: 500, color: 'surface.dark', fontVariantNumeric: 'tabular-nums'}}>{notice.meter.label}</Typography>}
                   </Box>
               }
@@ -291,8 +318,14 @@ const NoticeStrip = ({ notice, detail, sx }) => {
             <Typography sx={{fontSize: '13.5px', color: 'surface.contrastText'}}>{detail}</Typography>
         }
         {texts.length > 0 && <Typography sx={{fontSize: '13.5px', color: 'surface.contrastText', lineHeight: 1.45}}>{texts.join(' ')}</Typography>}
-        {hasActions && <Actions notice={notice} size='strip' />}
+        {hasActions && <Actions notice={notice} size='strip' details={short && <DetailsButton open={open} onClick={() => setOpen(!open)} />} />}
       </Box>
+      {
+        fullNotice?.dismissible && onDismiss &&
+          <IconButton size='small' aria-label={t('common.close')} onClick={onDismiss} sx={{mt: -0.5, flexShrink: 0}}>
+            <CloseIcon fontSize='small' />
+          </IconButton>
+      }
     </Box>
   )
 }

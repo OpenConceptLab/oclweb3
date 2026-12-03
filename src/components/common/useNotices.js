@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import APIService from '../../services/APIService'
 import { getCurrentUserUsername, isLoggedIn } from '../../common/utils'
-import { createRequestGuard, createResourceNoticeLookup, getNotices, readNoticeLookup } from './limitNoticePayload'
+import { createRequestGuard, createResourceNoticeLookup, getNoticeKey, getNotices, readNoticeLookup, withoutClosed } from './limitNoticePayload'
 import { NOTICES_CHANGED_EVENT, refreshNotices } from './LimitNotice'
 import { watchTask } from '../repos/taskState'
 
@@ -11,6 +11,7 @@ import { watchTask } from '../repos/taskState'
 // isn't (a self-hosted OCL: 404), or the request fails, there are no notices and nothing is said.
 const NOTICES_URL = '/capabilities/notices/'
 const CACHE_KEY = 'limitNotices'
+const CLOSED_KEY = 'limitNoticesClosed'
 
 // APIService.request, not get: its errors come back as they are, so a 401 here can't sign the person out
 const fetchNotices = query => APIService.new()
@@ -35,6 +36,13 @@ const readCache = (username, lang) => safely(() => {
 const clearCache = () => safely(() => window.sessionStorage.removeItem(CACHE_KEY))
 const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices})))
 
+// The notices closed this session. With storage unavailable they're forgotten at the next page load.
+const readClosed = () => safely(() => {
+  const closed = JSON.parse(window.sessionStorage.getItem(CLOSED_KEY))
+  return Array.isArray(closed) ? closed : null
+}) || []
+const writeClosed = closed => safely(() => window.sessionStorage.setItem(CLOSED_KEY, JSON.stringify(closed)))
+
 // A write the API queued (a repository's deletion, say) changes the notices only once its task has ended, so they're
 // fetched again then. The watch outlives the page that started it: the account strips are on every page.
 export const refreshNoticesWhenTaskEnds = taskId => watchTask(
@@ -58,12 +66,14 @@ const useRequestGuard = () => {
   return guard
 }
 
-// The signed-in person's account notices: asked once a session, and again whenever they may have changed
+// The signed-in person's account notices: asked once a session, and again whenever they may have changed. One that can
+// be closed stays closed for the session.
 export const useAccountNotices = () => {
   const { i18n } = useTranslation()
   const lang = i18n.language
   const username = isLoggedIn() ? getCurrentUserUsername() : null
   const [notices, setNotices] = React.useState(() => (username && readCache(username, lang)) || [])
+  const [closed, setClosed] = React.useState(readClosed)
   const guard = useRequestGuard()
 
   const load = React.useCallback(() => {
@@ -97,7 +107,13 @@ export const useAccountNotices = () => {
 
   useRefetchOnChange(load)
 
-  return notices
+  const close = notice => {
+    const next = [...closed, getNoticeKey(notice)]
+    writeClosed(next)
+    setClosed(next)
+  }
+
+  return {notices: withoutClosed(notices, closed), close}
 }
 
 // The notices for one repository, version or map project (its relative URL), with the locks they carry, and whether

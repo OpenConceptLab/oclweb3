@@ -281,7 +281,8 @@
           "ndjson",
           "rehype",
           "reindex",
-          "wip"
+          "wip",
+          "dismissible"
         ],
         "skipIfMatch": [
           "http://[^s]*",

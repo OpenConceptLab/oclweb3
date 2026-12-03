@@ -76,6 +76,8 @@ export const normalizeNotice = payload => {
   notice.actions = actions.length ? actions : null
   const locks = Array.isArray(payload.locks) ? [...new Set(payload.locks.filter(action => WRITE_ACTIONS.includes(action)))] : []
   notice.locks = locks.length ? locks : null
+  // A read-only notice stays up for as long as the content is read-only
+  notice.dismissible = payload.dismissible === true && notice.kind !== 'read_only' ? true : null
   return compactObject(notice)
 }
 
@@ -99,11 +101,27 @@ export const getNoticeDetail = value => {
 // The notices GET /capabilities/notices/ answers with, or none
 export const getNotices = body => Array.isArray(body?.notices) ? body.notices.map(normalizeNotice).filter(Boolean) : []
 
+// A closed notice is remembered by all it says, so one that says something new shows again
+export const getNoticeKey = notice => JSON.stringify(notice)
+export const withoutClosed = (notices, closedKeys) =>
+  notices.filter(notice => !notice.dismissible || !closedKeys.includes(getNoticeKey(notice)))
+
 // The way out (a primary action) leads: first in a strip or an inline notice, rightmost in a dialog
 export const orderActions = (actions, size) => {
   const all = actions || []
   const wayFirst = [...all.filter(action => action.kind === 'primary'), ...all.filter(action => action.kind !== 'primary')]
   return size === 'dialog' ? wayFirst.reverse() : wayFirst
+}
+
+// On a phone, a strip opens with the essentials and the rest behind Details: what happened, the meter, the reset and the
+// way out. Null when that's all the notice says.
+const SHORT_FIELDS = ['kind', 'tone', 'title', 'meter', 'reset']
+const MORE_FIELDS = ['scope', 'restricted', 'still_works', 'managed_by', 'help']
+export const shortenNotice = notice => {
+  if(!MORE_FIELDS.some(field => notice[field]) && !(notice.actions?.length > 1))
+    return null
+  const short = compactObject(Object.fromEntries(SHORT_FIELDS.map(field => [field, notice[field]])))
+  return notice.actions ? {...short, actions: orderActions(notice.actions, 'strip').slice(0, 1)} : short
 }
 
 // The color comes from the payload's tone (or its meter's), never from the numbers

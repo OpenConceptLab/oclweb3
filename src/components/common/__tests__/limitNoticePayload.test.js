@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
-  watchReturns, createResourceNoticeLookup,
+  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, shortenNotice,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
 
@@ -86,6 +86,26 @@ test('unknown kinds, tones and scope types are dropped', () => {
   assert.equal(notice.scope_type, undefined)
 })
 
+test('a notice can be closed only when the payload says so, and never a read-only one', () => {
+  assert.equal(normalizeNotice({...NOTICE, dismissible: true}).dismissible, true)
+  assert.equal(normalizeNotice({...NOTICE, dismissible: 'yes'}).dismissible, undefined)
+  assert.equal(normalizeNotice(NOTICE).dismissible, undefined)
+  assert.equal(normalizeNotice({...NOTICE, kind: 'read_only', dismissible: true}).dismissible, undefined)
+})
+
+test('a closed notice stays closed while it says the same, and one that can\'t be closed always shows', () => {
+  const temporary = normalizeNotice({...NOTICE, dismissible: true})
+  const other = normalizeNotice({...NOTICE, title: 'Another example', dismissible: true})
+  const fixed = normalizeNotice(NOTICE)
+  assert.deepEqual(withoutClosed([temporary, other], []), [temporary, other])
+  assert.deepEqual(withoutClosed([temporary, other], [getNoticeKey(temporary)]), [other])
+  // the same answer, read back from the session's cache
+  assert.deepEqual(withoutClosed(JSON.parse(JSON.stringify([temporary])), [getNoticeKey(temporary)]), [])
+  const changed = normalizeNotice({...NOTICE, meter: {label: 'More'}, dismissible: true})
+  assert.deepEqual(withoutClosed([changed], [getNoticeKey(temporary)]), [changed])
+  assert.deepEqual(withoutClosed([fixed], [getNoticeKey(fixed)]), [fixed])
+})
+
 test('locks keep only oclapi2 write actions, once each', () => {
   assert.deepEqual(WRITE_ACTIONS, ['edit', 'publish', 'delete', 'make_private'])
   assert.deepEqual(normalizeNotice({...NOTICE, locks: ['edit', 'edit', 'export', 'delete']}).locks, ['edit', 'delete'])
@@ -122,6 +142,23 @@ test('the way out leads: first in a strip or an inline notice, rightmost in a di
   assert.deepEqual(orderActions(NOTICE.actions, 'dialog'), [details, wayOut])
   assert.deepEqual(orderActions(undefined, 'dialog'), [])
   assert.deepEqual(NOTICE.actions, [details, wayOut])
+})
+
+test('a short notice keeps its title, meter, reset and the way out, and looks the same', () => {
+  const notice = normalizeNotice({...NOTICE, kind: 'read_only', dismissible: true})
+  const { kind, tone, title, meter, reset } = notice
+  assert.deepEqual(shortenNotice(notice), {kind, tone, title, meter, reset, actions: [NOTICE.actions[1]]})
+  // with no primary action, the first one
+  const [first, second] = [{...NOTICE.actions[0]}, {...NOTICE.actions[1], kind: 'secondary'}]
+  assert.deepEqual(shortenNotice({...NOTICE, actions: [first, second]}).actions, [first])
+})
+
+test('a notice with nothing more to say has no short form', () => {
+  const { title, tone, meter, reset, actions, scope } = NOTICE
+  assert.equal(shortenNotice({title, tone, meter, reset, actions: [actions[1]]}), null)
+  assert.equal(shortenNotice({title}), null)
+  assert.deepEqual(shortenNotice({title, scope}), {title})
+  assert.deepEqual(shortenNotice({title, actions}), {title, actions: [actions[1]]})
 })
 
 test('tone and icon come from the payload', () => {
