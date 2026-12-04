@@ -822,6 +822,7 @@
     "orgs": "Organizaciones",
     "org": "Organización",
     "banner_hint": "Tamaño recomendado: 2400×400. Los bordes se recortan en pantallas estrechas.",
+    "upload_banner": "Subir un banner",
     "upload_logo": "Subir un logo",
     "member_add_failed": "No se pudo agregar {{user}}: {{detail}}",
     "member": "Miembro",

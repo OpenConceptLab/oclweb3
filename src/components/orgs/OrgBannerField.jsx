@@ -57,7 +57,7 @@ const OrgBannerField = ({ image, lockedBy, onUpload, onRemove }) => {
         }
       </Box>
       <Dialog onClose={() => setOpen(false)} open={open} fullWidth maxWidth='md'>
-        <DialogTitle>{t('common.banner')}</DialogTitle>
+        <DialogTitle>{t('org.upload_banner')}</DialogTitle>
         <ImageUploader onUpload={onBannerUpload} onCancel={() => setOpen(false)} aspect={BANNER_WIDTH / BANNER_HEIGHT} maxOutputWidth={BANNER_WIDTH} />
       </Dialog>
     </>

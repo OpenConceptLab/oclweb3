@@ -1163,6 +1163,7 @@
     "org": "Organization",
     "about_the_org": "About the Organization",
     "banner_hint": "Recommended size: 2400×400. The edges are cropped on narrow screens.",
+    "upload_banner": "Upload a banner",
     "upload_logo": "Upload a logo",
     "members": "Members",
     "member": "Member",
