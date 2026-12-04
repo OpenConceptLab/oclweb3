@@ -1,20 +1,22 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next'
-import { ListItemButton, ListItemIcon, ListItemText } from '@mui/material'
+import { ListItemIcon, ListItemText } from '@mui/material'
 import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
 import APIService from '../../services/APIService'
+import ActionMenuItem from '../common/ActionMenuItem'
 import { findOnHead } from './switchToHead'
 
 // In an Actions menu on a version that isn't HEAD: the way to the same thing on HEAD, where it can be edited
 const SwitchToHeadItem = ({ href, onClick }) => {
   const { t } = useTranslation()
+  // It can have the focus before it has its link: it stays the same element, and keeps the highlight when it can be used
   return (
-    <ListItemButton id='switchToHead' href={href} disabled={!href} onClick={onClick} sx={{padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
+    <ActionMenuItem component='a' id='switchToHead' href={href} disabled={!href} onClick={onClick} sx={{padding: '8px 12px', '&:focus-visible': {backgroundColor: 'action.focus'}, '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
       <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
         <VersionIcon />
       </ListItemIcon>
       <ListItemText primary={t('repo.switch_to_head_to_edit')} />
-    </ListItemButton>
+    </ActionMenuItem>
   )
 }
 
