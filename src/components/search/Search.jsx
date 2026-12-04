@@ -244,6 +244,11 @@ const Search = props => {
     const queryParams = new URLSearchParams(window.location.search)
     const value = queryParams.get('q') || ''
     const isMatch = queryParams.get('$match') === 'true'
+    // The API finds Matched Candidates for signed-in people only, so a visitor is asked to sign in
+    if(isMatch && !isLoggedIn()) {
+      setIsMatchOp(true)
+      return
+    }
     const isDiffFromPrevInput = value !== input
     const _page = parseInt(queryParams.get('page') || 1)
     const _pageSize = parseInt(queryParams.get('limit') || 25)
@@ -331,7 +336,7 @@ const Search = props => {
       _fetch = true
     }
 
-    if(_fetch && (!isMatch || isLoggedIn())) {
+    if(_fetch) {
       if(isMatch)
         fetchMatchResults(getQueryParams(value, _page, _pageSize, _filters, _orderBy, _order), _includeRetired)
       else
@@ -804,7 +809,6 @@ const Search = props => {
       setShowItem(false)
   }, [location.search])
 
-  // The API finds Matched Candidates for signed-in people only, so none are asked for
   if(isMatchOp && !isLoggedIn())
     return <Error401 />
 

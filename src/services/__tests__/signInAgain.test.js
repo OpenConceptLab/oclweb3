@@ -82,16 +82,19 @@ test('an organization is asked for by everybody, and is what the repository says
   assert.deepEqual(await fetchOwner({...repo, owner: 'Lab', owner_url: '/orgs/Lab/'}), {type: 'Organization', id: 'Lab', url: '/orgs/Lab/'})
 })
 
-test('what the API says of the person is kept only while they are signed in', async () => {
+test('what the API says of the person is kept only while it is they who are signed in', async () => {
   localStorage.setItem('token', 'good')
   const kept = new Promise(resolve => refreshCurrentUserCache(resolve))
   await kept
   assert.deepEqual(JSON.parse(localStorage.getItem('user')), SOMEONE)
-  const late = new Promise(resolve => refreshCurrentUserCache(resolve))
-  localStorage.removeItem('token')
-  localStorage.removeItem('user')
-  await late
-  assert.equal(localStorage.getItem('user'), null)
+  for(const signInAs of [() => localStorage.removeItem('token'), () => localStorage.setItem('token', "somebody else's")]) {
+    localStorage.setItem('token', 'good')
+    const late = new Promise(resolve => refreshCurrentUserCache(resolve))
+    signInAs()
+    localStorage.removeItem('user')
+    await late
+    assert.equal(localStorage.getItem('user'), null)
+  }
 })
 
 test("a comparison's version that needs an account says so, and one that isn't there doesn't", async () => {

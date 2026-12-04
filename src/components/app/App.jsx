@@ -120,15 +120,25 @@ const App = props => {
     });
   }
 
-  const addLogoutListenerForAllTabs = () => window.addEventListener(
+  const isSignInPage = () => /^\/(oidc\/login|signin|signup)(\/|$)/i.test(window.location.pathname)
+
+  const loadAgainSignedIn = () => {
+    const loadAgain = () => setAuthVersion(version => version + 1)
+    refreshCurrentUserCache(loadAgain, loadAgain)
+  }
+
+  const addSignInAndLogoutListenerForAllTabs = () => window.addEventListener(
     "storage",
     event => {
-      if(event.key === 'token' && !event.newValue) {
+      if(event.key !== 'token')
+        return
+      if(!event.newValue) {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         if(!localStorage?.server)
           window.location = '/';
-      }
+      } else if(!event.oldValue && !isSignInPage())
+        loadAgainSignedIn() // this page loaded as a visitor's
     });
 
   const forceLoginUser = () => {
@@ -150,21 +160,17 @@ const App = props => {
   const trySilentSignIn = () => {
     if(silentCheckRunning.current || isLoggedIn() || !isSSOSessionEnabled())
       return
-    if(/^\/(oidc\/login|signin|signup)(\/|$)/i.test(window.location.pathname))
+    if(isSignInPage())
       return
     silentCheckRunning.current = true
     silentSignIn(body => APIService.users().appendToUrl('oidc/code-exchange/').post(body).then(res => res.data)).then(tokens => {
-      if(!tokens)
+      if(!tokens || isLoggedIn())
         return
-      // another tab may have signed in meanwhile: this page still loaded as a visitor's
-      if(!isLoggedIn()) {
-        localStorage.removeItem('server_configs')
-        localStorage.setItem('token', tokens.access_token)
-        localStorage.setItem('id_token', tokens.id_token)
-        settleForcedSignOut()
-      }
-      const loadAgain = () => setAuthVersion(version => version + 1)
-      refreshCurrentUserCache(loadAgain, loadAgain)
+      localStorage.removeItem('server_configs')
+      localStorage.setItem('token', tokens.access_token)
+      localStorage.setItem('id_token', tokens.id_token)
+      settleForcedSignOut()
+      loadAgainSignedIn()
     }).finally(() => { silentCheckRunning.current = false })
   }
 
@@ -181,7 +187,7 @@ const App = props => {
   React.useEffect(() => {
     forceLoginUser()
     fetchToggles()
-    addLogoutListenerForAllTabs()
+    addSignInAndLogoutListenerForAllTabs()
     GAService.recordPageView()
     setupHotJar()
   }, [])
