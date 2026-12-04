@@ -1,11 +1,14 @@
 import has from 'lodash/has'
 import { buildRepoPath, parseRepoPath } from '../../common/repoRoute'
+import { hasAccessToURL } from '../../common/utils'
 
 export const toHeadPath = (path, overrides) =>
   buildRepoPath({...parseRepoPath(path), version: 'HEAD', expansion: '', resource: '', ...overrides})
 
-// A collection's concepts and mappings are edited in their source, so only a source's version has a HEAD to edit them on
-export const hasEditableHead = repo => has(repo, 'source_type') && Boolean(repo.version) && repo.version !== 'HEAD'
+// The source whose HEAD a version's concepts and mappings can be edited on. A collection's are edited in their source.
+// Access is to the source itself, as a search shows a concept on a page of its own.
+export const getEditableHead = repo =>
+  has(repo, 'source_type') && Boolean(repo.version) && repo.version !== 'HEAD' && hasAccessToURL(repo.url) && repo.url
 
 // A version keeps a concept or mapping that has left HEAD since. HEAD's list is the way there then.
 export const findOnHead = (repoURL, tab, id, get) => {

@@ -1,9 +1,16 @@
+/* global globalThis */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
-const { findOnHead, hasEditableHead, toHeadPath } = loadModule('components/repos/switchToHead')
+globalThis.window = {location: {pathname: '/', href: '/'}}
+globalThis.localStorage = {}
+const signIn = user => {
+  globalThis.localStorage = user ? {token: 'a-token', user: JSON.stringify(user)} : {}
+}
+
+const { findOnHead, getEditableHead, toHeadPath } = loadModule('components/repos/switchToHead')
 
 const SOURCE = '/orgs/WHO/sources/Labs/'
 const find = async (tab, id, answer) => {
@@ -47,11 +54,24 @@ test('an id with a slash stays one part of the address, and is asked for as the 
   })
 })
 
-test("only a source's version other than HEAD has a HEAD to edit its concepts and mappings on", () => {
-  assert.equal(hasEditableHead({source_type: 'Dictionary', version: 'v1'}), true)
-  assert.equal(hasEditableHead({source_type: null, version: 'v1'}), true)
-  assert.equal(hasEditableHead({source_type: 'Dictionary', version: 'HEAD'}), false)
-  assert.equal(hasEditableHead({collection_type: 'Value Set', version: 'v1'}), false)
-  assert.equal(hasEditableHead({}), false)
-  assert.equal(hasEditableHead(false), false)
+test("the line is for a source's version other than HEAD", () => {
+  signIn({username: 'owner', subscribed_orgs: [{id: 'WHO'}]})
+  assert.equal(getEditableHead({source_type: 'Dictionary', version: 'v1', url: SOURCE}), SOURCE)
+  assert.equal(getEditableHead({source_type: null, version: 'v1', url: SOURCE}), SOURCE)
+  assert.equal(getEditableHead({source_type: 'Dictionary', version: 'HEAD', url: SOURCE}), false)
+  assert.equal(getEditableHead({collection_type: 'Value Set', version: 'v1', url: '/orgs/WHO/collections/Set/'}), false)
+  assert.equal(getEditableHead({}), false)
+  assert.equal(getEditableHead(false), false)
+})
+
+test('the line is for who can edit the source, wherever its concept is shown', () => {
+  const repo = {source_type: 'Dictionary', version: 'v1', url: SOURCE}
+  window.location.pathname = '/search/'
+  signIn({username: 'owner', subscribed_orgs: [{id: 'WHO'}]})
+  assert.equal(getEditableHead(repo), SOURCE)
+  window.location.pathname = '/orgs/WHO/'
+  signIn({username: 'reader', subscribed_orgs: []})
+  assert.equal(getEditableHead(repo), false)
+  signIn(false)
+  assert.equal(getEditableHead(repo), false)
 })
