@@ -22,6 +22,15 @@ test('asks about the refused capability in the UI language, with the person\'s t
   )
 })
 
+test('asks about the limit that refused, when the refusal says it', () => {
+  const params = limit => getLimitActionRequest({
+    baseURL: 'https://online.example.org', token: 'personal-token', errorCode: 'clone_resources_per_call_limit_reached', limit, lang: 'en'
+  }).params
+  assert.deepEqual(params(40), {context: 'limit', capability: 'clone.resources_per_call', limit: 40, lang: 'en'})
+  assert.equal('limit' in params(undefined), false)
+  assert.equal('limit' in params(null), false)
+})
+
 test('every refusal QuotaDialog shows names a capability', () => {
   [
     'mapper_match_operations_limit_reached',
