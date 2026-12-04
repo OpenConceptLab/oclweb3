@@ -122,10 +122,10 @@ class ImportHome extends React.Component {
     const { isLoadingImports, tasks, importListError } = this.state;
     return (
       <div className='col-xs-12 padding-0' style={{borderRadius: '10px'}}>
-        <Paper component="div" className='col-xs-6 split' sx={{backgroundColor: 'white', borderRadius: '10px', boxShadow: 'none', padding: '0 16px 16px', border: 'solid 0.3px', borderColor: 'surface.nv80'}}>
+        <Paper component="div" className='col-xs-12 col-md-6 split' sx={{backgroundColor: 'white', borderRadius: '10px', boxShadow: 'none', padding: '0 16px 16px', border: 'solid 0.3px', borderColor: 'surface.nv80'}}>
           <NewImport onUploadSuccess={() => this.fetchImports()} />
         </Paper>
-        <Paper className='col-xs-6 split-appear' style={{marginLeft: '16px', width: 'calc(50% - 16px)', padding: '0 16px 16px', backgroundColor: WHITE, borderRadius: '10px', height: 'calc(var(--app-height) - 100px)', overflow: 'auto'}}>
+        <Paper className='col-xs-12 col-md-6 split-appear' style={{padding: '0 16px 16px', backgroundColor: WHITE, borderRadius: '10px', height: 'calc(var(--app-height) - 100px)', overflow: 'auto'}} sx={{marginLeft: {md: '16px'}, marginTop: {xs: '16px', md: 0}, width: {md: 'calc(50% - 16px) !important'}}}>
           <ExistingImports
             tasks={tasks}
             isLoading={isLoadingImports}

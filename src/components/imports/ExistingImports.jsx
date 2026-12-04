@@ -18,6 +18,7 @@ import ChipDatePicker from '../common/ChipDatePicker';
 import SearchInput from '../search/SearchInputText';
 import Tasks from './Tasks';
 import { getTaskIconDetails } from './utils';
+import { isImportMatch } from './importTasks';
 
 const STATUSES = ['pending', 'received', 'started', 'revoked', 'retry', 'failure', 'success']
 
@@ -31,17 +32,7 @@ const ExistingImports = ({isLoading, onRefresh, onRevoke, onDownload, tasks, err
   const toggleFilters = () => setOpenFilters(!openFilters);
   const onSearch = input => setSearchText(input);
   const anyFilterApplied = Boolean(searchText || date || !isEmpty(queues) || !isEmpty(statuses))
-  const searchedTasks = () => {
-    if(!searchText)
-      return tasks
-
-    const input = searchText.toLowerCase();
-
-    return filter(
-      tasks,
-      task => task.task.toLowerCase().match(input) || task.state.toLowerCase().match(input)
-    )
-  }
+  const searchedTasks = () => filter(tasks, task => isImportMatch(task, searchText))
   const getTasks = () => {
     let tasks = searchedTasks()
     if(date)
