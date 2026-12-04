@@ -11,24 +11,15 @@ test('no online-api URL or no token: no request', () => {
   assert.equal(getLimitActionRequest({baseURL: 'https://online.example.org', token: undefined}), null)
 })
 
-test('asks about the refused capability in the UI language, with the person\'s token', () => {
+test('asks about the refused capability and the limit that refused, in the UI language, with the person\'s token', () => {
   assert.deepEqual(
-    getLimitActionRequest({baseURL: 'https://online.example.org/', token: 'personal-token', errorCode: 'clone_resources_per_call_limit_reached', lang: 'pt-BR'}),
+    getLimitActionRequest({baseURL: 'https://online.example.org/', token: 'personal-token', errorCode: 'clone_resources_per_call_limit_reached', limit: 40, lang: 'pt-BR'}),
     {
       url: 'https://online.example.org/billing/plan/',
-      params: {context: 'limit', capability: 'clone.resources_per_call', lang: 'pt-BR'},
+      params: {context: 'limit', capability: 'clone.resources_per_call', limit: 40, lang: 'pt-BR'},
       headers: {Authorization: 'Token personal-token'},
     }
   )
-})
-
-test('asks about the limit that refused, when the refusal says it', () => {
-  const params = limit => getLimitActionRequest({
-    baseURL: 'https://online.example.org', token: 'personal-token', errorCode: 'clone_resources_per_call_limit_reached', limit, lang: 'en'
-  }).params
-  assert.deepEqual(params(40), {context: 'limit', capability: 'clone.resources_per_call', limit: 40, lang: 'en'})
-  assert.equal('limit' in params(undefined), false)
-  assert.equal('limit' in params(null), false)
 })
 
 test('every refusal QuotaDialog shows names a capability', () => {

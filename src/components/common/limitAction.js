@@ -21,7 +21,7 @@ export const getLimitActionRequest = ({baseURL, token, errorCode, limit, lang}) 
     return null
   return {
     url: `${baseURL.replace(/\/+$/, '')}/billing/plan/`,
-    params: {context: 'limit', capability: getLimitCapability(errorCode), ...(limit ? {limit} : {}), lang},
+    params: {context: 'limit', capability: getLimitCapability(errorCode), limit, lang},
     headers: {Authorization: `Token ${token}`},
   }
 }
