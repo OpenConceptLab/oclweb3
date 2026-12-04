@@ -13,17 +13,18 @@ const LISTS = {
   'a table': item => createElement(TableResults, {resource: 'repos', results: {results: [item]}, selected: [], isSelected: () => false, isItemShown: () => false}),
   'a card': item => createElement(Bookmark, {bookmark: {id: 1, resource: item}}),
 }
-const countLocks = html => html.match(/role="img"[^>]*aria-label="common.private"|aria-label="common.private"[^>]*role="img"/g)?.length || 0
+const LOCK = /<svg[^>]*LockOutlinedIcon/g
+const LABELLED_LOCK = /<span(?=[^>]*role="img")(?=[^>]*aria-label="common.private")[^>]*>(?:(?!<\/span>).)*<svg[^>]*LockOutlinedIcon/g
 
 Object.entries(LISTS).forEach(([list, show]) => {
-  const locks = public_access => countLocks(renderToStaticMarkup(show(repo(public_access))))
+  const count = (pattern, public_access) => renderToStaticMarkup(show(repo(public_access))).match(pattern)?.length || 0
 
-  test(`a private repository has a lock that says so in ${list}`, () => assert.equal(locks('None'), 1))
+  test(`a private repository has a lock that says so in ${list}`, () => assert.equal(count(LABELLED_LOCK, 'None'), 1))
 
   test(`a public repository has no lock in ${list}`, () => {
-    assert.equal(locks('View'), 0)
-    assert.equal(locks('Edit'), 0)
+    assert.equal(count(LOCK, 'View'), 0)
+    assert.equal(count(LOCK, 'Edit'), 0)
   })
 
-  test(`a repository has no lock in ${list} when the API doesn't say who can see it`, () => assert.equal(locks(undefined), 0))
+  test(`a repository has no lock in ${list} when the API doesn't say who can see it`, () => assert.equal(count(LOCK, undefined), 0))
 })
