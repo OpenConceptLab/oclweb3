@@ -12,7 +12,8 @@ const LIKE_A_LIST_BUTTON = {
 }
 
 // An item of a Menu that looks like a ListItemButton. In a Menu, the arrow keys go through MenuItems only.
-const ActionMenuItem = ({ sx, ...rest }) =>
-  <MenuItem component={rest.href ? 'a' : 'li'} sx={{...LIKE_A_LIST_BUTTON, ...sx}} {...rest} />
+// A disabled one has no address, as it can have the focus, and a browser opens a focused link from its own menu too.
+const ActionMenuItem = ({ sx, href, disabled, ...rest }) =>
+  <MenuItem component={href ? 'a' : 'li'} href={disabled ? undefined : href} disabled={disabled} sx={{...LIKE_A_LIST_BUTTON, ...sx}} {...rest} />
 
 export default ActionMenuItem
