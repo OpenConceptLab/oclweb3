@@ -23,8 +23,10 @@ import { fetchOwner } from './owner'
 const VERSIONS_PAGE_SIZE = 10
 
 // null when there's no such version, or the address isn't one of the API's
-export const fetchVersion = url =>
+export const fetchVersion = (url, onNeedsAccount) =>
   APIService.new().overrideURL(url).get(null, null, {includeSummary: true, verbose: true}, true).then(response => {
+    if(response?.response?.status === 401)
+      onNeedsAccount?.()
     const data = response?.data || response?.response?.data
     return data?.id ? data : null
   })
@@ -67,7 +69,7 @@ const CompareVersions = () => {
     return moment(a?.created_on).isAfter(b?.created_on)
   }
 
-  const fetchMissingVersion = url => fetchVersion(url).then(data => {
+  const fetchMissingVersion = url => fetchVersion(url, () => setStatus(401)).then(data => {
     if(data && isHeadVersion(data) && data.id !== 'HEAD')
       data = {...data, id: 'HEAD', version_url: data.url || data.version_url}
     if(data)

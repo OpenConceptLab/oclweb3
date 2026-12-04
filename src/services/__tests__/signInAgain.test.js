@@ -8,6 +8,7 @@ import { loadComponent, loadModule } from '../../common/__tests__/loadComponent.
 const axios = createRequire(import.meta.url)('axios')
 const APIService = loadComponent('services/APIService')
 const { fetchOwner } = loadModule('components/repos/owner')
+const { fetchVersion } = loadModule('components/repos/CompareVersions')
 const { consumeOAuthReturnTo } = loadModule('common/utils')
 
 const storage = () => {
@@ -76,6 +77,16 @@ test('an organization is asked for by everybody', async () => {
   localStorage.setItem('token', 'good')
   await fetchOwner(repo)
   assert.deepEqual(asked, ['/orgs/CIEL/', '/orgs/CIEL/'])
+})
+
+test("a comparison's version that needs an account says so, and one that isn't there doesn't", async () => {
+  let needsAccount = 0
+  const onNeedsAccount = () => { needsAccount += 1 }
+  assert.equal(await fetchVersion('/users/someone/sources/Lab/v1/', onNeedsAccount), null)
+  assert.equal(needsAccount, 1)
+  assert.equal(await fetchVersion('https://elsewhere.example.org/', onNeedsAccount), null)
+  assert.deepEqual(await fetchVersion('/orgs/CIEL/', onNeedsAccount), {type: 'Organization', id: 'CIEL', url: '/orgs/CIEL/'})
+  assert.equal(needsAccount, 1)
 })
 
 // The last one: the module signs somebody out once, and the page then leaves
