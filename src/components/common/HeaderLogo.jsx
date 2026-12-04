@@ -1,16 +1,18 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from './Button'
-import { Dialog, DialogTitle, DialogContent, DialogActions, Tooltip, IconButton } from '@mui/material'
-import { Edit as EditIcon, CloudUpload as UploadIcon } from '@mui/icons-material';
+import Dialog from './Dialog'
+import DialogTitle from './DialogTitle'
+import { DialogContent, DialogActions, Tooltip } from '@mui/material'
+import { CloudUpload as UploadIcon } from '@mui/icons-material';
 import { last } from 'lodash';
 import { currentUserHasAccess } from '../../common/utils';
 import ImageUploader from './ImageUploader';
 import './HeaderLogo.scss';
 
-const HeaderLogo = ({ logoURL, onUpload, defaultIcon, isCircle, shrink, className, style }) => {
+// title says what the button changes, in its tooltip and on the window it opens
+const HeaderLogo = ({ logoURL, onUpload, defaultIcon, isCircle, shrink, className, style, title, canEdit=currentUserHasAccess() }) => {
   const { t } = useTranslation()
-  const hasAccess = currentUserHasAccess();
   const [base64, setBase64] = React.useState(null);
   const [open, setOpen] = React.useState(false);
   const onLogoUpload = (base64, name) => {
@@ -41,29 +43,25 @@ const HeaderLogo = ({ logoURL, onUpload, defaultIcon, isCircle, shrink, classNam
           <img className='header-logo' src={logo} /> :
           defaultIcon
         }
-        {
-          hasAccess &&
-            <Tooltip arrow title={t('user.update_avatar')}>
-            <IconButton
-              onClick={() => setOpen(true)}
-              className='logo-edit-button'
-              color='secondary'
-              size="large">
-              {
-                logoURL ?
-                <EditIcon fontSize='small' color='secondary' /> :
-                <UploadIcon color='secondary' fontSize='small' />
-              }
-            </IconButton>
-          </Tooltip>
-        }
       </div>
+      {
+        canEdit &&
+          <Tooltip arrow describeChild title={title}>
+            <Button
+              onClick={() => setOpen(true)}
+              label={t('common.upload')}
+              icon={<UploadIcon fontSize='small' />}
+              variant='outlined'
+              sx={{marginLeft: '16px'}}
+            />
+          </Tooltip>
+      }
       <Dialog onClose={() => setOpen(false)} open={open} fullWidth>
-        <DialogTitle>{t('user.update_avatar')}</DialogTitle>
-        <DialogContent>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogContent sx={{padding: '16px 0 !important'}}>
           <ImageUploader onUpload={onLogoUpload} defaultImg={logoURL} defaultName={getExistingLogoName()} isCircle={isCircle} />
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{p: 0}}>
           <Button onClick={() => setOpen(false)} label={t('common.cancel')} />
         </DialogActions>
       </Dialog>

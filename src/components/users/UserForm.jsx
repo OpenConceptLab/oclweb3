@@ -247,6 +247,7 @@ const UserForm = ({ user }) => {
           <div className='col-xs-12' style={{padding: '24px 0 0 0', display: 'flex', alignItems: 'center'}}>
             <HeaderLogo
               isCircle
+              title={t('user.update_avatar')}
               logoURL={user.logo_url}
               onUpload={onLogoUpload}
               defaultIcon={<UserIcon user={user} color='secondary' sx={{fontSize: '100px'}} logoClassName='user-img-medium' />}

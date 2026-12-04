@@ -20,7 +20,7 @@ import get from 'lodash/get'
 import APIService from '../../services/APIService'
 import GAService from '../../services/GAService'
 import { WHITE } from '../../common/colors'
-import { getErrorDetail, isAdminUser, refreshCurrentUserCache } from '../../common/utils'
+import { currentUserHasAccess, getErrorDetail, isAdminUser, refreshCurrentUserCache } from '../../common/utils'
 import { ROLE_ADMIN } from '../../common/orgRoles'
 import { OperationsContext } from '../app/LayoutContext';
 import Button from '../common/Button'
@@ -215,6 +215,8 @@ const OrgCreate = () => {
             <HeaderLogo
               isCircle
               style={{background: '#bdbdbd', height: '100px', width: '100px', borderRadius: '50%'}}
+              title={t('org.upload_logo')}
+              canEdit={!isEdit || currentUserHasAccess()}
               logoURL={org?.logo_url}
               onUpload={(base64, name) => onChange('logo', {base64: base64, name: name})}
               defaultIcon={<OrgIcon noLink strict noTooltip sx={{color: WHITE}} logoClassName='user-img-medium' />}
