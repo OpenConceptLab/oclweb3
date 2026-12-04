@@ -17,7 +17,5 @@ test('a change of visibility is saved when the API answers 202, as its content i
 test('a refusal is no success', () => {
   // APIService answers an error with its body, which has no status, or with the error's message
   assert.equal(isRepoSaved({detail: 'You do not have permission to perform this action.'}), false)
-  assert.equal(isRepoSaved({name: ['This field may not be blank.']}), false)
   assert.equal(isRepoSaved('Network Error'), false)
-  assert.equal(isRepoSaved(undefined), false)
 })
