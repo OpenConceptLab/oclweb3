@@ -44,6 +44,7 @@ import RepoCreatePublisher from './RepoCreatePublisher'
 import RepoCreateHierarchy from './RepoCreateHierarchy'
 import RepoCreateDisplay from './RepoCreateDisplay'
 import RepoCreateIDAutoAssignment from './RepoCreateIDAutoAssignment'
+import { isRepoSaved } from './repoSave'
 import { parseRepoURL } from './utils'
 
 const TabPanel = props => {
@@ -284,7 +285,7 @@ const RepoCreate = () => {
     let service = getService()
     service = isEdit ? service.put(payload) : service.post(payload)
     service.then(response => {
-      if([200, 201].includes(response.status)) {
+      if(isRepoSaved(response)) {
         // a new repository, or a change of visibility, can change which content is read-only
         if(!isEdit || response.data?.public_access !== repo?.public_access)
           refreshNotices()
