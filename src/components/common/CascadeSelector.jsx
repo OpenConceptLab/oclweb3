@@ -17,6 +17,33 @@ import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
 import CodeIcon from '@mui/icons-material/CodeOutlined'
 import { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest } from './cascadeRequest'
 
+export const CascadePresetSelect = ({ value, onChange }) => {
+  const { t } = useTranslation()
+  const helpId = React.useId()
+  const helpKey = PRESETS.find(preset => preset.id === value)?.helpKey
+
+  return (
+    <React.Fragment>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <FormControl size="small" sx={{ minWidth: 220 }}>
+          <InputLabel>Cascade</InputLabel>
+          <Select
+            value={value}
+            label="Cascade"
+            aria-describedby={helpKey ? helpId : undefined}
+            onChange={e => onChange(e.target.value)}
+          >
+            {PRESETS.map(preset => (
+              <MenuItem key={preset.id} value={preset.id}>{t(preset.labelKey)}</MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      </Box>
+      {helpKey && <FormHelperText id={helpId} sx={{ mx: 1.75 }}>{t(helpKey)}</FormHelperText>}
+    </React.Fragment>
+  )
+}
+
 // onChange gets {cascade, queryParams}: the request body's cascade and the query params to send
 const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefault = false }) => {
   const { t } = useTranslation()
@@ -25,9 +52,6 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
   const [customParams, setCustomParams] = React.useState(DEFAULT_CUSTOM_PARAMS)
   const [showPreview, setShowPreview] = React.useState(showPreviewDefault)
   const [showAdvanced, setShowAdvanced] = React.useState(false)
-
-  const helpId = React.useId()
-  const helpKey = PRESETS.find(preset => preset.id === selectedPresetId)?.helpKey
 
   const request = getCascadeRequest(selectedPresetId, customParams, transform)
 
@@ -47,22 +71,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <FormControl size="small" sx={{ minWidth: 220 }}>
-          <InputLabel>Cascade</InputLabel>
-          <Select
-            value={selectedPresetId}
-            label="Cascade"
-            aria-describedby={helpKey ? helpId : undefined}
-            onChange={e => setSelectedPresetId(e.target.value)}
-          >
-            {PRESETS.map(preset => (
-              <MenuItem key={preset.id} value={preset.id}>{t(preset.labelKey)}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      </Box>
-      {helpKey && <FormHelperText id={helpId} sx={{ mx: 1.75 }}>{t(helpKey)}</FormHelperText>}
+      <CascadePresetSelect value={selectedPresetId} onChange={setSelectedPresetId} />
 
       {/* Custom params form */}
       <Collapse in={selectedPresetId === 'custom'} unmountOnExit>

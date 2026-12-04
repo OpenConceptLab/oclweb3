@@ -68,7 +68,7 @@ const formatErrorMessage = message => {
 
 // ---- component ----
 
-// expansion: the default expansion of the collection's HEAD, whose locks decide what a reference without a version resolves to
+// expansion is the default expansion of the collection's HEAD: its locks decide what a reference without a version resolves to
 const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSuccess }) => {
   const { t } = useTranslation()
 
@@ -117,6 +117,14 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSucces
     }
   }, [open])
 
+  // A rebuild, or an earlier reference, changes the locks after the page read the expansion
+  const [currentExpansion, setCurrentExpansion] = React.useState(null)
+  React.useEffect(() => {
+    if (!open || !expansion?.url) return
+    APIService.new().overrideURL(expansion.url).get(null, null, { verbose: true })
+      .then(response => { if (response?.data?.url) setCurrentExpansion({ ...response.data, default: true }) })
+  }, [open, expansion?.url])
+
   const seedSearchTimer = React.useRef(null)
   const handleSeedInputChange = (_, value) => {
     setSeedInput(value || '')
@@ -143,7 +151,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSucces
           .map(v => v.version || v.id)
         setVersions(Array.isArray(response?.data) ? vList : null)
         setVersionsLoading(false)
-        if (vList.length) setSelectedVersion(vList[0])
+        setSelectedVersion(vList[0] || '')
       })
   }, [seed])
 
@@ -231,9 +239,6 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSucces
   // Failures keep the form editable so the user can fix the expression and resubmit.
   const formLocked = isPending || (hasResults && addedCount + unresolvedCount > 0 && failedCount === 0)
   const canSubmit = !submitting && !formLocked && expressionList.length > 0
-  // An expression can be edited to name another repository or version than the one picked above
-  const isFromSeed = mode !== 'expression' || !expression.trim() || expression.trim().startsWith(buildBasePath())
-
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>
@@ -305,13 +310,15 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSucces
         </Box>
 
         {/* Resolve hint: visible when seed is selected */}
-        {seed && isFromSeed && (
+        {seed && (
           <ReferenceVersionHint
             repo={seed}
             pinned={pinVersion && selectedVersion}
+            basePath={buildBasePath()}
+            expressions={expressionList}
             releases={versions}
             loading={versionsLoading}
-            expansion={expansion}
+            expansion={currentExpansion?.url === expansion?.url ? currentExpansion : expansion}
           />
         )}
 

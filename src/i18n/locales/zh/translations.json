@@ -846,7 +846,7 @@
     "cascade": "级联",
     "source_mappings": "源映射",
     "all_source_concepts_and_mappings": "所有源概念和映射",
-    "all_source_concepts_and_mappings_help": "还会添加每个概念的映射、答案、集合成员和子概念，涵盖所有层级。",
+    "all_source_concepts_and_mappings_help": "还涵盖每个概念的映射、答案、集合成员和子概念，包括所有层级。",
     "advanced": "高级",
     "hide_advanced": "隐藏高级",
     "transform_tooltip": "将引用转换为外延引用。已解析概念或映射的引用将作为单独的外延引用存储，而不是作为内涵引用存储。",

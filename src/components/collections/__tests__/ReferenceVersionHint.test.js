@@ -11,6 +11,7 @@ const ReferenceVersionHint = loadComponent('components/collections/ReferenceVers
 await i18n.changeLanguage('en')
 
 const LOINC = {url: '/orgs/OCL/sources/LOINC/'}
+const CONCEPTS = `${LOINC.url}concepts/`
 const VALUE_SET = {url: '/orgs/OCL/collections/VS/'}
 const locked = {
   default: true,
@@ -22,7 +23,7 @@ const LOCK = 'Locked: references added without a version resolve to this version
 
 const show = (props, toggles = {EXPANSION_LOCKED_REPO_VERSION_TOGGLE: true}) => {
   const html = renderToStaticMarkup(createElement(OperationsProvider, {value: {toggles}},
-    createElement(ReferenceVersionHint, {repo: LOINC, releases: ['2.82', '2.81', '2.80'], expansion: locked, ...props})))
+    createElement(ReferenceVersionHint, {repo: LOINC, releases: ['2.82', '2.81', '2.80'], expansion: locked, basePath: CONCEPTS, expressions: [], ...props})))
   return [html.replace(/<style[^>]*>.*?<\/style>/g, '').replace(/<[^>]*>/g, ''), html.includes(`aria-label="${LOCK}"`)]
 }
 
@@ -45,4 +46,17 @@ test("without a lock or a release it's HEAD, but not before the releases are kno
   assert.deepEqual(show({expansion: undefined, releases: []}), ['Resolves to HEAD.', false])
   assert.deepEqual(show({expansion: undefined, releases: [], loading: true}), ['Resolves to ….', false])
   assert.deepEqual(show({expansion: undefined, releases: null}), ['Resolves to latest released.', false])
+})
+
+test('it only says what it knows: the version that concepts of the repo picked resolve to', () => {
+  const says = (...expressions) => show({expressions})[0]
+  assert.equal(says(CONCEPTS), 'Resolves to 2.80.')
+  assert.equal(says(`${CONCEPTS}718-7/`, `${CONCEPTS}4548-4`), 'Resolves to 2.80.')
+  assert.equal(says(`${CONCEPTS}?q=a/b&conceptClass=Lab`), 'Resolves to 2.80.')
+  // another repo, a version of this one, or a concept's own version, which the API looks for in other releases too
+  for(const other of ['/orgs/CIEL/sources/CIEL/concepts/1/', `${LOINC.url}2.82/concepts/718-7/`, `${CONCEPTS}718-7/12/`])
+    assert.equal(says(`${CONCEPTS}4548-4/`, other), '', other)
+  // a pinned reference names its version, whatever concept version it names
+  const basePath = `${LOINC.url}2.81/concepts/`
+  assert.equal(show({pinned: '2.81', basePath, expressions: [`${basePath}718-7/12/`]})[0], 'Resolves to 2.81.')
 })
