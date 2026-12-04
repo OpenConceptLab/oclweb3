@@ -810,7 +810,11 @@ const Search = props => {
   }, [location.search])
 
   if(isMatchOp && !isLoggedIn())
-    return <Error401 />
+    return (
+      <div className='col-xs-12 padding-0' style={props.resultContainerStyle}>
+        <Error401 />
+      </div>
+    )
 
   return (
     <div className='col-xs-12 padding-0'>
