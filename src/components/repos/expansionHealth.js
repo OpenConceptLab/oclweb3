@@ -30,6 +30,24 @@ export const getVersionHealthStatus = (version, defaultExpansion) => {
   return summary ? toStatus(summary.state, summary.is_current) : null
 }
 
+// Whether a version's health is still to come, given its own default expansion. One being built is left out: the page
+// reads it again when the build ends, and waits for its health from then.
+export const isCheckingHealth = (version, defaultExpansion) =>
+  !defaultExpansion?.is_processing && getVersionHealthStatus(version, defaultExpansion)?.freshness === 'pending'
+
+// OCL checks health a minute after a build or a change, and a check that got lost waits for the nightly one. So the page
+// reads again this many times (ten minutes, at the interval a build is asked about), then leaves it.
+export const HEALTH_POLL_READS = 20
+export const pollHealth = (read, intervalMs) => {
+  let reads = 0
+  const timer = setInterval(() => {
+    reads += 1
+    if(reads === HEALTH_POLL_READS) clearInterval(timer)
+    read()
+  }, intervalMs)
+  return () => clearInterval(timer)
+}
+
 export const FRESHNESS_KEYS = {
   pending: 'repo.expansion_health.freshness_pending',
   not_current: 'repo.expansion_health.freshness_not_current',
