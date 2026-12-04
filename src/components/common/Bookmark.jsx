@@ -30,7 +30,6 @@ const Title = ({ bookmark }) => {
         </Typography>
       </div>
       {
-        // a pinned repository whose latest released version is verified names that version (ocl_issues#3028)
         verified &&
           <div className='padding-0' style={{fontSize: '12px', color: 'var(--mui-palette-secondary-main, #5e5c71)'}}>
             <VerifiedVersionLabel version={verified.version} />

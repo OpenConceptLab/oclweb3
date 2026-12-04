@@ -2,7 +2,7 @@ import React from 'react';
 import APIService from '../services/APIService';
 
 // How many of an owner's repositories are verified (their latest released version is), from the verified filter's
-// count; null until it's known or when it can't be (ocl_issues#3028)
+// count; null until it's known or when it can't be
 const useVerifiedRepoCount = ownerURL => {
   const [count, setCount] = React.useState(null)
   React.useEffect(() => {

@@ -196,7 +196,6 @@ const ResultRow = ({row, index, columns, getValue, handleClick, handleRowClick, 
             className={isItemSelectedToShow ? 'show-item' : ''}
             sx={[{
               cursor: 'pointer',
-              // a verified result's row is tinted green (ocl_issues#3028)
               backgroundColor: isVerifiedResult(row) ? VERIFIED_COLORS.row : '#FFF',
               '&.Mui-selected': {
                 backgroundColor: bgColor
