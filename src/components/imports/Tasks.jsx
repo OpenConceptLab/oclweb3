@@ -1,6 +1,6 @@
 import React from 'react';
 import './Tasks.scss';
-import { CircularProgress } from '@mui/material';
+import { Box, CircularProgress } from '@mui/material';
 import { get, map, isEmpty } from 'lodash';
 import Task from './Task'
 
@@ -8,7 +8,7 @@ const Tasks = ({ tasks, isLoading, error, onRevoke, onDownload }) => {
   const [open, setOpen] = React.useState(null);
 
   return (
-    <div className='col-xs-12 padding-0' style={{height: 'calc(var(--app-height) - 266px)', overflow: 'auto'}}>
+    <Box className='col-xs-12 padding-0' sx={{height: {md: 'calc(var(--app-height) - 266px)'}, overflow: {md: 'auto'}}}>
       {
         isLoading &&
         <div style={{textAlign: 'center'}}>
@@ -37,7 +37,7 @@ const Tasks = ({ tasks, isLoading, error, onRevoke, onDownload }) => {
           />
         )
       }
-    </div>
+    </Box>
   )
 }
 

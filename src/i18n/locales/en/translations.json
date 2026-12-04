@@ -1394,7 +1394,7 @@
     "result_failed": "{{number}} failed",
     "result_not_found": "{{number}} not found",
     "result_permission_denied": "{{number}} not allowed",
-    "result_invalid_tooltip": "Not imported, because a required field is missing. The report says which.",
+    "result_invalid_tooltip": "Not imported. The report says what’s missing or wrong.",
     "result_failed_tooltip": "Not imported. The report says why.",
     "result_not_found_tooltip": "Not imported, because what they name does not exist. The report lists them.",
     "result_permission_denied_tooltip": "Not imported, because you can’t change that repository. The report lists them.",

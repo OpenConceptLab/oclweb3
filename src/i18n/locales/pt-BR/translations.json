@@ -1399,7 +1399,7 @@
     "result_failed": "Com falha: {{number}}",
     "result_not_found": "Não encontrados: {{number}}",
     "result_permission_denied": "Não permitidos: {{number}}",
-    "result_invalid_tooltip": "Não importados, porque falta um campo obrigatório. O relatório diz qual.",
+    "result_invalid_tooltip": "Não importados. O relatório diz o que falta ou está errado.",
     "result_failed_tooltip": "Não importados. O relatório diz o motivo.",
     "result_not_found_tooltip": "Não importados, porque o que eles indicam não existe. O relatório mostra quais são.",
     "result_permission_denied_tooltip": "Não importados, porque você não pode alterar esse repositório. O relatório mostra quais são.",

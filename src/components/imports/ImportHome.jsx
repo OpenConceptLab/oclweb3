@@ -1,6 +1,6 @@
 import React from 'react';
 import { get, isArray, forEach, filter, find, reject, orderBy, includes } from 'lodash';
-import { Paper } from '@mui/material';
+import { Box, Paper } from '@mui/material';
 import APIService from '../../services/APIService';
 import { getCurrentUserUsername, downloadObject } from '../../common/utils';
 import { WHITE } from '../../common/colors'
@@ -121,11 +121,11 @@ class ImportHome extends React.Component {
   render() {
     const { isLoadingImports, tasks, importListError } = this.state;
     return (
-      <div className='col-xs-12 padding-0' style={{borderRadius: '10px'}}>
-        <Paper component="div" className='col-xs-12 col-md-6 split' sx={{backgroundColor: 'white', borderRadius: '10px', boxShadow: 'none', padding: '0 16px 16px', border: 'solid 0.3px', borderColor: 'surface.nv80'}}>
+      <Box className='col-xs-12 padding-0' sx={{borderRadius: '10px', height: {xs: 'calc(var(--app-height) - 100px)', md: 'auto'}, overflow: {xs: 'auto', md: 'visible'}}}>
+        <Paper component="div" className='col-xs-12 split' sx={{width: {md: '50% !important'}, backgroundColor: 'white', borderRadius: '10px', boxShadow: 'none', padding: '0 16px 16px', border: 'solid 0.3px', borderColor: 'surface.nv80'}}>
           <NewImport onUploadSuccess={() => this.fetchImports()} />
         </Paper>
-        <Paper className='col-xs-12 col-md-6 split-appear' style={{padding: '0 16px 16px', backgroundColor: WHITE, borderRadius: '10px', height: 'calc(var(--app-height) - 100px)', overflow: 'auto'}} sx={{marginLeft: {md: '16px'}, marginTop: {xs: '16px', md: 0}, width: {md: 'calc(50% - 16px) !important'}}}>
+        <Paper className='col-xs-12 split-appear' style={{padding: '0 16px 16px', backgroundColor: WHITE, borderRadius: '10px'}} sx={{height: {md: 'calc(var(--app-height) - 100px)'}, overflow: {md: 'auto'}, marginLeft: {md: '16px'}, marginTop: {xs: '16px', md: 0}, width: {md: 'calc(50% - 16px) !important'}}}>
           <ExistingImports
             tasks={tasks}
             isLoading={isLoadingImports}
@@ -135,7 +135,7 @@ class ImportHome extends React.Component {
             error={importListError}
           />
         </Paper>
-      </div>
+      </Box>
     )
   }
 }
