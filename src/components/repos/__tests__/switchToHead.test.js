@@ -13,6 +13,7 @@ const signIn = user => {
 const { findOnHead, getEditableHead, toHeadPath } = loadModule('components/repos/switchToHead')
 
 const SOURCE = '/orgs/WHO/sources/Labs/'
+const CONCEPT = {id: 'A1', url: SOURCE + 'concepts/A1/'}
 const find = async (tab, id, answer) => {
   const asked = []
   const path = await findOnHead(SOURCE, tab, id, url => {
@@ -56,22 +57,30 @@ test('an id with a slash stays one part of the address, and is asked for as the 
 
 test("the line is for a source's version other than HEAD", () => {
   signIn({username: 'owner', subscribed_orgs: [{id: 'WHO'}]})
-  assert.equal(getEditableHead({source_type: 'Dictionary', version: 'v1', url: SOURCE}), SOURCE)
-  assert.equal(getEditableHead({source_type: null, version: 'v1', url: SOURCE}), SOURCE)
-  assert.equal(getEditableHead({source_type: 'Dictionary', version: 'HEAD', url: SOURCE}), false)
-  assert.equal(getEditableHead({collection_type: 'Value Set', version: 'v1', url: '/orgs/WHO/collections/Set/'}), false)
-  assert.equal(getEditableHead({}), false)
-  assert.equal(getEditableHead(false), false)
+  assert.equal(getEditableHead({source_type: 'Dictionary', version: 'v1', url: SOURCE}, CONCEPT), SOURCE)
+  assert.equal(getEditableHead({source_type: null, version: 'v1', url: SOURCE}, CONCEPT), SOURCE)
+  assert.equal(getEditableHead({source_type: 'Dictionary', version: 'HEAD', url: SOURCE}, CONCEPT), false)
+  assert.equal(getEditableHead({collection_type: 'Value Set', version: 'v1', url: '/orgs/WHO/collections/Set/'}, CONCEPT), false)
+  assert.equal(getEditableHead({}, CONCEPT), false)
+  assert.equal(getEditableHead(false, CONCEPT), false)
 })
 
 test('the line is for who can edit the source, wherever its concept is shown', () => {
   const repo = {source_type: 'Dictionary', version: 'v1', url: SOURCE}
   window.location.pathname = '/search/'
   signIn({username: 'owner', subscribed_orgs: [{id: 'WHO'}]})
-  assert.equal(getEditableHead(repo), SOURCE)
+  assert.equal(getEditableHead(repo, CONCEPT), SOURCE)
   window.location.pathname = '/orgs/WHO/'
   signIn({username: 'reader', subscribed_orgs: []})
-  assert.equal(getEditableHead(repo), false)
+  assert.equal(getEditableHead(repo, CONCEPT), false)
   signIn(false)
-  assert.equal(getEditableHead(repo), false)
+  assert.equal(getEditableHead(repo, CONCEPT), false)
+})
+
+test("the line waits for the concept's own source while a search still holds the last one's", () => {
+  signIn({username: 'owner', subscribed_orgs: [{id: 'WHO'}]})
+  const repo = {source_type: 'Dictionary', version: 'v1', url: SOURCE}
+  assert.equal(getEditableHead(repo, {id: 'A1', url: '/orgs/WHO/sources/Other/concepts/A1/'}), false)
+  assert.equal(getEditableHead(repo, {id: '7', url: SOURCE + 'mappings/7/'}), SOURCE)
+  assert.equal(getEditableHead(repo, {}), false)
 })

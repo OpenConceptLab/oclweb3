@@ -23,7 +23,7 @@ const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onC
   const createSimilarLock = useNoticeLocks()('createSimilar')
   const [menu, setMenu] = React.useState(false)
   const [menuAnchorEl, setMenuAnchorEl] = React.useState(false)
-  const headOf = getEditableHead(repo)
+  const headOf = getEditableHead(repo, mapping)
   const getRepoVersion = () => {
     if(!isInCollection)
       return mapping.latest_source_version
