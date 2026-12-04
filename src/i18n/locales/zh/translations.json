@@ -386,6 +386,7 @@
     "source_type": "来源类型",
     "collection_type": "集合类型",
     "edit_version": "编辑版本",
+    "switch_to_head_to_edit": "切换到 HEAD 进行编辑",
     "repo_id": "存储库 ID",
     "add_concept": "添加概念",
     "source": "来源",

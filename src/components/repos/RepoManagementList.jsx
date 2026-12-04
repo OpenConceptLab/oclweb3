@@ -11,6 +11,8 @@ import CopyIcon from '@mui/icons-material/ContentCopy';
 import GAService from '../../services/GAService';
 import PinIcon from '../common/PinIcon';
 import { LockableMenuItem, useNoticeLocks } from '../common/NoticeLocks';
+import SwitchToHeadItem from './SwitchToHeadItem';
+import { toHeadPath } from './switchToHead';
 
 const RepoManagementList = ({ anchorEl, open, onClose, onClick, repo, id, isVersion, hasAccess, createSimilarHref, pin }) => {
   const { t } = useTranslation()
@@ -26,6 +28,10 @@ const RepoManagementList = ({ anchorEl, open, onClose, onClick, repo, id, isVers
       onClose={onClose}
       sx={{'.MuiPaper-root': {backgroundColor: 'surface.n94'}}}
     >
+      {
+        hasAccess && isVersion &&
+          <SwitchToHeadItem href={toHeadPath(window.location.pathname)} onClick={onClose} />
+      }
       {
         hasAccess &&
           <LockableMenuItem lock={lockFor(isVersion ? 'editVersion' : 'editRepo')} id='addConcept' {...editParams} sx={{padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
