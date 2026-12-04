@@ -8,9 +8,14 @@ const getRevisionURL = (change, revisionURL = '', resource, baseURL, encode = id
   return `${baseURL}${resource}/${encode(change.id)}/${revision}?uri=${change.source}`
 }
 
+// The API orders the pair by age, whichever was picked first
+export const getBaseURLs = (changelog, pickedURL1, pickedURL2) => [
+  changelog?.meta?.version1?.uri || pickedURL1, changelog?.meta?.version2?.uri || pickedURL2
+]
+
 export const getViewURL = (change, section, resource, baseURL1, baseURL2) => {
   if(!change.source)
-    return `${isOlderSide(section) ? baseURL1 : baseURL2}${resource}/${change.id}/`
+    return `${isOlderSide(section) ? baseURL1 : baseURL2}${resource}/${encodeURIComponent(change.id)}/`
   // a removed row has only its older revision, as version_url
   const olderURL = section === 'removed' ? change.version_url : change.prev_version_url
   return section === 'removed' || (isOlderSide(section) && olderURL) ?

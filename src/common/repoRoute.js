@@ -35,8 +35,9 @@ const decode = value => {
   }
 }
 
+// pathname is the browser's own: the router's is decoded already, which makes the IDs "a b" and "a%20b" the same
 export const parseRepoPath = pathname => {
-  const segments = (pathname || '').split('/').filter(Boolean)
+  const segments = (pathname || '').split('/').filter(Boolean).map(decode)
   const [ownerType, owner, repoType, repo, ...rest] = segments
   const route = {
     ownerType: ownerType || '',
@@ -56,7 +57,7 @@ export const parseRepoPath = pathname => {
     index += 1
   }
   if(rest[index] === 'expansions' && rest[index + 1]) {
-    route.expansion = decode(rest[index + 1])
+    route.expansion = rest[index + 1]
     index += 2
   }
   if(rest[index] && REPO_TABS.includes(rest[index])) {
@@ -64,9 +65,9 @@ export const parseRepoPath = pathname => {
     index += 1
   }
   if(rest[index]) {
-    route.resource = decode(rest[index])
+    route.resource = rest[index]
     if(rest[index + 1] && VERSIONED_RESOURCE_TABS.includes(route.tab))
-      route.resourceVersion = decode(rest[index + 1])
+      route.resourceVersion = rest[index + 1]
   }
 
   return route
@@ -89,6 +90,9 @@ export const buildRepoPath = (route, overrides = {}) => {
 
   return '/' + segments.filter(Boolean).join('/')
 }
+
+// The router decodes a path given to it once, which would change an encoded % in an ID
+export const toHistoryPath = pathname => pathname.replaceAll('%25', '%2525')
 
 export const buildRepoApiUrl = route => {
   const segments = [route.ownerType, route.owner, route.repoType, route.repo]

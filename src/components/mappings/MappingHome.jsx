@@ -7,6 +7,7 @@ import Fade from '@mui/material/Fade';
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import { toParentURI, dropVersion, getResourceIdFromUrl, sourceVersionOf } from '../../common/utils'
+import { getResourceURL } from '../../common/uri'
 
 import { OperationsContext } from '../app/LayoutContext';
 import { showRefusalNotice } from '../common/LimitNotice'
@@ -97,11 +98,11 @@ const MappingHome = props => {
 
   const getService = version => {
     let _mapping = props.mapping?.id ? props.mapping : mapping
-    let url = _mapping?.version_url || _mapping.url || props.url
+    const url = _mapping?.version_url || _mapping.url || props.url
     const parentURL = getFetchParentURL()
     const mappingId = getActiveMappingId()
     if(parentURL && mappingId)
-      url = `${parentURL}mappings/${encodeURIComponent(mappingId)}/` + (version ? `${encodeURIComponent(version)}/` : '')
+      return APIService.new().overrideURL(getResourceURL(parentURL, 'mappings', mappingId, version))
 
     return APIService.new().overrideURL(encodeURI(url))
   }

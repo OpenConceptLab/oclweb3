@@ -16,7 +16,7 @@ import ProcessingBanner from './ProcessingBanner';
 import { useProcessingVersions } from '../../hooks/useProcessingState';
 import { PROCESSING_QUERY_PARAMS, isVersionProcessing } from './processingStages';
 import { dropVersion, toOwnerURI, currentUserHasAccess } from '../../common/utils';
-import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, RESOURCE_TABS } from '../../common/repoRoute';
+import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, RESOURCE_TABS } from '../../common/repoRoute';
 import { WHITE } from '../../common/colors';
 
 import { OperationsContext } from '../app/LayoutContext';
@@ -74,7 +74,8 @@ const RepoHome = () => {
   const { t } = useTranslation()
   const location = useLocation()
   const history = useHistory()
-  const route = React.useMemo(() => parseRepoPath(location.pathname), [location.pathname])
+  const pathname = React.useMemo(() => window.location.pathname, [location])
+  const route = React.useMemo(() => parseRepoPath(pathname), [pathname])
   const TABS = [
     {key: 'concepts', label: t('concept.concepts')},
     {key: 'mappings', label: t('mapping.mappings')},
@@ -146,9 +147,9 @@ const RepoHome = () => {
   const replacePath = overrides => {
     const nextPath = buildRepoPath(route, overrides)
     const nextSearch = 'resource' in overrides ? withSourceURI(location.search, '') : (location.search || '')
-    if(nextPath !== location.pathname || nextSearch !== (location.search || '')) {
+    if(nextPath !== pathname || nextSearch !== (location.search || '')) {
       panelSourceRef.current = null
-      history.replace(nextPath + nextSearch)
+      history.replace(toHistoryPath(nextPath) + nextSearch)
     }
   }
 
@@ -156,14 +157,14 @@ const RepoHome = () => {
   const panelSourceRef = React.useRef(null)
   const searchSourceURI = getSourceURI(location.search)
   if(searchSourceURI)
-    panelSourceRef.current = {pathname: location.pathname, uri: searchSourceURI}
-  else if(panelSourceRef.current?.pathname !== location.pathname)
+    panelSourceRef.current = {pathname, uri: searchSourceURI}
+  else if(panelSourceRef.current?.pathname !== pathname)
     panelSourceRef.current = null
   const panelSourceURI = panelSourceRef.current?.uri || ''
   React.useEffect(() => {
     if(panelSourceURI && !searchSourceURI)
-      history.replace(location.pathname + withSourceURI(location.search, panelSourceURI) + (location.hash || ''))
-  }, [location.pathname, location.search])
+      history.replace(toHistoryPath(pathname) + withSourceURI(location.search, panelSourceURI) + (location.hash || ''))
+  }, [pathname, location.search])
 
   const pickExpansion = (list, version) =>
     (route.expansion && find(list, {mnemonic: route.expansion})) ||
@@ -376,7 +377,7 @@ const RepoHome = () => {
     fetchRepo(sameRepoAsBefore)
     if(!sameRepoAsBefore)
       fetchVersions()
-  }, [location.pathname])
+  }, [pathname])
 
   React.useEffect(() => {
     if(!route.version || route.version === 'HEAD' || !isRepoForRoute || headVersion || versionsLoading)
@@ -406,7 +407,7 @@ const RepoHome = () => {
   const onVersionChange = (version, reload=true, targetTab=null) => {
     const next = getVersionChange(route, version, {reload, tab: targetTab})
     const nextPath = buildRepoPath(route, {version: next.version, expansion: '', tab: next.tab, resource: ''})
-    if(nextPath === location.pathname)
+    if(nextPath === pathname)
       return false
     if(next.reloads) {
       setExpansions([])
@@ -441,7 +442,7 @@ const RepoHome = () => {
     setTab(fallbackTab)
     if(RESOURCE_TABS.includes(route.tab) || route.tab === 'about')
       replacePath({tab: fallbackTab, expansion: '', resource: ''})
-  }, [tabs, tab, repoRoute, location.pathname])
+  }, [tabs, tab, repoRoute, pathname])
 
   const onTabChange = (event, newTab) => {
     if(newTab) {

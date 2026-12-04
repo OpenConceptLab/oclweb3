@@ -7,6 +7,7 @@ import Skeleton from '@mui/material/Skeleton';
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import { toParentURI, dropVersion, currentUserHasAccess, sourceVersionOf } from '../../common/utils'
+import { getResourceURL } from '../../common/uri'
 
 import { OperationsContext } from '../app/LayoutContext';
 import { useNoticeLocks } from '../common/NoticeLocks';
@@ -125,11 +126,11 @@ const ConceptHome = props => {
 
   const getService = version => {
     let _concept = props.concept?.id ? props.concept : concept
-    let url = _concept?.version_url || _concept?.url || props.url
+    const url = _concept?.version_url || _concept?.url || props.url
     const parentURL = getFetchParentURL()
     const conceptId = getActiveConceptId()
     if(parentURL && conceptId)
-      url = `${parentURL}concepts/${encodeURIComponent(conceptId)}/` + (version ? `${encodeURIComponent(version)}/` : '')
+      return APIService.new().overrideURL(getResourceURL(parentURL, 'concepts', conceptId, version))
 
     return APIService.new().overrideURL(encodeURI(url))
   }

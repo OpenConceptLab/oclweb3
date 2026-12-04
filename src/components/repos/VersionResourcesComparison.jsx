@@ -30,7 +30,7 @@ import GAService from '../../services/GAService'
 import { COLORS } from '../../common/colors'
 
 import DiffFilterList from './DiffFilterList';
-import { getViewURL, getCompareURL, getSourceLabel } from './comparisonLinks'
+import { getBaseURLs, getViewURL, getCompareURL, getSourceLabel } from './comparisonLinks'
 import { Repo } from '../mappings/FromAndTargetSource'
 import ConceptIcon from '../concepts/ConceptIcon'
 
@@ -153,8 +153,9 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
     return undefined
   }
 
-  const getBaseURL1 = () => isCollection ? expansion1?.url : version1?.version_url
-  const getBaseURL2 = () => isCollection ? expansion2?.url : version2?.version_url
+  const baseURLs = isCollection ?
+    getBaseURLs(changelog, expansion1?.url, expansion2?.url) :
+    getBaseURLs(changelog, version1?.version_url, version2?.version_url)
 
   const flatItems = React.useMemo(() => {
     if(!changelog || !resource)
@@ -238,7 +239,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
     const isExpanded = expanded?.includes(id)
     const sourceLabel = getSourceLabel(change)
     const compareURL = ['changed_retired', 'changed_major', 'changed_minor'].includes(section) &&
-      getCompareURL(change, resource, getBaseURL1(), getBaseURL2())
+      getCompareURL(change, resource, ...baseURLs)
     return (
       <React.Fragment>
         <TableCell>
@@ -263,7 +264,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
               : sectionDefinition?.label || startCase(section)}
         </TableCell>
         <TableCell>
-          <Button type='text' href={getViewURL(change, section, resource, getBaseURL1(), getBaseURL2())} size='small' startIcon={<ConceptIcon selected noTooltip fontSize='inherit' />} target='_blank' sx={{textTransform: 'none'}}>
+          <Button type='text' href={getViewURL(change, section, resource, ...baseURLs)} size='small' startIcon={<ConceptIcon selected noTooltip fontSize='inherit' />} target='_blank' sx={{textTransform: 'none'}}>
             View
           </Button>
           {

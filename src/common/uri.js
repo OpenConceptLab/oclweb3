@@ -19,6 +19,10 @@ export const dropVersion = uri => {
 
 export const toParentURI = uri => (uri || '').split('/').splice(0, 5).join('/') + '/';
 
+// The ID and version are the stored ones: each is encoded here, and only once
+export const getResourceURL = (parentURL, resourceType, id, version) =>
+  `${encodeURI(parentURL)}${resourceType}/${encodeURIComponent(id)}/` + (version ? `${encodeURIComponent(version)}/` : '')
+
 // Extracts the trailing id from a `.../<resourceType>/<id>/` URL
 export const getResourceIdFromUrl = (url, resourceType) => {
   const match = (url || '').replace(/\/$/, '').match(new RegExp(`/${resourceType}/([^/]+)$`))

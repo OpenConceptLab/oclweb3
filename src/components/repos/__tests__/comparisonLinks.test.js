@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { getViewURL, getCompareURL, getSourceLabel } = await import('../comparisonLinks.js')
-const { parseRepoPath, getSourceURI } = await import('../../../common/repoRoute.js')
+const { getBaseURLs, getViewURL, getCompareURL, getSourceLabel } = await import('../comparisonLinks.js')
+const { createLocation } = (await import('history')).default
+const { parseRepoPath, buildRepoPath, getSourceURI, toHistoryPath } = await import('../../../common/repoRoute.js')
+const { getResourceIdFromUrl, getResourceURL } = await import('../../../common/uri.js')
 
 const base1 = '/orgs/O/collections/C/HEAD/expansions/old/'
 const base2 = '/orgs/O/collections/C/HEAD/expansions/new/'
@@ -79,4 +81,40 @@ test('a shared ID is compared only when both revisions are known', () => {
 test('only a shared ID names its source', () => {
   assert.equal(getSourceLabel(shared), 'O / B')
   assert.equal(getSourceLabel(unique), undefined)
+})
+
+test('links follow the older and newer sides the API answers with, not the order they were picked in', () => {
+  const changelog = {meta: {version1: {uri: base1}, version2: {uri: base2}}}
+  assert.deepEqual(getBaseURLs(changelog, base2, base1), [base1, base2])
+  assert.equal(getViewURL(shared, 'changed_major', 'concepts', ...getBaseURLs(changelog, base2, base1)), newer)
+  assert.deepEqual(getSides(getCompareURL(shared, 'concepts', ...getBaseURLs(changelog, base2, base1))), [older, newer])
+  assert.deepEqual(getBaseURLs(false, base1, base2), [base1, base2])
+})
+
+// What the repo page and its split view do with the address a link opens
+const getRequestedPath = path => {
+  const { resource, resourceVersion } = parseRepoPath(path)
+  const id = getResourceIdFromUrl(`${base2}concepts/${encodeURIComponent(resource)}/`, 'concepts')
+  return new URL(getResourceURL(base2, 'concepts', id, resourceVersion), 'https://api.example.org').pathname
+}
+
+const specialIds = {'a b': 'a%20b', 'a%20b': 'a%2520b', '100%': '100%25', 'a+b': 'a%2Bb', 'a@b': 'a%40b'}
+
+Object.entries(specialIds).forEach(([id, encoded]) => {
+  const change = {...shared, id, version_url: `/orgs/O/sources/B/concepts/${id}/22/`}
+  const requested = `${base2}concepts/${encoded}/22/`
+
+  test(`the View link of "${id}" asks the API for that ID`, () => {
+    const { pathname } = new URL(getViewURL(change, 'changed_major', ...args), 'https://app.example.org')
+    assert.equal(getRequestedPath(pathname), requested)
+    const uniqueIdPath = new URL(getViewURL({id}, 'new', ...args), 'https://app.example.org').pathname
+    assert.equal(getRequestedPath(uniqueIdPath), `${base2}concepts/${encoded}/`)
+  })
+
+  test(`the page's address still names "${id}" after the router rewrites it`, () => {
+    const { pathname } = new URL(getViewURL(change, 'changed_major', ...args), 'https://app.example.org')
+    const rewrite = path => new URL(createLocation(toHistoryPath(path) + '?uri=/orgs/O/sources/B/').pathname, 'https://app.example.org').pathname
+    assert.equal(getRequestedPath(rewrite(pathname)), requested)
+    assert.equal(getRequestedPath(rewrite(buildRepoPath(parseRepoPath(pathname)))), requested)
+  })
 })
