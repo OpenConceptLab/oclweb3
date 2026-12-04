@@ -30,6 +30,7 @@ import ReferenceOutcomes from '../common/ReferenceOutcomes'
 import { groupReferenceResults } from '../common/referenceResults'
 import { getAddOutcomes, formatAddSummary, getAddDetail } from '../common/referenceOutcomeUtils'
 import { showRefusalNotice } from '../common/LimitNotice'
+import ReferenceVersionHint from './ReferenceVersionHint'
 
 // ---- error formatting (same pattern as AddToCollectionDialog) ----
 
@@ -67,7 +68,8 @@ const formatErrorMessage = message => {
 
 // ---- component ----
 
-const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
+// expansion: the default expansion of the collection's HEAD, whose locks decide what a reference without a version resolves to
+const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSuccess }) => {
   const { t } = useTranslation()
 
   // Seed (source or collection to pull from)
@@ -78,7 +80,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
 
   // Version pin
   const [pinVersion, setPinVersion] = React.useState(false)
-  const [versions, setVersions] = React.useState([])
+  const [versions, setVersions] = React.useState([]) // null when they can't be read
   const [versionsLoading, setVersionsLoading] = React.useState(false)
   const [selectedVersion, setSelectedVersion] = React.useState('')
 
@@ -139,7 +141,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
         const vList = (Array.isArray(response?.data) ? response.data : [])
           .filter(v => v.version !== 'HEAD')
           .map(v => v.version || v.id)
-        setVersions(vList)
+        setVersions(Array.isArray(response?.data) ? vList : null)
         setVersionsLoading(false)
         if (vList.length) setSelectedVersion(vList[0])
       })
@@ -229,11 +231,8 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   // Failures keep the form editable so the user can fix the expression and resubmit.
   const formLocked = isPending || (hasResults && addedCount + unresolvedCount > 0 && failedCount === 0)
   const canSubmit = !submitting && !formLocked && expressionList.length > 0
-  const resolvedVersionLabel = seed
-    ? (pinVersion && selectedVersion
-      ? selectedVersion
-      : versionsLoading ? '…' : versions.length > 0 ? versions[0] : t('reference.latest_released'))
-    : ''
+  // An expression can be edited to name another repository or version than the one picked above
+  const isFromSeed = mode !== 'expression' || !expression.trim() || expression.trim().startsWith(buildBasePath())
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
@@ -306,15 +305,14 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
         </Box>
 
         {/* Resolve hint: visible when seed is selected */}
-        {seed && (
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-              mt: -1
-            }}>
-            {t('reference.resolves_to', { version: resolvedVersionLabel })}
-          </Typography>
+        {seed && isFromSeed && (
+          <ReferenceVersionHint
+            repo={seed}
+            pinned={pinVersion && selectedVersion}
+            releases={versions}
+            loading={versionsLoading}
+            expansion={expansion}
+          />
         )}
 
         {/* Version pin row: checkbox + inline dropdown, visible when seed is selected */}
@@ -343,7 +341,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
                 >
                   {versionsLoading
                     ? <MenuItem disabled><CircularProgress size={14} sx={{ mr: 1 }} /> {t('common.loading')}</MenuItem>
-                    : versions.map(v => <MenuItem key={v} value={v}>{v}</MenuItem>)
+                    : versions?.map(v => <MenuItem key={v} value={v}>{v}</MenuItem>)
                   }
                 </Select>
               </FormControl>

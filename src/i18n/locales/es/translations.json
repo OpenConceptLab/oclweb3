@@ -323,6 +323,7 @@
     "cascade": "Cascada",
     "source_mappings": "Mapeos de la fuente",
     "all_source_concepts_and_mappings": "Todos los conceptos y mapeos de la fuente",
+    "all_source_concepts_and_mappings_help": "También agrega los mapeos, las respuestas, los miembros de conjunto y los conceptos hijos de cada concepto, en todos los niveles.",
     "group_by_source": "Agrupar por fuente",
     "ungrouped": "Sin agrupar",
     "mixed": "Mixto",

@@ -4,6 +4,7 @@ import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
 import Collapse from '@mui/material/Collapse'
 import FormControl from '@mui/material/FormControl'
+import FormHelperText from '@mui/material/FormHelperText'
 import InputLabel from '@mui/material/InputLabel'
 import Select from '@mui/material/Select'
 import MenuItem from '@mui/material/MenuItem'
@@ -24,6 +25,9 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
   const [customParams, setCustomParams] = React.useState(DEFAULT_CUSTOM_PARAMS)
   const [showPreview, setShowPreview] = React.useState(showPreviewDefault)
   const [showAdvanced, setShowAdvanced] = React.useState(false)
+
+  const helpId = React.useId()
+  const helpKey = PRESETS.find(preset => preset.id === selectedPresetId)?.helpKey
 
   const request = getCascadeRequest(selectedPresetId, customParams, transform)
 
@@ -49,6 +53,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
           <Select
             value={selectedPresetId}
             label="Cascade"
+            aria-describedby={helpKey ? helpId : undefined}
             onChange={e => setSelectedPresetId(e.target.value)}
           >
             {PRESETS.map(preset => (
@@ -57,6 +62,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
           </Select>
         </FormControl>
       </Box>
+      {helpKey && <FormHelperText id={helpId} sx={{ mx: 1.75 }}>{t(helpKey)}</FormHelperText>}
 
       {/* Custom params form */}
       <Collapse in={selectedPresetId === 'custom'} unmountOnExit>

@@ -449,6 +449,7 @@
     "cascade": "Cascata",
     "source_mappings": "Mapeamentos do Source",
     "all_source_concepts_and_mappings": "Todos os conceitos e mapeamentos do Source",
+    "all_source_concepts_and_mappings_help": "Também adiciona os mapeamentos, as respostas, os membros de conjunto e os conceitos filhos de cada conceito, em todos os níveis.",
     "versioned_repo": "Versionado (Repo)",
     "versioned_resource": "Versionado (recurso)",
     "resolved_repo": "Repo resolvido",

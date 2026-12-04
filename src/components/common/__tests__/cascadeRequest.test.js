@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 const { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest } = await import('../cascadeRequest.js')
 
@@ -38,4 +39,13 @@ test('custom levels go as a number and map types as a list without spaces; blank
     getCascadeRequest('custom', params, false).cascade,
     {method: 'sourcemappings', map_types: 'Q-AND-A,CONCEPT-SET', exclude_map_types: 'SAME-AS', cascade_levels: 2}
   )
+})
+
+test('All Source Concepts & Mappings says what it adds, in each language', () => {
+  const { helpKey } = PRESETS.find(preset => preset.id === 'sourcetoconcepts')
+  for(const locale of ['en', 'es', 'pt-BR', 'zh']) {
+    const strings = JSON.parse(
+      readFileSync(new URL(`../../../i18n/locales/${locale}/translations.json`, import.meta.url)).toString())
+    assert.ok(strings.reference[helpKey.replace('reference.', '')], locale)
+  }
 })
