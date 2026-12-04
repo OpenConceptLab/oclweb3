@@ -154,13 +154,17 @@ const App = props => {
       return
     silentCheckRunning.current = true
     silentSignIn(body => APIService.users().appendToUrl('oidc/code-exchange/').post(body).then(res => res.data)).then(tokens => {
-      if(!tokens || isLoggedIn())
+      if(!tokens)
         return
-      localStorage.removeItem('server_configs')
-      localStorage.setItem('token', tokens.access_token)
-      localStorage.setItem('id_token', tokens.id_token)
-      settleForcedSignOut()
-      refreshCurrentUserCache(() => setAuthVersion(version => version + 1))
+      // another tab may have signed in meanwhile: this page still loaded as a visitor's
+      if(!isLoggedIn()) {
+        localStorage.removeItem('server_configs')
+        localStorage.setItem('token', tokens.access_token)
+        localStorage.setItem('id_token', tokens.id_token)
+        settleForcedSignOut()
+      }
+      const loadAgain = () => setAuthVersion(version => version + 1)
+      refreshCurrentUserCache(loadAgain, loadAgain)
     }).finally(() => { silentCheckRunning.current = false })
   }
 

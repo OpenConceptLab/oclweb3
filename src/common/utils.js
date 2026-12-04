@@ -301,7 +301,8 @@ export const arrayToCSV = objArray => {
 export const refreshCurrentUserCache = (callback, onFailure) => {
   APIService.user().get(null, null, {includeSubscribedOrgs: true, includeAuthGroups: true, includeFollowing: true}).then(response => {
     if(response?.status === 200) {
-      localStorage.setItem('user', JSON.stringify(response.data));
+      if(isLoggedIn()) // and hasn't signed out since asking
+        localStorage.setItem('user', JSON.stringify(response.data));
       if(callback) callback(response);
     } else if(onFailure)
       onFailure(response);

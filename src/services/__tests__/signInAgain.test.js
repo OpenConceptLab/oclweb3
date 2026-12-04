@@ -9,7 +9,7 @@ const axios = createRequire(import.meta.url)('axios')
 const APIService = loadComponent('services/APIService')
 const { fetchOwner } = loadModule('components/repos/owner')
 const { fetchVersion } = loadModule('components/repos/CompareVersions')
-const { consumeOAuthReturnTo } = loadModule('common/utils')
+const { consumeOAuthReturnTo, refreshCurrentUserCache } = loadModule('common/utils')
 
 const storage = () => {
   const saved = {}
@@ -25,14 +25,15 @@ const REFUSED = {detail: 'Authentication credentials were not provided.'}
 const SOMEONE = {type: 'User', username: 'someone', name: 'Some One', url: '/users/someone/', email: 'someone@example.org'}
 const REPO = {id: 'Lab', url: '/users/someone/sources/Lab/', owner: 'someone', owner_type: 'User', owner_url: '/users/someone/'}
 
-// The API as the app sees it: a person's record is for people whose token it takes
+// The API as the app sees it: a person's record and the private organization Lab are for people whose token it takes
 let asked
 axios.defaults.adapter = config => {
   const path = axios.getUri({...config, params: undefined}).replace('https://api.example.org', '')
   asked.push(path)
-  if(path.startsWith('/users/') && config.headers.Authorization !== 'Token good')
+  const isPerson = path.startsWith('/user')
+  if((isPerson || path === '/orgs/Lab/') && config.headers.Authorization !== 'Token good')
     return Promise.reject(Object.assign(new Error('Request failed with status code 401'), {response: {status: 401, data: REFUSED, config}}))
-  return Promise.resolve({status: 200, data: path.startsWith('/users/') ? SOMEONE : {type: 'Organization', id: 'CIEL', url: path}, headers: {}, config})
+  return Promise.resolve({status: 200, data: isPerson ? SOMEONE : {type: 'Organization', id: 'CIEL', url: path}, headers: {}, config})
 }
 
 // Signing in again takes a few steps, none of them awaited by the request that starts it
@@ -71,12 +72,26 @@ test("a person's repository names its owner to a visitor without asking for the 
   assert.deepEqual(asked, ['/users/someone/'])
 })
 
-test('an organization is asked for by everybody', async () => {
+test('an organization is asked for by everybody, and is what the repository says of it when the API refuses', async () => {
   const repo = {id: 'CIEL', url: '/orgs/CIEL/sources/CIEL/', owner: 'CIEL', owner_type: 'Organization', owner_url: '/orgs/CIEL/'}
   assert.deepEqual(await fetchOwner(repo), {type: 'Organization', id: 'CIEL', url: '/orgs/CIEL/'})
   localStorage.setItem('token', 'good')
   await fetchOwner(repo)
   assert.deepEqual(asked, ['/orgs/CIEL/', '/orgs/CIEL/'])
+  localStorage.removeItem('token')
+  assert.deepEqual(await fetchOwner({...repo, owner: 'Lab', owner_url: '/orgs/Lab/'}), {type: 'Organization', id: 'Lab', url: '/orgs/Lab/'})
+})
+
+test('what the API says of the person is kept only while they are signed in', async () => {
+  localStorage.setItem('token', 'good')
+  const kept = new Promise(resolve => refreshCurrentUserCache(resolve))
+  await kept
+  assert.deepEqual(JSON.parse(localStorage.getItem('user')), SOMEONE)
+  const late = new Promise(resolve => refreshCurrentUserCache(resolve))
+  localStorage.removeItem('token')
+  localStorage.removeItem('user')
+  await late
+  assert.equal(localStorage.getItem('user'), null)
 })
 
 test("a comparison's version that needs an account says so, and one that isn't there doesn't", async () => {
