@@ -28,6 +28,8 @@ export const getVersionMenuItems = ({ t, version, expansions, hasAccess, lockFor
   const processing = isVersionProcessing(version);
   const processingReason = processing ? t('repo.action_disabled_while_processing') : undefined;
   const exportPending = processing && !isExportAvailable(version);
+  // The API exports HEAD for those who can edit it, and any other version for everyone who's signed in.
+  const canExport = isHead ? hasAccess : isLoggedIn();
   // Compare reads the version's content, which isn't there until seeding ends.
   const seedPending = processing && !areSeedStagesComplete(version);
 
@@ -35,7 +37,7 @@ export const getVersionMenuItems = ({ t, version, expansions, hasAccess, lockFor
     { key: 'explore', label: t('repo.explore_version'), icon: <VisibilityIcon />, onClick: () => on.explore(version) },
     { key: 'attributes', label: t('common.view_attributes'), icon: <AttributesIcon />, onClick: () => on.viewAttributes(version) },
     { key: 'copy', label: t('common.copy_api_url'), icon: <CopyIcon />, onClick: () => on.copyURL(version) },
-    { key: 'export', label: t('repo.export_version'), icon: <ExportIcon />, disabled: !isLoggedIn() || exportPending, tooltip: exportPending ? t('repo.export_not_ready_tooltip') : undefined, onClick: () => on.exportVersion(version) },
+    { key: 'export', label: t('repo.export_version'), icon: <ExportIcon />, disabled: !canExport || exportPending, tooltip: exportPending ? t('repo.export_not_ready_tooltip') : undefined, onClick: () => on.exportVersion(version) },
     { key: 'external-exports', label: t('repo.external_exports'), icon: <ExternalExportIcon />, disabled: !isLoggedIn() || isHead, onClick: () => on.viewExternalExports(version) },
     { key: 'compare', label: t('repo.compare_with_previous'), icon: <OpenInNewIcon />, disabled: !getPreviousVersionURL(version) || seedPending, tooltip: seedPending ? t('repo.action_disabled_until_seeded') : undefined, onClick: () => on.compare(version) },
     { divider: true }

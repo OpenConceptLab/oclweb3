@@ -45,6 +45,17 @@ test('a visitor has the same, with the exports off until signing in', () => {
   assert.deepEqual(off(items), ['export', 'external-exports'])
 })
 
+test('HEAD is exported only by somebody who can edit it, and has no external exports', () => {
+  const HEAD = {type: 'Collection', version: 'HEAD', id: 'HEAD', url: COLLECTION, version_url: COLLECTION}
+  const offFor = user => {
+    signIn(user)
+    return off(versionItems({version: HEAD})).filter(key => READS.includes(key))
+  }
+  assert.deepEqual(offFor(EDITOR), ['external-exports', 'compare'])
+  assert.deepEqual(offFor(VIEWER), ['export', 'external-exports', 'compare'])
+  assert.deepEqual(offFor(null), ['export', 'external-exports', 'compare'])
+})
+
 test('an action gets its version', () => {
   signIn(VIEWER)
   const seen = []
