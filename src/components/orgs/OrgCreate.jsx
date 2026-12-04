@@ -157,7 +157,7 @@ const OrgCreate = () => {
       if(response?.status >= 200 && response?.status < 300)
         onSuccess()
       else if(showRefusalNotice(response))
-        setModel(prev => ({...prev, banner: null})) // the form shows the banner the organization still has
+        setModel(prev => prev.banner === banner ? {...prev, banner: null} : prev) // the form shows the banner the organization still has
       else
         setAlert({duration: 10000, message: `${t('common.banner')}: ${getErrorDetail(response) || t('org.error_update')}`, severity: 'error'})
     })

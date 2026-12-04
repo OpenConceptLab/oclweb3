@@ -62,7 +62,8 @@ const ImageUploader = props => {
   const [upImg, setUpImg] = useState(props.defaultImg);
   const imgRef = useRef(null);
   const previewCanvasRef = useRef(null);
-  const [crop, setCrop] = useState({ unit: "%", width: props.aspect ? 100 : 30, height: props.isCircle || props.aspect ? undefined : 30, aspect: props.aspect || (props.isCircle ? 1 : undefined) });
+  const startCrop = { unit: "%", width: props.aspect ? 100 : 30, height: props.isCircle || props.aspect ? undefined : 30, aspect: props.aspect || (props.isCircle ? 1 : undefined) };
+  const [crop, setCrop] = useState(startCrop);
   const [completedCrop, setCompletedCrop] = useState(null);
   const [base64, setBase64] = useState(null);
 
@@ -70,6 +71,7 @@ const ImageUploader = props => {
     if (e.target.files && e.target.files.length > 0) {
       // There's nothing to upload until the new file has loaded
       setUpImg(undefined);
+      setCrop(startCrop);
       setCompletedCrop(null);
       const reader = new FileReader();
       const input = e.target;
