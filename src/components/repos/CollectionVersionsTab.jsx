@@ -48,7 +48,6 @@ import find from 'lodash/find';
 import get from 'lodash/get';
 import isEqual from 'lodash/isEqual';
 import map from 'lodash/map';
-import omit from 'lodash/omit';
 
 import APIService from '../../services/APIService';
 import {
@@ -191,7 +190,6 @@ const CollectionVersionsTab = ({
 
   const [loadedExpansions, setLoadedExpansions] = React.useState({});
   const [loadingByVersion, setLoadingByVersion] = React.useState({});
-  const [versionOverrides, setVersionOverrides] = React.useState({});
   const [repoUpdatesByExpansion, setRepoUpdatesByExpansion] = React.useState({});
   const [processingStatusByExpansion, setProcessingStatusByExpansion] = React.useState({});
 
@@ -240,8 +238,6 @@ const CollectionVersionsTab = ({
         refreshedVersionsRef.current = loadedVersionsOnceRef.current;
         loadedVersionsOnceRef.current = true;
         setVersions(_versions);
-        // the answer has a default that was set here, and a later edit must show; HEAD is read on its own
-        setVersionOverrides(prev => omit(prev, map(_versions.filter(version => !isHeadVersion(version)), getVersionKey)));
         setTotalCount(parseInt(response?.headers?.['num_found'] || _versions.length || 0));
       })
       .finally(() => setIsLoadingVersions(false));
@@ -280,12 +276,8 @@ const CollectionVersionsTab = ({
     const pagedVersions = page === 1
       ? [normalizedHeadVersion, ...versionList].filter(Boolean)
       : versionList.filter(version => !isHeadVersion(version));
-    const withOverrides = pagedVersions.map(version => ({
-      ...version,
-      ...(versionOverrides[getVersionKey(version)] || {})
-    }));
-    return headFirst(withOverrides);
-  }, [baseRepoURL, headVersion, page, versionOverrides, versions]);
+    return headFirst(pagedVersions);
+  }, [baseRepoURL, headVersion, page, versions]);
 
   const { versions: displayVersions } = useProcessingVersions(rawDisplayVersions);
 
@@ -560,8 +552,11 @@ const CollectionVersionsTab = ({
   const onMarkExpansionDefault = (version, expansion) => {
     APIService.new().overrideURL(getVersionEndpoint(version)).put({ expansion_url: expansion.url }).then(response => {
       if (response?.status === 200) {
-        const versionKey = getVersionKey(version);
-        setVersionOverrides(prev => ({ ...prev, [versionKey]: { ...(prev[versionKey] || {}), expansion_url: expansion.url } }));
+        // kept in the version itself, so that whatever default its next read has replaces this one
+        const isSame = item => isHeadVersion(version) ? isHeadVersion(item) : getVersionKey(item) === getVersionKey(version);
+        const withDefault = item => isSame(item) ? { ...item, expansion_url: expansion.url } : item;
+        setHeadVersion(withDefault);
+        setVersions(prev => prev.map(withDefault));
         setAlert({ severity: 'success', message: t('repo.default_expansion_updated') });
         onDataChange?.();
       } else if (!showRefusalNotice(response)) {
