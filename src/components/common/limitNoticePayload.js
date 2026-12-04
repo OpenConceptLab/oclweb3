@@ -99,6 +99,12 @@ export const getNoticeDetail = value => {
 // The notices GET /capabilities/notices/ answers with, or none
 export const getNotices = body => Array.isArray(body?.notices) ? body.notices.map(normalizeNotice).filter(Boolean) : []
 
+// Whether the session's stored answer still stands. One with notices is shown at once and asked about again; one with none
+// saves asking, for an hour.
+const NO_NOTICES_HOLD = 60 * 60 * 1000
+export const isCacheFresh = (cached, now) =>
+  Array.isArray(cached?.notices) && (cached.notices.length > 0 || now - cached.at < NO_NOTICES_HOLD)
+
 // The way out (a primary action) leads: first in a strip or an inline notice, rightmost in a dialog
 export const orderActions = (actions, size) => {
   const all = actions || []
