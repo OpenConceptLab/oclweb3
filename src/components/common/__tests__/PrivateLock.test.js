@@ -13,8 +13,8 @@ const LISTS = {
   'a table': item => createElement(TableResults, {resource: 'repos', results: {results: [item]}, selected: [], isSelected: () => false, isItemShown: () => false}),
   'a card': item => createElement(Bookmark, {bookmark: {id: 1, resource: item}}),
 }
-const LOCK = /<svg[^>]*LockOutlinedIcon/g
-const LABELLED_LOCK = /<span(?=[^>]*role="img")(?=[^>]*aria-label="common.private")[^>]*>(?:(?!<\/span>).)*<svg[^>]*LockOutlinedIcon/g
+const LOCK = /<path d="M18 8h-1V6c/g // how the drawing of MUI's LockOutlined starts
+const LABELLED_LOCK = /<span(?=[^>]*role="img")(?=[^>]*aria-label="common.private")[^>]*>(?:(?!<\/span>).)*<path d="M18 8h-1V6c/g
 
 Object.entries(LISTS).forEach(([list, show]) => {
   const count = (pattern, public_access) => renderToStaticMarkup(show(repo(public_access))).match(pattern)?.length || 0
