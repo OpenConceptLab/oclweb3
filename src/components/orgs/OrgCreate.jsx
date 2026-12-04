@@ -54,11 +54,13 @@ const OrgCreate = () => {
   const [model, setModel] = React.useState({...baseModel})
   const [org, setOrg] = React.useState(null)
   const [validationErrors, setValidationErrors] = React.useState({})
+  const [saving, setSaving] = React.useState(false)
   const isEdit = Boolean(params.org)
 
   const { notices, pending: noticesPending } = useResourceNoticeLookup(isEdit ? `/orgs/${params.org}/` : null)
   const bannerLockedBy = notices.find(notice => isEntryPointLocked(getLocks([notice]), 'uploadOrgBanner'))
   const savedBanner = org?.overview?.background?.image
+  const banner = bannerLockedBy && model.banner?.base64 ? null : model.banner // a lock can come while the form is open
   const canEditBanner = isEdit && Boolean(org) && (isAdminUser() || org.user_role === ROLE_ADMIN) && !noticesPending && Boolean(savedBanner || !bannerLockedBy)
 
   const { setAlert } = React.useContext(OperationsContext);
@@ -119,6 +121,7 @@ const OrgCreate = () => {
     GAService.recordUpsertEvent('Organization', isEdit)
     let service = getService()
     service = isEdit ? service.put(payload) : service.post(payload)
+    setSaving(true)
     service.then(response => {
       if([200, 201].includes(response.status)) {
         const successCallback = () => {
@@ -129,7 +132,7 @@ const OrgCreate = () => {
           isEdit ? onSuccess() : refreshCurrentUserCache(onSuccess)
         }
         const onLogoSaved = () => saveBanner(response.data.url, successCallback)
-        model?.logo?.base64 && model?.logo?.name ?
+        return model?.logo?.base64 && model?.logo?.name ?
           APIService.new().overrideURL(response.data.url).appendToUrl('logo/').post(model.logo).then(onLogoSaved) :
           onLogoSaved()
       }
@@ -140,17 +143,17 @@ const OrgCreate = () => {
           error = error[0]
         setAlert({duration: 10000, message: `${response.status || field || "Error"}: ${error || response.data?.error || response.data?.detail || (isEdit ? t("org.error_update") : t("org.error_create"))}`, severity: 'error'})
       }
-    })
+    }).finally(() => setSaving(false))
   }
 
   const saveBanner = (orgURL, onSuccess) => {
-    if(!model.banner) {
+    if(!banner) {
       onSuccess()
-      return
+      return null
     }
     const service = APIService.new().overrideURL(orgURL).appendToUrl('banner/')
-    const request = model.banner.base64 ? service.post(model.banner, null, {}, null, true) : service.delete(null, null, {}, null, true)
-    request.then(response => {
+    const request = banner.base64 ? service.post(banner, null, {}, null, true) : service.delete(null, null, {}, null, true)
+    return request.then(response => {
       if(response?.status >= 200 && response?.status < 300)
         onSuccess()
       else if(showRefusalNotice(response))
@@ -227,7 +230,7 @@ const OrgCreate = () => {
                 </Typography>
               </div>
               <OrgBannerField
-                image={model.banner ? model.banner.base64 : savedBanner}
+                image={banner ? banner.base64 : savedBanner}
                 lockedBy={bannerLockedBy}
                 onUpload={base64 => onChange('banner', {base64})}
                 onRemove={() => onChange('banner', savedBanner ? {removed: true} : null)}
@@ -254,7 +257,7 @@ const OrgCreate = () => {
           sx={{ flexGrow: 1, bgcolor: 'background.paper', display: 'flex', width: 900, maxWidth: '100%', borderRadius: '10px', backgroundColor: WHITE, margin: '0 auto', flexDirection: 'column' }}
         >
           <div className='col-xs-12 padding-0' style={{marginTop: '16px'}}>
-            <Button onClick={onSubmit} color='primary' label={isEdit ? t('common.update') : t('common.create')}/>
+            <Button onClick={onSubmit} disabled={saving} color='primary' label={isEdit ? t('common.update') : t('common.create')}/>
           </div>
         </Box>
       </>
