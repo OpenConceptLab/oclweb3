@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Button from './Button'
 import Dialog from './Dialog'
 import DialogTitle from './DialogTitle'
-import { DialogContent, DialogActions, Tooltip } from '@mui/material'
+import { Tooltip } from '@mui/material'
 import { CloudUpload as UploadIcon } from '@mui/icons-material';
 import { last } from 'lodash';
 import { currentUserHasAccess } from '../../common/utils';
@@ -58,12 +58,7 @@ const HeaderLogo = ({ logoURL, onUpload, defaultIcon, isCircle, shrink, classNam
       }
       <Dialog onClose={() => setOpen(false)} open={open} fullWidth>
         <DialogTitle>{title}</DialogTitle>
-        <DialogContent sx={{padding: '16px 0 !important'}}>
-          <ImageUploader onUpload={onLogoUpload} defaultImg={logoURL} defaultName={getExistingLogoName()} isCircle={isCircle} />
-        </DialogContent>
-        <DialogActions sx={{p: 0}}>
-          <Button onClick={() => setOpen(false)} label={t('common.cancel')} />
-        </DialogActions>
+        <ImageUploader onUpload={onLogoUpload} onCancel={() => setOpen(false)} defaultImg={logoURL} defaultName={getExistingLogoName()} isCircle={isCircle} />
       </Dialog>
     </React.Fragment>
   );

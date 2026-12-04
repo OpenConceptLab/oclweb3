@@ -1,9 +1,10 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, TextField } from '@mui/material';
+import { DialogActions, DialogContent, TextField } from '@mui/material';
 import { get } from 'lodash';
 import ReactCrop from 'react-image-crop';
 import "react-image-crop/dist/ReactCrop.css";
+import Button from './Button';
 
 // Increase pixel density for crop preview quality on retina screens.
 
@@ -56,6 +57,7 @@ const pixelRatio = window.devicePixelRatio || 1;
  * }
  *  */
 
+// What a window for an image holds under its title
 const ImageUploader = props => {
   const { t } = useTranslation()
   const [fileName, setFileName] = useState(props.defaultName);
@@ -146,8 +148,8 @@ const ImageUploader = props => {
   }, [completedCrop]);
 
   return (
-    <div className="App">
-      <div className='flex-vertical-center'>
+    <>
+      <DialogContent sx={{padding: '16px 0 !important'}}>
         <TextField
           variant="outlined"
           slotProps={{
@@ -158,37 +160,37 @@ const ImageUploader = props => {
           }}
           onChange={onSelectFile}
         />
+        <div style={{marginTop: '10px'}}>
+          <ReactCrop
+            src={upImg}
+            onImageLoaded={onLoad}
+            crop={crop}
+            onChange={(c) => setCrop(c)}
+            onComplete={(c) => setCompletedCrop(c)}
+            crossorigin='Anonymous'
+            circularCrop={props.isCircle}
+          />
+        </div>
+        <div style={{display: 'none'}}>
+          <canvas
+            ref={previewCanvasRef}
+            style={{
+              width: Math.round(get(completedCrop, 'width', 0)),
+              height: Math.round(get(completedCrop, 'height', 0))
+            }}
+          />
+        </div>
+      </DialogContent>
+      <DialogActions sx={{p: 0}}>
+        <Button onClick={props.onCancel} label={t('common.cancel')} />
         <Button
-          style={{marginLeft: '10px'}}
-          variant='outlined'
           color='primary'
           disabled={!get(completedCrop, 'width') || !get(completedCrop, 'height')}
           onClick={uploadImage}
-        >
-          {t('common.upload')}
-        </Button>
-      </div>
-      <div style={{marginTop: '10px'}}>
-        <ReactCrop
-          src={upImg}
-          onImageLoaded={onLoad}
-          crop={crop}
-          onChange={(c) => setCrop(c)}
-          onComplete={(c) => setCompletedCrop(c)}
-          crossorigin='Anonymous'
-          circularCrop={props.isCircle}
+          label={t('common.upload')}
         />
-      </div>
-      <div style={{display: 'none'}}>
-        <canvas
-          ref={previewCanvasRef}
-          style={{
-            width: Math.round(get(completedCrop, 'width', 0)),
-            height: Math.round(get(completedCrop, 'height', 0))
-          }}
-        />
-      </div>
-    </div>
+      </DialogActions>
+    </>
   );
 }
 

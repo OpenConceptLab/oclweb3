@@ -2,8 +2,6 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import DialogContent from '@mui/material/DialogContent'
-import DialogActions from '@mui/material/DialogActions'
 import { CloudUpload as UploadIcon, DeleteOutlined as DeleteIcon } from '@mui/icons-material'
 
 import Button from '../common/Button'
@@ -60,12 +58,7 @@ const OrgBannerField = ({ image, lockedBy, onUpload, onRemove }) => {
       </Box>
       <Dialog onClose={() => setOpen(false)} open={open} fullWidth maxWidth='md'>
         <DialogTitle>{t('common.banner')}</DialogTitle>
-        <DialogContent sx={{padding: '16px 0 !important'}}>
-          <ImageUploader onUpload={onBannerUpload} aspect={BANNER_WIDTH / BANNER_HEIGHT} maxOutputWidth={BANNER_WIDTH} />
-        </DialogContent>
-        <DialogActions sx={{p: 0}}>
-          <Button onClick={() => setOpen(false)} label={t('common.cancel')} />
-        </DialogActions>
+        <ImageUploader onUpload={onBannerUpload} onCancel={() => setOpen(false)} aspect={BANNER_WIDTH / BANNER_HEIGHT} maxOutputWidth={BANNER_WIDTH} />
       </Dialog>
     </>
   )
