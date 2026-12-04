@@ -807,7 +807,7 @@ const RepoHome = () => {
               open={addReferencesOpen}
               onClose={() => setAddReferencesOpen(false)}
               collectionUrl={getURL()}
-              expansion={find(expansions, 'default')}
+              expansionUrl={repo?.expansion_url}
               onSuccess={() => setSearchReloadKey(k => k + 1)}
             />
         }

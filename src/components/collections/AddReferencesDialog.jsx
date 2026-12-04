@@ -68,8 +68,8 @@ const formatErrorMessage = message => {
 
 // ---- component ----
 
-// expansion is the default expansion of the collection's HEAD: its locks decide what a reference without a version resolves to
-const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSuccess }) => {
+// expansionUrl is that of the default expansion of the collection's HEAD
+const AddReferencesDialog = ({ open, onClose, collectionUrl, expansionUrl, onSuccess }) => {
   const { t } = useTranslation()
 
   // Seed (source or collection to pull from)
@@ -117,13 +117,18 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSucces
     }
   }, [open])
 
-  // A rebuild, or an earlier reference, changes the locks after the page read the expansion
-  const [currentExpansion, setCurrentExpansion] = React.useState(null)
+  // Its locks decide what a reference without a version resolves to. A rebuild or another reference changes them,
+  // so it's read each time the dialog opens: undefined until then, null when it can't be read
+  const [expansion, setExpansion] = React.useState()
   React.useEffect(() => {
-    if (!open || !expansion?.url) return
-    APIService.new().overrideURL(expansion.url).get(null, null, { verbose: true })
-      .then(response => { if (response?.data?.url) setCurrentExpansion({ ...response.data, default: true }) })
-  }, [open, expansion?.url])
+    if (!open) return
+    setExpansion(expansionUrl ? undefined : {})
+    if (!expansionUrl) return
+    let isCurrent = true
+    APIService.new().overrideURL(expansionUrl).get(null, null, { verbose: true })
+      .then(response => { if (isCurrent) setExpansion(response?.data?.url ? { ...response.data, default: true } : null) })
+    return () => { isCurrent = false }
+  }, [open, expansionUrl])
 
   const seedSearchTimer = React.useRef(null)
   const handleSeedInputChange = (_, value) => {
@@ -142,10 +147,14 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSucces
 
   // Fetch released versions when seed changes
   React.useEffect(() => {
-    if (!seed?.url) { setVersions([]); setSelectedVersion(''); return }
-    setVersionsLoading(true)
+    setVersions([])
+    setSelectedVersion('')
+    setVersionsLoading(Boolean(seed?.url))
+    if (!seed?.url) return
+    let isCurrent = true
     APIService.new().overrideURL(seed.url + 'versions/').get(null, null, { released: true, limit: 20 })
       .then(response => {
+        if (!isCurrent) return
         const vList = (Array.isArray(response?.data) ? response.data : [])
           .filter(v => v.version !== 'HEAD')
           .map(v => v.version || v.id)
@@ -153,6 +162,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSucces
         setVersionsLoading(false)
         setSelectedVersion(vList[0] || '')
       })
+    return () => { isCurrent = false }
   }, [seed])
 
   // Seed the expression field when relevant inputs change in Expression mode
@@ -314,11 +324,10 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansion, onSucces
           <ReferenceVersionHint
             repo={seed}
             pinned={pinVersion && selectedVersion}
-            basePath={buildBasePath()}
             expressions={expressionList}
             releases={versions}
             loading={versionsLoading}
-            expansion={currentExpansion?.url === expansion?.url ? currentExpansion : expansion}
+            expansion={expansion}
           />
         )}
 

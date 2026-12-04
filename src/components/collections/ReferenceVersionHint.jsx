@@ -5,26 +5,29 @@ import { OperationsContext } from '../app/LayoutContext'
 import { RepoVersionLock } from '../repos/RepoVersionChips'
 import { getLockedRepoVersion } from '../repos/expansionRepoVersions'
 
-// Each expression is in basePath (the repo's concepts or mappings), and names no concept or mapping version, unless pinned:
-// the API looks for that version in the repo's other versions too
-const isInRepo = (expressions, basePath, pinned) => expressions.every(expression =>
-  expression.startsWith(basePath) && (pinned || /^[^/?]*\/?(\?.*)?$/.test(expression.slice(basePath.length))))
+// What each expression names is in the repo (version) at baseURL. Unpinned, it can't name a concept's or mapping's own
+// version: the API looks for that one in the repo's other versions too
+const isInRepo = (expressions, baseURL, pinned) => {
+  const path = pinned ? /^(concepts|mappings)(\/|\?|$)/ : /^(concepts|mappings)(\/[^/?]*)?\/?(\?.*)?$/
+  return expressions.every(expression => expression.startsWith(baseURL) && path.test(expression.slice(baseURL.length)))
+}
 
 // The version of the repo new references resolve to: the one they're pinned to, else the one the collection's
-// expansion is locked to, else the latest release, else HEAD. releases is newest first, or null when they can't be read
-const ReferenceVersionHint = ({ repo, pinned, basePath, expressions, releases, loading, expansion }) => {
+// expansion is locked to, else the latest release, else HEAD. expansion is undefined until it's read and null when it
+// can't be. releases is newest first, and null when they can't be read
+const ReferenceVersionHint = ({ repo, pinned, expressions, releases, loading, expansion }) => {
   const { t } = useTranslation()
   const { toggles } = React.useContext(OperationsContext) || {}
+  if(!isInRepo(expressions, repo.url + (pinned ? `${pinned}/` : ''), pinned) || (!pinned && expansion === null))
+    return null
+
   const locked = pinned ?
     null :
     getLockedRepoVersion(expansion, repo, Boolean(toggles?.EXPANSION_LOCKED_REPO_VERSION_TOGGLE))
   const getLatest = () => {
-    if(loading) return '…'
+    if(loading || !expansion) return '…'
     return releases ? releases[0] || 'HEAD' : t('reference.latest_released')
   }
-
-  if(!isInRepo(expressions, basePath, pinned))
-    return null
 
   return (
     <Typography

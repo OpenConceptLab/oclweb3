@@ -23,7 +23,7 @@ const LOCK = 'Locked: references added without a version resolve to this version
 
 const show = (props, toggles = {EXPANSION_LOCKED_REPO_VERSION_TOGGLE: true}) => {
   const html = renderToStaticMarkup(createElement(OperationsProvider, {value: {toggles}},
-    createElement(ReferenceVersionHint, {repo: LOINC, releases: ['2.82', '2.81', '2.80'], expansion: locked, basePath: CONCEPTS, expressions: [], ...props})))
+    createElement(ReferenceVersionHint, {repo: LOINC, releases: ['2.82', '2.81', '2.80'], expansion: locked, expressions: [], ...props})))
   return [html.replace(/<style[^>]*>.*?<\/style>/g, '').replace(/<[^>]*>/g, ''), html.includes(`aria-label="${LOCK}"`)]
 }
 
@@ -37,26 +37,31 @@ test('a reference pinned to a version resolves to that version', () => {
 })
 
 test("without a lock it's the latest release, as before", () => {
-  assert.deepEqual(show({expansion: undefined}), ['Resolves to 2.82.', false])
+  assert.deepEqual(show({expansion: {}}), ['Resolves to 2.82.', false])
   assert.deepEqual(show({repo: {url: '/orgs/CIEL/sources/CIEL/'}}), ['Resolves to 2.82.', false])
   assert.deepEqual(show({}, {EXPANSION_LOCKED_REPO_VERSION_TOGGLE: false}), ['Resolves to 2.82.', false])
 })
 
-test("without a lock or a release it's HEAD, but not before the releases are known or when they can't be read", () => {
-  assert.deepEqual(show({expansion: undefined, releases: []}), ['Resolves to HEAD.', false])
-  assert.deepEqual(show({expansion: undefined, releases: [], loading: true}), ['Resolves to ….', false])
-  assert.deepEqual(show({expansion: undefined, releases: null}), ['Resolves to latest released.', false])
+test("without a lock or a release it's HEAD", () => {
+  assert.deepEqual(show({expansion: {}, releases: []}), ['Resolves to HEAD.', false])
+  assert.deepEqual(show({expansion: {}, releases: null}), ['Resolves to latest released.', false]) // they couldn't be read
 })
 
-test('it only says what it knows: the version that concepts of the repo picked resolve to', () => {
+test("it doesn't guess before the lock and the releases are known, or when the lock can't be read", () => {
+  assert.deepEqual(show({expansion: undefined}), ['Resolves to ….', false])
+  assert.deepEqual(show({expansion: {}, releases: [], loading: true}), ['Resolves to ….', false])
+  assert.deepEqual(show({expansion: null}), ['', false])
+  assert.deepEqual(show({expansion: null, pinned: '2.81'}), ['Resolves to 2.81.', false])
+})
+
+test('it only speaks for concepts and mappings of the repo picked', () => {
   const says = (...expressions) => show({expressions})[0]
-  assert.equal(says(CONCEPTS), 'Resolves to 2.80.')
-  assert.equal(says(`${CONCEPTS}718-7/`, `${CONCEPTS}4548-4`), 'Resolves to 2.80.')
-  assert.equal(says(`${CONCEPTS}?q=a/b&conceptClass=Lab`), 'Resolves to 2.80.')
+  for(const own of [CONCEPTS, `${CONCEPTS}718-7/`, `${CONCEPTS}4548-4`, `${CONCEPTS}?q=a/b&conceptClass=Lab`, `${LOINC.url}mappings/1/`])
+    assert.equal(says(`${CONCEPTS}718-7/`, own), 'Resolves to 2.80.', own)
   // another repo, a version of this one, or a concept's own version, which the API looks for in other releases too
   for(const other of ['/orgs/CIEL/sources/CIEL/concepts/1/', `${LOINC.url}2.82/concepts/718-7/`, `${CONCEPTS}718-7/12/`])
     assert.equal(says(`${CONCEPTS}4548-4/`, other), '', other)
   // a pinned reference names its version, whatever concept version it names
-  const basePath = `${LOINC.url}2.81/concepts/`
-  assert.equal(show({pinned: '2.81', basePath, expressions: [`${basePath}718-7/12/`]})[0], 'Resolves to 2.81.')
+  assert.equal(show({pinned: '2.81', expressions: [`${LOINC.url}2.81/concepts/718-7/12/`]})[0], 'Resolves to 2.81.')
+  assert.equal(show({pinned: '2.81', expressions: [`${CONCEPTS}718-7/`]})[0], '')
 })
