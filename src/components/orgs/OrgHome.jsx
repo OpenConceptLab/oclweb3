@@ -8,6 +8,8 @@ import { getCurrentUser, getErrorDetail, isAdminUser, refreshCurrentUserCache } 
 import { ROLE_ADMIN } from '../../common/orgRoles';
 import usePins from '../../hooks/usePins';
 import { OperationsContext } from '../app/LayoutContext';
+import PluginExtension from '../common/PluginExtension';
+import { loadOrgProfileExtension } from '../../common/plugins/loader';
 import CommonTabs from '../common/CommonTabs';
 import DeleteEntityDialog from '../common/DeleteEntityDialog'
 import Search from '../search/Search';
@@ -172,6 +174,7 @@ const OrgHome = () => {
                 }
               </div>
               <Paper component='div' className='col-xs-12' sx={{height: 'calc(var(--app-height) - 228px)', width: '272px !important', borderLeft: '0.5px solid', borderTop: '0.5px solid', borderColor: 'surface.nv80', borderRadius: '0 0 10px 0', boxShadow: 'none', padding: '16px', overflow: 'auto', backgroundColor: 'default.main'}}>
+                <PluginExtension load={loadOrgProfileExtension} org={org} members={members} />
                 <OrgSummary org={org} members={members} />
               </Paper>
             </React.Fragment>

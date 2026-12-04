@@ -34,6 +34,7 @@ import URLRegistry from '../url-registry/URLRegistry'
 import SigninRedirect from './SigninRedirect'
 import SignupRedirect from './SignupRedirect'
 import OrgCreate from '../orgs/OrgCreate'
+import OrgSettings from '../orgs/OrgSettings'
 import ImportHome from '../imports/ImportHome'
 import ConceptsComparison from '../concepts/ConceptsComparison'
 import MappingsComparison from '../mappings/MappingsComparison'
@@ -285,6 +286,7 @@ const App = props => {
               <AuthenticationRequiredRoute path={`/users/:user/:tab(${orgTabsStr})?`} component={UserHomeByUser} />
               <AuthenticationRequiredRoute exact path='/orgs/new' component={OrgCreate} />
               <AuthenticationRequiredRoute exact path='/orgs/:org/edit' component={OrgCreate} />
+              <AuthenticationRequiredRoute exact path='/orgs/:org/settings/:section?' component={OrgSettings} />
               <Route path={`/orgs/:org/:tab(${orgTabsStr})?`} render={({ match }) => <OrgHome key={match.params.org} />} />
               <Route exact path='/403' component={Error403} />
               <Route component={Error404} />
