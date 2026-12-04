@@ -23,25 +23,12 @@ import {
   Typography
 } from '@mui/material';
 import {
-  Add as AddIcon,
-  AspectRatio as ExpansionIcon,
-  AttachFile as ExternalExportIcon,
   CheckCircleOutlined as DefaultIcon,
-  ContentCopy as CopyIcon,
-  DeleteOutlined as DeleteIcon,
-  Download as ExportIcon,
-  EditOutlined as EditIcon,
   ExpandLess as CollapseIcon,
   ExpandMore as ExpandIcon,
   InfoOutlined as InfoIcon,
-  ListAlt as AttributesIcon,
   MoreVert as MoreVertIcon,
-  NewReleases as ReleaseIcon,
-  OpenInNew as OpenInNewIcon,
-  Summarize as SummaryIcon,
   Sync as ProcessingIcon,
-  Visibility as VisibilityIcon,
-  LayersClear as ClearProcessingIcon,
   WarningAmberOutlined as WarningIcon
 } from '@mui/icons-material';
 import find from 'lodash/find';
@@ -55,8 +42,6 @@ import {
   dropVersion,
   formatDate,
   headFirst,
-  isLoggedIn,
-  isStaffUser,
   toFullAPIURL
 } from '../../common/utils';
 import { OperationsContext } from '../app/LayoutContext';
@@ -79,6 +64,7 @@ import RebuildExpansionDialog from './RebuildExpansionDialog';
 import { closeIfShowing, createRebuildGuard, getRebuildOutcome, withoutExpansionState } from './rebuildExpansion';
 import ReindexVersionDialog from './ReindexVersionDialog';
 import RepoVersionRowMenu from './RepoVersionRowMenu';
+import { getExpansionMenuItems, getVersionMenuItems } from './collectionVersionMenus';
 import { useNoticeLocks } from '../common/NoticeLocks';
 import { useResourceNoticeLookup, useResourceNotices } from '../common/useNotices';
 import { showRefusalNotice } from '../common/LimitNotice';
@@ -87,7 +73,7 @@ import VersionStatusIndicator from './VersionStatusIndicator';
 import GAService from '../../services/GAService';
 import { PROCESSING_POLL_INTERVAL_MS, useProcessingVersions } from '../../hooks/useProcessingState';
 import useQueuedTasks from '../../hooks/useQueuedTasks';
-import { PROCESSING_QUERY_PARAMS, areSeedStagesComplete, isExportAvailable, isProcessing as isExpansionProcessing, isVersionProcessing } from './processingStages';
+import { PROCESSING_QUERY_PARAMS, isProcessing as isExpansionProcessing, isVersionProcessing } from './processingStages';
 import {
   REPO_VERSIONS_PAGE_SIZE,
   bodyCellSx,
@@ -648,97 +634,46 @@ const CollectionVersionsTab = ({
   };
   const closeExpansionMenu = () => setExpansionMenu({ anchorEl: null, version: null, expansion: null });
 
-  const buildRowMenuItems = version => {
-    const versionKey = getVersionKey(version);
-    const isHead = isHeadVersion(version);
-    const released = Boolean(version.released);
-    const versionExpansions = expansionsByVersion[versionKey] || [];
-    const canDeleteVersion = !isHead && !released && versionExpansions.length === 0;
-    const processing = isVersionProcessing(version);
-    const processingReason = t('repo.action_disabled_while_processing');
-    const exportPending = processing && !isExportAvailable(version);
-    // Compare reads the version's content, which isn't there until seeding ends.
-    const seedPending = processing && !areSeedStagesComplete(version);
-
-    const items = [
-      { key: 'explore', label: t('repo.explore_version'), icon: <VisibilityIcon />, onClick: () => onVersionChange?.(version) },
-      { key: 'attributes', label: t('common.view_attributes'), icon: <AttributesIcon />, onClick: () => setAttributesVersion(version) },
-      { key: 'copy', label: t('common.copy_api_url'), icon: <CopyIcon />, onClick: () => copyVersionURL(version) },
-      { key: 'export', label: t('repo.export_version'), icon: <ExportIcon />, disabled: !isLoggedIn() || exportPending, tooltip: exportPending ? t('repo.export_not_ready_tooltip') : undefined, onClick: () => setExportVersion(version) },
-      { key: 'external-exports', label: t('repo.external_exports'), icon: <ExternalExportIcon />, disabled: !isLoggedIn() || isHead, onClick: () => setExternalExportsVersion(version) },
-      { key: 'compare', label: t('repo.compare_with_previous'), icon: <OpenInNewIcon />, disabled: !getPreviousVersionURL(version) || seedPending, tooltip: seedPending ? t('repo.action_disabled_until_seeded') : undefined, onClick: () => compareVersion(version) },
-      { divider: true },
-      { key: 'new-expansion', label: t('repo.new_expansion'), icon: <AddIcon />, disabled: processing, tooltip: processing ? processingReason : undefined, onClick: () => setExpansionFormState({ open: true, version, copyFrom: null }) },
-      { key: 'manage-expansions', label: t('repo.expansions'), icon: <ExpansionIcon />, disabled: !versionExpansions.length, onClick: () => toggleVersionExpand(version) }
-    ];
-
-    if (hasAccess) {
-      items.push(
-        { divider: true },
-        { key: 'edit', label: t('common.edit'), icon: <EditIcon />, disabled: !isHead && processing, tooltip: (!isHead && processing) ? processingReason : undefined, lock: lockFor(isHead ? 'editRepo' : 'editVersion'), onClick: () => editVersion(version) },
-        { key: 'release', label: released ? t('repo.unrelease_version') : t('repo.release_version'), icon: <ReleaseIcon />, disabled: isHead || processing, tooltip: processing ? processingReason : undefined, lock: isHead ? null : lockFor('releaseVersion'), onClick: () => onReleaseVersion?.(version) },
-        { key: 'recompute-summary', label: t('repo.recompute_summary'), icon: <SummaryIcon />, disabled: processing, tooltip: processing ? processingReason : undefined, onClick: () => computeSummary(version) }
-      );
+  const buildRowMenuItems = version => getVersionMenuItems({
+    t, version, hasAccess, lockFor,
+    expansions: expansionsByVersion[getVersionKey(version)] || [],
+    on: {
+      explore: onVersionChange,
+      viewAttributes: setAttributesVersion,
+      copyURL: copyVersionURL,
+      exportVersion: setExportVersion,
+      viewExternalExports: setExternalExportsVersion,
+      compare: compareVersion,
+      addExpansion: () => setExpansionFormState({ open: true, version, copyFrom: null }),
+      toggleExpansions: toggleVersionExpand,
+      edit: editVersion,
+      release: onReleaseVersion,
+      recomputeSummary: computeSummary,
+      clearProcessing: setClearProcessingVersion,
+      remove: onDeleteVersion
     }
-
-    if (isStaffUser() && processing) {
-      items.push(
-        { divider: true },
-        { key: 'clear-processing', label: t('repo.clear_processing'), icon: <ClearProcessingIcon />, onClick: () => setClearProcessingVersion(version) }
-      );
-    }
-
-    if (hasAccess) {
-      items.push(
-        { divider: true },
-        { key: 'delete', label: t('repo.delete_repo_version'), icon: <DeleteIcon />, disabled: !canDeleteVersion || processing, tooltip: processing ? processingReason : undefined, lock: canDeleteVersion ? lockFor('deleteVersion') : null, danger: true, onClick: () => onDeleteVersion?.(version) }
-      );
-    }
-
-    return items;
-  };
+  });
 
   const buildExpansionMenuItems = () => {
     const { version, expansion } = expansionMenu;
     if (!version || !expansion) return [];
 
-    const processing = isExpansionProcessing(expansion) || isVersionProcessing(version) ||
-      getExpansionProcessingState(expansion) === 'processing';
-    const processingReason = t('repo.action_disabled_while_processing');
-
-    const items = [];
-    if (!expansion.default) {
-      items.push({ key: 'set-default', label: t('repo.set_as_default'), disabled: processing, tooltip: processing ? processingReason : undefined, lock: lockFor('editExpansions'), onClick: () => onMarkExpansionDefault(version, expansion) });
-    }
-    items.push(
-      { key: 'create-similar', label: t('repo.create_similar'), disabled: processing, tooltip: processing ? processingReason : undefined, onClick: () => {
-        GAService.recordActionEvent('Expansion', 'create_similar_expansion', expansion.mnemonic || expansion.url, { expansion: expansion.url });
-        setExpansionFormState({ open: true, version, copyFrom: expansion });
-      } },
-      { key: 'rebuild', label: t('repo.rebuild'), disabled: processing, tooltip: processing ? processingReason : undefined, lock: lockFor('editExpansions'), onClick: () => setRebuildExpansion({ ...expansion, __version: version }) },
-      { key: 'details', label: t('common.details'), onClick: () => setDetailsExpansion(expansion) }
-    );
-    if (isStaffUser()) {
-      [
-        { contentType: 'concepts', label: t('repo.reindex_concepts') },
-        { contentType: 'mappings', label: t('repo.reindex_mappings') }
-      ].forEach(({ contentType, label }) => {
-        const wip = reindexWip[getReindexKey(expansion.url, contentType)];
-        items.push({
-          key: `reindex-${contentType}`,
-          label,
-          disabled: Boolean(wip) || processing,
-          tooltip: wip
-            ? (wip.taskId ? t('repo.reindex_in_progress_tooltip_with_id', { id: wip.taskId }) : t('repo.reindex_in_progress_tooltip'))
-            : (processing ? processingReason : undefined),
-          onClick: () => setReindexTarget({ targetUrl: expansion.url, repoId: expansion.mnemonic, contentType, indexPath: 'index' })
-        });
-      });
-    }
-    items.push(
-      { key: 'delete', label: t('common.delete_label'), danger: true, disabled: Boolean(expansion.default) || processing, tooltip: processing ? processingReason : undefined, lock: expansion.default ? null : lockFor('editExpansions'), onClick: () => setDeleteExpansion({ ...expansion, __version: version }) }
-    );
-    return items;
+    return getExpansionMenuItems({
+      t, expansion, hasAccess, lockFor,
+      processing: isExpansionProcessing(expansion) || isVersionProcessing(version) || getExpansionProcessingState(expansion) === 'processing',
+      getReindexWip: contentType => reindexWip[getReindexKey(expansion.url, contentType)],
+      on: {
+        setDefault: () => onMarkExpansionDefault(version, expansion),
+        createSimilar: () => {
+          GAService.recordActionEvent('Expansion', 'create_similar_expansion', expansion.mnemonic || expansion.url, { expansion: expansion.url });
+          setExpansionFormState({ open: true, version, copyFrom: expansion });
+        },
+        rebuild: () => setRebuildExpansion({ ...expansion, __version: version }),
+        viewDetails: () => setDetailsExpansion(expansion),
+        reindex: contentType => setReindexTarget({ targetUrl: expansion.url, repoId: expansion.mnemonic, contentType, indexPath: 'index' }),
+        remove: () => setDeleteExpansion({ ...expansion, __version: version })
+      }
+    });
   };
 
   const getExpansionProcessingState = React.useCallback(
@@ -880,11 +815,11 @@ const CollectionVersionsTab = ({
             )}
           </TableCell>
           <TableCell align="right" sx={{ ...bodyCellSx, width: '1%', whiteSpace: 'nowrap' }}>
-            {hasAccess && (
+            <Tooltip title={t('common.actions')}>
               <IconButton size="small" onClick={event => openRowMenu(event, version)}>
                 <MoreVertIcon fontSize="small" />
               </IconButton>
-            )}
+            </Tooltip>
           </TableCell>
         </TableRow>
         <TableRow>
