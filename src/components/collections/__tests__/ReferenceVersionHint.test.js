@@ -47,10 +47,11 @@ test("without a lock or a release it's HEAD", () => {
   assert.deepEqual(show({expansion: {}, releases: null}), ['Resolves to latest released.', false]) // they couldn't be read
 })
 
-test("it doesn't guess before the lock and the releases are known, or when the lock can't be read", () => {
+test("it doesn't guess before the lock and the releases are known, or when the lock can't be read or is changing", () => {
   assert.deepEqual(show({expansion: undefined}), ['Resolves to ….', false])
   assert.deepEqual(show({expansion: {}, releases: [], loading: true}), ['Resolves to ….', false])
   assert.deepEqual(show({expansion: null}), ['', false])
+  assert.deepEqual(show({expansion: {...locked, is_processing: true}}), ['', false])
   assert.deepEqual(show({expansion: null, pinned: '2.81'}), ['Resolves to 2.81.', false])
 })
 

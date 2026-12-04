@@ -68,9 +68,11 @@ const formatErrorMessage = message => {
 
 // ---- component ----
 
-// expansionUrl is that of the default expansion of the collection's HEAD
-const AddReferencesDialog = ({ open, onClose, collectionUrl, expansionUrl, onSuccess }) => {
+const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   const { t } = useTranslation()
+  // CollectionVersionReferencesView (matched by /HEAD/references/) is read-only;
+  // strip any version segment so the request hits CollectionReferencesView which handles PUT.
+  const headUrl = collectionUrl.replace(/\/HEAD\//i, '/')
 
   // Seed (source or collection to pull from)
   const [seeds, setSeeds] = React.useState([])
@@ -117,18 +119,19 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansionUrl, onSuc
     }
   }, [open])
 
-  // Its locks decide what a reference without a version resolves to. A rebuild or another reference changes them,
-  // so it's read each time the dialog opens: undefined until then, null when it can't be read
-  const [expansion, setExpansion] = React.useState()
+  // The locks of the collection's default expansion decide what a reference without a version resolves to. They change
+  // with a rebuild, another reference or another default, so they're read each time the dialog opens
+  const [expansion, setExpansion] = React.useState() // undefined until it's read, null when it can't be
   React.useEffect(() => {
     if (!open) return
-    setExpansion(expansionUrl ? undefined : {})
-    if (!expansionUrl) return
     let isCurrent = true
-    APIService.new().overrideURL(expansionUrl).get(null, null, { verbose: true })
-      .then(response => { if (isCurrent) setExpansion(response?.data?.url ? { ...response.data, default: true } : null) })
+    const read = url => APIService.new().overrideURL(url).get().then(response => response?.data?.url ? response.data : null)
+    setExpansion(undefined)
+    read(headUrl)
+      .then(collection => collection?.expansion_url ? read(collection.expansion_url) : collection && {})
+      .then(data => { if (isCurrent) setExpansion(data && { ...data, default: true }) })
     return () => { isCurrent = false }
-  }, [open, expansionUrl])
+  }, [open, headUrl])
 
   const seedSearchTimer = React.useRef(null)
   const handleSeedInputChange = (_, value) => {
@@ -211,10 +214,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansionUrl, onSuc
     setError(null)
     setResults(null)
     setResultsExclude(includeExclude === 'exclude')
-    // CollectionVersionReferencesView (matched by /HEAD/references/) is read-only;
-    // strip any version segment so the request hits CollectionReferencesView which handles PUT.
-    const refsUrl = collectionUrl.replace(/\/HEAD\//i, '/') + 'references/'
-    APIService.new().overrideURL(refsUrl)
+    APIService.new().overrideURL(headUrl + 'references/')
       .put(
         { data: { expressions: expressionList, ...(includeExclude === 'exclude' && { exclude: true }) }, cascade: cascadeRequest.cascade },
         null,
@@ -248,7 +248,9 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, expansionUrl, onSuc
   // Lock the form only when nothing failed (unresolved references are saved too) or async-accepted.
   // Failures keep the form editable so the user can fix the expression and resubmit.
   const formLocked = isPending || (hasResults && addedCount + unresolvedCount > 0 && failedCount === 0)
-  const canSubmit = !submitting && !formLocked && expressionList.length > 0
+  const isVersionMissing = mode === 'ids' && pinVersion && !selectedVersion
+  const canSubmit = !submitting && !formLocked && !isVersionMissing && expressionList.length > 0
+
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>

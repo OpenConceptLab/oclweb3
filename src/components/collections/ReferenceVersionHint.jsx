@@ -14,11 +14,13 @@ const isInRepo = (expressions, baseURL, pinned) => {
 
 // The version of the repo new references resolve to: the one they're pinned to, else the one the collection's
 // expansion is locked to, else the latest release, else HEAD. expansion is undefined until it's read and null when it
-// can't be. releases is newest first, and null when they can't be read
+// can't be, and its locks change while it's processing. releases is newest first, and null when they can't be read
 const ReferenceVersionHint = ({ repo, pinned, expressions, releases, loading, expansion }) => {
   const { t } = useTranslation()
   const { toggles } = React.useContext(OperationsContext) || {}
-  if(!isInRepo(expressions, repo.url + (pinned ? `${pinned}/` : ''), pinned) || (!pinned && expansion === null))
+  if(!isInRepo(expressions, repo.url + (pinned ? `${pinned}/` : ''), pinned))
+    return null
+  if(!pinned && (expansion === null || expansion?.is_processing))
     return null
 
   const locked = pinned ?
