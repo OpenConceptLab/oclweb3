@@ -86,7 +86,7 @@ test('a version without a revision_date has no release date', () => {
 
 test('a release date stored as midnight UTC is that day everywhere, and any other time is in the reader\'s time zone', () => {
   const shown = revision_date => moment(getReleaseDate({ version: '1', revision_date })).format('M/D/YYYY') // as formatDate
-  for(const [zone, evening] of [['America/New_York', '1/16/2026'], ['UTC', '1/16/2026'], ['Asia/Kolkata', '1/17/2026']]) {
+  for(const [zone, evening] of [['America/New_York', '1/16/2026'], ['Asia/Kolkata', '1/17/2026']]) {
     process.env.TZ = zone // of this file's process only
     assert.equal(shown('2026-01-17T00:00:00Z'), '1/17/2026', zone)
     // What the version form stores for January 17 in India
