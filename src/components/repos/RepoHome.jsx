@@ -197,7 +197,8 @@ const RepoHome = () => {
       return
     setStatus(newStatus)
     setLoading(false)
-    setRepoState({repo: _repo, repoRoute: route})
+    // without a repository there's nothing to choose a tab by, so the address keeps its own
+    setRepoState({repo: _repo, repoRoute: _repo?.url ? route : null})
     if(!isCollection)
       setContextRepo(_repo)
     if((!sameRepoAsBefore || !owner) && _repo?.owner_url)
