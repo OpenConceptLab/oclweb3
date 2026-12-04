@@ -48,6 +48,7 @@ import find from 'lodash/find';
 import get from 'lodash/get';
 import isEqual from 'lodash/isEqual';
 import map from 'lodash/map';
+import omit from 'lodash/omit';
 
 import APIService from '../../services/APIService';
 import {
@@ -188,7 +189,7 @@ const CollectionVersionsTab = ({
   const [pageSize, setPageSize] = React.useState(REPO_VERSIONS_PAGE_SIZE);
   const [isLoadingVersions, setIsLoadingVersions] = React.useState(true);
 
-  const [expansionsByVersion, setExpansionsByVersion] = React.useState({});
+  const [loadedExpansions, setLoadedExpansions] = React.useState({});
   const [loadingByVersion, setLoadingByVersion] = React.useState({});
   const [versionOverrides, setVersionOverrides] = React.useState({});
   const [repoUpdatesByExpansion, setRepoUpdatesByExpansion] = React.useState({});
@@ -212,7 +213,8 @@ const CollectionVersionsTab = ({
 
   const fetchedRepoUpdatesRef = React.useRef(new Set());
   const expansionReadsRef = React.useRef({});
-  const readCheckingHealthRef = React.useRef(null);
+  const healthPollsRef = React.useRef({});
+  const readHealthRef = React.useRef(null);
   const tableContainerRef = React.useRef(null);
   const loadedVersionsOnceRef = React.useRef(false);
   const refreshedVersionsRef = React.useRef(false);
@@ -238,6 +240,8 @@ const CollectionVersionsTab = ({
         refreshedVersionsRef.current = loadedVersionsOnceRef.current;
         loadedVersionsOnceRef.current = true;
         setVersions(_versions);
+        // the answer has a default that was set here, and a later edit must show; HEAD is read on its own
+        setVersionOverrides(prev => omit(prev, map(_versions.filter(version => !isHeadVersion(version)), getVersionKey)));
         setTotalCount(parseInt(response?.headers?.['num_found'] || _versions.length || 0));
       })
       .finally(() => setIsLoadingVersions(false));
@@ -285,6 +289,13 @@ const CollectionVersionsTab = ({
 
   const { versions: displayVersions } = useProcessingVersions(rawDisplayVersions);
 
+  // which expansion is the default follows the version, which can change without its expansions being read again
+  const expansionsByVersion = React.useMemo(() => Object.fromEntries(
+    displayVersions.map(version => [version, loadedExpansions[getVersionKey(version)]])
+      .filter(([, expansions]) => expansions)
+      .map(([version, expansions]) => [getVersionKey(version), formatExpansions(version, expansions)])
+  ), [displayVersions, loadedExpansions]);
+
   // a row's details span the whole table, which can be wider than a phone, so they are held to the visible width
   React.useLayoutEffect(() => {
     const element = tableContainerRef.current;
@@ -299,7 +310,7 @@ const CollectionVersionsTab = ({
   // onlyIfChanged: an answer with nothing new leaves the list alone, so a row someone closed isn't opened again by it
   const fetchExpansions = React.useCallback((version, force = false, onlyIfChanged = false) => {
     const versionKey = getVersionKey(version);
-    if (!versionKey || (!force && (loadingByVersion[versionKey] || expansionsByVersion[versionKey]))) return;
+    if (!versionKey || (!force && (loadingByVersion[versionKey] || loadedExpansions[versionKey]))) return;
 
     const versionURL = getVersionEndpoint(version);
     if (!versionURL || !isCollectionURL(versionURL)) return;
@@ -316,12 +327,11 @@ const CollectionVersionsTab = ({
         if (expansionReadsRef.current[versionKey] !== read) return;
         // a failed refresh keeps its cache; a failed first load caches an empty list, so it isn't retried in a loop
         const data = Array.isArray(response?.data) ? response.data : null;
-        const expansions = formatExpansions(version, data || []);
-        setExpansionsByVersion(prev => ((data || !prev[versionKey]) && !(onlyIfChanged && isEqual(prev[versionKey], expansions))
-          ? { ...prev, [versionKey]: expansions } : prev));
+        setLoadedExpansions(prev => ((data || !prev[versionKey]) && !(onlyIfChanged && isEqual(prev[versionKey], data))
+          ? { ...prev, [versionKey]: data || [] } : prev));
         setLoadingByVersion(prev => ({ ...prev, [versionKey]: false }));
       });
-  }, [expansionsByVersion, loadingByVersion]);
+  }, [loadedExpansions, loadingByVersion]);
 
   React.useEffect(() => {
     displayVersions.forEach(version => fetchExpansions(version));
@@ -530,21 +540,28 @@ const CollectionVersionsTab = ({
   const checkingHealthVersions = showMarks ? displayVersions.filter(
     version => isCheckingHealth(version, findDefaultExpansion(version, expansionsByVersion[getVersionKey(version)]))
   ) : [];
-  const checkingHealthKey = map(checkingHealthVersions, 'expansion_url').join();
-  readCheckingHealthRef.current = () => checkingHealthVersions.forEach(version => {
-    if (!loadingByVersion[getVersionKey(version)]) fetchExpansions(version, true, true);
-  });
-  React.useEffect(
-    () => checkingHealthKey ? pollHealth(() => readCheckingHealthRef.current(), PROCESSING_POLL_INTERVAL_MS) : undefined,
-    [checkingHealthKey]
-  );
+  const checkingHealthURLs = map(checkingHealthVersions, 'expansion_url');
+  readHealthRef.current = url => {
+    const version = find(checkingHealthVersions, { expansion_url: url });
+    if (version && !loadingByVersion[getVersionKey(version)]) fetchExpansions(version, true, true);
+  };
+  React.useEffect(() => {
+    const polls = healthPollsRef.current;
+    Object.keys(polls).filter(url => !checkingHealthURLs.includes(url)).forEach(url => {
+      polls[url]();
+      delete polls[url];
+    });
+    checkingHealthURLs.filter(url => !polls[url]).forEach(url => {
+      polls[url] = pollHealth(() => readHealthRef.current(url), PROCESSING_POLL_INTERVAL_MS);
+    });
+  }, [checkingHealthURLs.join()]);
+  React.useEffect(() => () => Object.values(healthPollsRef.current).forEach(stop => stop()), []);
 
   const onMarkExpansionDefault = (version, expansion) => {
     APIService.new().overrideURL(getVersionEndpoint(version)).put({ expansion_url: expansion.url }).then(response => {
       if (response?.status === 200) {
         const versionKey = getVersionKey(version);
         setVersionOverrides(prev => ({ ...prev, [versionKey]: { ...(prev[versionKey] || {}), expansion_url: expansion.url } }));
-        setExpansionsByVersion(prev => ({ ...prev, [versionKey]: formatExpansions({ ...version, expansion_url: expansion.url }, prev[versionKey] || []) }));
         setAlert({ severity: 'success', message: t('repo.default_expansion_updated') });
         onDataChange?.();
       } else if (!showRefusalNotice(response)) {

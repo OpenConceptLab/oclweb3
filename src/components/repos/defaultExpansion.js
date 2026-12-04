@@ -5,7 +5,7 @@ export const findDefaultExpansion = (version, expansions) =>
 export const getDefaultExpansionLabel = (t, version, expansions) => {
   if(version?.expansion_url)
     return findDefaultExpansion(version, expansions)?.mnemonic || version.expansion_url.split('/').filter(Boolean).pop()
-  // its expansion is still to come, or is there before the version is read again with it as the default
-  const isComing = version?.autoexpand && (version.is_processing || !expansions?.length)
+  // its expansion is still to come, or is being built and becomes the default
+  const isComing = version?.autoexpand && (!expansions?.length || expansions.some(expansion => expansion.is_processing))
   return isComing ? t('repo.autoexpand') : t('common.none')
 }
