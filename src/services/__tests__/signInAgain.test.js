@@ -1,0 +1,92 @@
+/* global globalThis */
+import test, { beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+
+import { loadComponent, loadModule } from '../../common/__tests__/loadComponent.js'
+
+const axios = createRequire(import.meta.url)('axios')
+const APIService = loadComponent('services/APIService')
+const { fetchOwner } = loadModule('components/repos/owner')
+const { consumeOAuthReturnTo } = loadModule('common/utils')
+
+const storage = () => {
+  const saved = {}
+  return new Proxy(saved, {get: (_, key) => ({
+    getItem: name => saved[name] ?? null,
+    setItem: (name, value) => { saved[name] = String(value) },
+    removeItem: name => { delete saved[name] },
+  })[key] || saved[key]})
+}
+const APP = 'https://app.example.org'
+const PAGE = '/users/someone/sources/Lab/v1/concepts/123/'
+const REFUSED = {detail: 'Authentication credentials were not provided.'}
+const SOMEONE = {type: 'User', username: 'someone', name: 'Some One', url: '/users/someone/', email: 'someone@example.org'}
+const REPO = {id: 'Lab', url: '/users/someone/sources/Lab/', owner: 'someone', owner_type: 'User', owner_url: '/users/someone/'}
+
+// The API as the app sees it: a person's record is for people whose token it takes
+let asked
+axios.defaults.adapter = config => {
+  const path = axios.getUri({...config, params: undefined}).replace('https://api.example.org', '')
+  asked.push(path)
+  if(path.startsWith('/users/') && config.headers.Authorization !== 'Token good')
+    return Promise.reject(Object.assign(new Error('Request failed with status code 401'), {response: {status: 401, data: REFUSED, config}}))
+  return Promise.resolve({status: 200, data: path.startsWith('/users/') ? SOMEONE : {type: 'Organization', id: 'CIEL', url: path}, headers: {}, config})
+}
+
+// Signing in again takes a few steps, none of them awaited by the request that starts it
+const settle = async () => {
+  for(let i = 0; i < 20; i++)
+    await new Promise(resolve => setTimeout(resolve, 1))
+}
+
+beforeEach(() => {
+  asked = []
+  globalThis.localStorage = storage()
+  globalThis.sessionStorage = storage()
+  globalThis.document = {baseURI: APP + PAGE}
+  globalThis.window = {
+    API_URL: 'https://api.example.org', LOGIN_REDIRECT_URL: APP, OIDC_RP_CLIENT_ID: 'web', crypto: globalThis.crypto, btoa: globalThis.btoa,
+    location: {origin: APP, pathname: PAGE, search: '', href: APP + PAGE, reload: () => {}},
+  }
+})
+
+test('a visitor gets the answer to a request that needs an account, and stays on the page', async () => {
+  for(const ask of [() => APIService.users('someone'), () => APIService.new().overrideURL('/users/someone/events/')]) {
+    assert.deepEqual(await ask().get(), REFUSED)
+    const error = await ask().get(null, null, {}, true)
+    assert.deepEqual([error.response.status, error.response.data], [401, REFUSED])
+  }
+  await settle()
+  assert.equal(window.location.href, APP + PAGE)
+  assert.deepEqual(Object.keys(sessionStorage), [])
+})
+
+test("a person's repository names its owner to a visitor without asking for the person", async () => {
+  assert.deepEqual(await fetchOwner(REPO), {type: 'User', username: 'someone', url: '/users/someone/'})
+  assert.deepEqual(asked, [])
+  localStorage.setItem('token', 'good')
+  assert.deepEqual(await fetchOwner(REPO), SOMEONE)
+  assert.deepEqual(asked, ['/users/someone/'])
+})
+
+test('an organization is asked for by everybody', async () => {
+  const repo = {id: 'CIEL', url: '/orgs/CIEL/sources/CIEL/', owner: 'CIEL', owner_type: 'Organization', owner_url: '/orgs/CIEL/'}
+  assert.deepEqual(await fetchOwner(repo), {type: 'Organization', id: 'CIEL', url: '/orgs/CIEL/'})
+  localStorage.setItem('token', 'good')
+  await fetchOwner(repo)
+  assert.deepEqual(asked, ['/orgs/CIEL/', '/orgs/CIEL/'])
+})
+
+// The last one: the module signs somebody out once, and the page then leaves
+test('an expired session signs in again and comes back to the page, also after refusals as a visitor', async () => {
+  await APIService.users('someone').get()
+  await settle()
+  localStorage.setItem('token', 'expired')
+  localStorage.setItem('user', JSON.stringify(SOMEONE))
+  assert.equal(await APIService.users('someone').get(), undefined)
+  await settle()
+  assert.match(window.location.href, /^https:\/\/api\.example\.org\/users\/login\/\?client_id=web&/)
+  assert.equal(localStorage.getItem('token'), null)
+  assert.equal(consumeOAuthReturnTo(), PAGE)
+})

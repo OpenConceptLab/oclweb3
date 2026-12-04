@@ -15,7 +15,7 @@ import GAService from '../../services/GAService';
 import ProcessingBanner from './ProcessingBanner';
 import { useProcessingVersions } from '../../hooks/useProcessingState';
 import { PROCESSING_QUERY_PARAMS, isVersionProcessing } from './processingStages';
-import { dropVersion, toOwnerURI, currentUserHasAccess } from '../../common/utils';
+import { dropVersion, currentUserHasAccess } from '../../common/utils';
 import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, RESOURCE_TABS } from '../../common/repoRoute';
 import { WHITE } from '../../common/colors';
 
@@ -40,6 +40,7 @@ import CollectionVersionsTab from './CollectionVersionsTab';
 import SourceVersionsTab from './SourceVersionsTab';
 import { getVersionChange } from './versionChange';
 import { isPanelReady } from './panelReady';
+import { fetchOwner } from './owner';
 import ReferenceHome from '../references/ReferenceHome'
 import AddReferencesDialog from '../collections/AddReferencesDialog'
 import ExpansionDropDown from './ExpansionDropDown';
@@ -193,7 +194,7 @@ const RepoHome = () => {
   const applyRepoData = (_repo, newStatus, sameRepoAsBefore, hasReleasedVersion) => {
     if(!aliveRef.current || hasLeftVersion())
       return
-    if(route.version && (newStatus !== 200 || !_repo?.url)) {
+    if(route.version && newStatus !== 401 && (newStatus !== 200 || !_repo?.url)) {
       history.replace(buildRepoPath(route, {version: '', expansion: '', tab: '', resource: ''}))
       return
     }
@@ -203,8 +204,8 @@ const RepoHome = () => {
     setRepoState({repo: _repo, repoRoute: route})
     if(!isCollection)
       setContextRepo(_repo)
-    if(!sameRepoAsBefore)
-      fetchOwner()
+    if((!sameRepoAsBefore || !owner) && _repo?.owner_url)
+      fetchOwner(_repo).then(setOwner)
     const resolvingLatestVersion = !route.version && !route.resource
     if(!resolvingLatestVersion)
       fetchRepoSummary()
@@ -246,8 +247,13 @@ const RepoHome = () => {
     setExpansions([])
     setSelectedExpansion(false)
     APIService.new().overrideURL(getRepoFetchURL()).get(null, null, {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}, true).then(response => {
-      const newStatus = response?.status || response?.response?.status
-      const _repo = response?.data || response?.response?.data || {}
+      // The token was turned down, and the app is getting another: the address stays, to come back to
+      if(!response) {
+        setLoading(false)
+        return
+      }
+      const newStatus = response.status || response.response?.status
+      const _repo = response.data || response.response?.data || {}
       if(newStatus === 200)
         cacheVersion(_repo)
       applyRepoData(_repo, newStatus, sameRepoAsBefore, hasReleasedVersion)
@@ -309,12 +315,6 @@ const RepoHome = () => {
         setHeadVersion(_head)
         cacheVersion(_head)
       }
-    })
-  }
-
-  const fetchOwner = () => {
-    APIService.new().overrideURL(toOwnerURI(getURL())).get().then(response => {
-      setOwner(response?.data || {})
     })
   }
 

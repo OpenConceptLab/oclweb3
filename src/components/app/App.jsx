@@ -212,7 +212,7 @@ const App = props => {
               <Route path="/signup" component={SignupRedirect} />
               <Route exact path="/search" component={Search} />
               <Route exact path="/" component={Dashboard} />
-              <Route exact path="/imports" component={ImportHome} />
+              <AuthenticationRequiredRoute exact path="/imports" component={ImportHome} />
               {
                 UsageDashboard &&
                   <StaffUserRoute

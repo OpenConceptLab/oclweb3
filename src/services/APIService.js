@@ -180,7 +180,8 @@ class APIService {
     return this.send(request)
       .then(response => response || null)
       .catch(error => {
-        if(error?.response?.status === 401) {
+        // Only a token can have expired: to a visitor a 401 is an answer like any other
+        if(error?.response?.status === 401 && request.headers.Authorization) {
           renewOrSignOut()
         } else {
           if(raw)
