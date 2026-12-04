@@ -20,13 +20,16 @@ import get from 'lodash/get'
 import APIService from '../../services/APIService'
 import GAService from '../../services/GAService'
 import { WHITE } from '../../common/colors'
-import { refreshCurrentUserCache, refreshCurrentUserCapabilitiesCache, getCurrentUser } from '../../common/utils'
-import { hasCapabilityAccess } from '../../common/capabilities'
+import { getErrorDetail, isAdminUser, refreshCurrentUserCache } from '../../common/utils'
+import { ROLE_ADMIN } from '../../common/orgRoles'
 import { OperationsContext } from '../app/LayoutContext';
 import Button from '../common/Button'
 import RTEditor from '../common/RTEditor'
 import CustomAttributesForm from '../common/CustomAttributesForm'
 import HeaderLogo from '../common/HeaderLogo'
+import { showRefusalNotice } from '../common/LimitNotice'
+import { getLocks, isEntryPointLocked } from '../common/limitNoticePayload'
+import { useResourceNoticeLookup } from '../common/useNotices'
 
 import RepoCreateFormHeader from '../repos/RepoCreateFormHeader'
 import OrgIcon from './OrgIcon'
@@ -34,11 +37,10 @@ import OrgCreateNameAndDescription from './OrgCreateNameAndDescription'
 import OrgBannerField from './OrgBannerField'
 
 const ORG_DOCS_LINK = 'https://docs.openconceptlab.org/en/latest/oclapi/apireference/orgs.html'
-const ORG_BANNER_CAPABILITY = 'orgs.banner_file_size_kb'
 
 const FormSection = ({children, sx}) => (
   <Box
-    sx={{ padding: '24px', flexGrow: 1, bgcolor: 'background.paper', display: 'flex', width: 900, borderRadius: '10px', backgroundColor: WHITE, margin: '0 auto', border: '1px solid', borderColor: 'surface.nv80', flexDirection: 'column', ...sx }}
+    sx={{ padding: '24px', flexGrow: 1, bgcolor: 'background.paper', display: 'flex', width: 900, maxWidth: '100%', borderRadius: '10px', backgroundColor: WHITE, margin: '0 auto', border: '1px solid', borderColor: 'surface.nv80', flexDirection: 'column', ...sx }}
   >
     {children}
   </Box>
@@ -52,8 +54,12 @@ const OrgCreate = () => {
   const [model, setModel] = React.useState({...baseModel})
   const [org, setOrg] = React.useState(null)
   const [validationErrors, setValidationErrors] = React.useState({})
-  const [canEditBanner, setCanEditBanner] = React.useState(() => hasCapabilityAccess(getCurrentUser(), ORG_BANNER_CAPABILITY))
   const isEdit = Boolean(params.org)
+
+  const { notices, pending: noticesPending } = useResourceNoticeLookup(isEdit ? `/orgs/${params.org}/` : null)
+  const bannerLockedBy = notices.find(notice => isEntryPointLocked(getLocks([notice]), 'uploadOrgBanner'))
+  const savedBanner = org?.overview?.background?.image
+  const canEditBanner = isEdit && Boolean(org) && (isAdminUser() || org.user_role === ROLE_ADMIN) && !noticesPending && Boolean(savedBanner || !bannerLockedBy)
 
   const { setAlert } = React.useContext(OperationsContext);
 
@@ -122,24 +128,10 @@ const OrgCreate = () => {
           }
           isEdit ? onSuccess() : refreshCurrentUserCache(onSuccess)
         }
-        const orgService = path => APIService.new().overrideURL(response.data.url).appendToUrl(path)
-        const runStep = (request, label, next) => request.then(result => {
-          if(result?.status >= 200 && result?.status < 300)
-            return next()
-          const detail = typeof result === 'string' ? result : (result?.base64?.[0] || result?.detail || result?.error || t('org.error_update'))
-          setAlert({duration: 10000, message: `${label}: ${detail}`, severity: 'error'})
-        })
-        const uploadLogo = next => model?.logo?.base64 && model?.logo?.name ?
-          runStep(orgService('logo/').post(model.logo), t('common.logo'), next) :
-          next()
-        const updateBanner = next => {
-          if(model?.banner?.base64)
-            return runStep(orgService('banner/').post({base64: model.banner.base64, name: model.banner.name}), t('common.banner'), next)
-          if(model?.banner?.removed)
-            return runStep(orgService('banner/').delete(), t('common.banner'), next)
-          next()
-        }
-        uploadLogo(() => updateBanner(successCallback))
+        const onLogoSaved = () => saveBanner(response.data.url, successCallback)
+        model?.logo?.base64 && model?.logo?.name ?
+          APIService.new().overrideURL(response.data.url).appendToUrl('logo/').post(model.logo).then(onLogoSaved) :
+          onLogoSaved()
       }
       else {
         let error = compact(flatten(values(response)))
@@ -148,6 +140,23 @@ const OrgCreate = () => {
           error = error[0]
         setAlert({duration: 10000, message: `${response.status || field || "Error"}: ${error || response.data?.error || response.data?.detail || (isEdit ? t("org.error_update") : t("org.error_create"))}`, severity: 'error'})
       }
+    })
+  }
+
+  const saveBanner = (orgURL, onSuccess) => {
+    if(!model.banner) {
+      onSuccess()
+      return
+    }
+    const service = APIService.new().overrideURL(orgURL).appendToUrl('banner/')
+    const request = model.banner.base64 ? service.post(model.banner, null, {}, null, true) : service.delete(null, null, {}, null, true)
+    request.then(response => {
+      if(response?.status >= 200 && response?.status < 300)
+        onSuccess()
+      else if(showRefusalNotice(response))
+        setModel(prev => ({...prev, banner: null})) // the form shows the banner the organization still has
+      else
+        setAlert({duration: 10000, message: `${t('common.banner')}: ${getErrorDetail(response) || t('org.error_update')}`, severity: 'error'})
     })
   }
 
@@ -174,7 +183,6 @@ const OrgCreate = () => {
 
   React.useEffect(() => {
     fetchOrg()
-    refreshCurrentUserCapabilitiesCache(() => setCanEditBanner(hasCapabilityAccess(getCurrentUser(), ORG_BANNER_CAPABILITY)))
   }, [])
 
   return (
@@ -219,9 +227,10 @@ const OrgCreate = () => {
                 </Typography>
               </div>
               <OrgBannerField
-                bannerURL={model.banner?.removed ? null : (model.banner?.base64 || org?.overview?.background?.image)}
-                onUpload={(base64, name) => onChange('banner', {base64: base64, name: name})}
-                onRemove={() => onChange('banner', {removed: true})}
+                image={model.banner ? model.banner.base64 : savedBanner}
+                lockedBy={bannerLockedBy}
+                onUpload={base64 => onChange('banner', {base64})}
+                onRemove={() => onChange('banner', savedBanner ? {removed: true} : null)}
               />
             </FormSection>
         }
@@ -242,7 +251,7 @@ const OrgCreate = () => {
           <CustomAttributesForm extras={model.extras || []} onChange={onChangeExtras} onAdd={onAddExtras} />
         </FormSection>
         <Box
-          sx={{ flexGrow: 1, bgcolor: 'background.paper', display: 'flex', width: 900, borderRadius: '10px', backgroundColor: WHITE, margin: '0 auto', flexDirection: 'column' }}
+          sx={{ flexGrow: 1, bgcolor: 'background.paper', display: 'flex', width: 900, maxWidth: '100%', borderRadius: '10px', backgroundColor: WHITE, margin: '0 auto', flexDirection: 'column' }}
         >
           <div className='col-xs-12 padding-0' style={{marginTop: '16px'}}>
             <Button onClick={onSubmit} color='primary' label={isEdit ? t('common.update') : t('common.create')}/>
