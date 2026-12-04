@@ -29,7 +29,9 @@ const show = (path, props, notices = []) => renderToStaticMarkup(createElement(N
   createElement(loadComponent(path), {open: true, anchorEl: {}, onClose: () => {}, onClick: () => {}, hasAccess: true, ...props})))
 
 // MUI moves with the arrow keys between menu items only, and to a disabled one only if the list lets them have the focus
-const itemsOf = html => [...html.matchAll(/<(li|a)\b([^>]*role="menuitem"[^>]*)>(.*?)<\/\1>/g)].map(([, , attributes, content]) => ({
+const itemsOf = html => [...html.matchAll(/<(li|a)\b([^>]*role="menuitem"[^>]*)>(.*?)<\/\1>/g)].map(([, tag, attributes, content]) => ({
+  tag,
+  link: attributes.includes('href='),
   label: content.replace(/<style.*?<\/style>/g, '').replace(/<[^>]*>/g, ''),
   disabled: attributes.includes('aria-disabled="true"'),
   reason: attributes.match(/aria-description="([^"]*)"/)?.[1],
@@ -78,8 +80,17 @@ test('a locked item can have the focus, and says why it is locked', () => {
     assert.deepEqual(items.map(item => item.label), all)
     assert.deepEqual(items.filter(item => item.disabled).map(item => item.label), labels)
     assert.deepEqual(items.map(item => item.reason), items.map(item => item.disabled ? REASON : undefined))
+    assert.equal(items.some(item => item.disabled && item.link), false)
     assert.equal(list.disabledItemsFocusable, true) // eslint-disable-line spellcheck/spell-checker
   })
+})
+
+// The notices can arrive while the menu is open, and an item that became another element would lose the focus
+test('an item is the same element locked or not', () => {
+  const { LockableMenuItem } = loadModule('components/common/NoticeLocks')
+  const elementsOf = lock => renderToStaticMarkup(createElement(MenuList, {}, createElement(LockableMenuItem, {lock, href: '/edit'}, 'Edit')))
+    .replace(/<style.*?<\/style>|<svg.*?<\/svg>/g, '').match(/<\w+/g)
+  assert.deepEqual(elementsOf(REASON), elementsOf(null))
 })
 
 test("so can a reference's Delete, on a saved version too", () => {
