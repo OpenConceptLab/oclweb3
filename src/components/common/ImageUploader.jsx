@@ -72,10 +72,11 @@ const ImageUploader = props => {
       setUpImg(undefined);
       setCompletedCrop(null);
       const reader = new FileReader();
-      reader.addEventListener("load", () => setUpImg(reader.result));
-      const file = e.target.files[0];
+      const input = e.target;
+      const file = input.files[0];
+      reader.addEventListener("load", () => input.files[0] === file && setUpImg(reader.result)); // unless another was chosen since
       setFileName(file.name)
-      reader.readAsDataURL(e.target.files[0]);
+      reader.readAsDataURL(file);
     }
   };
 
