@@ -286,9 +286,9 @@ const RepoCreate = () => {
     service = isEdit ? service.put(payload) : service.post(payload)
     service.then(response => {
       if(isRepoSaved(response)) {
-        // a new repository, or a change of visibility, can change which content is read-only
-        if(!isEdit || response.data?.public_access !== repo?.public_access)
-          refreshNotices()
+        // a new repository, or a change of visibility, can change which content is read-only. Any save can be one: what the
+        // form was filled with may have changed elsewhere since.
+        refreshNotices()
         setAlert({duration: 2000, message: isEdit ? t('repo.success_update') : t('repo.success_create'), severity: 'success'})
         history.push(response.data.url)
       }
