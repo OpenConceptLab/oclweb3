@@ -85,8 +85,12 @@ const getIdentifierItems = identifier => {
 
 const linkItem = value => (isHttpURL(value) ? {text: value, href: value} : {text: value})
 
-// HEAD has none: it's a draft, whatever its revision_date
-export const getReleaseDate = version => ((version?.version || version?.id) === 'HEAD' ? '' : asText(version?.revision_date))
+// HEAD has none: it's a draft, whatever its revision_date.
+// Midnight UTC stands for a day, so it loses its time: as a date alone, formatDate shows that day in every time zone.
+// Any other time stays in the reader's time zone, as the version form stores what people type in theirs.
+export const getReleaseDate = version => (
+  (version?.version || version?.id) === 'HEAD' ? '' : asText(version?.revision_date).replace(/T00:00:00(\.0+)?(Z|\+00:00)$/, '')
+)
 
 // Rows of the "Source and license" section: only fields with a value, written out rather than raw JSON.
 // `release` carries the raw date; the component formats it.
