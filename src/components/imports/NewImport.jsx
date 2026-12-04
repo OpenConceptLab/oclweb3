@@ -60,8 +60,11 @@ class NewImport extends React.Component {
 
   canUseAdvanced = () => isStaffUser() || includes(this.state.permissions, 'users.bulk_import_advanced')
 
+  // `highest_limit`: the most any owner's repositories allow. The server checks the file against the owners it
+  // names, and a package against the person's own limit.
   getSizeLimitKB = () => {
-    const limit = get(find(this.state.capabilities, {name: 'imports.file_size_kb'}), 'limit')
+    const capability = find(this.state.capabilities, {name: 'imports.file_size_kb'})
+    const limit = this.state.type === 'npm' ? capability?.limit : (capability?.highest_limit ?? capability?.limit)
     return limit > 0 ? limit : null
   }
 

@@ -27,6 +27,8 @@ import ChangeOwnRoleDialog from './ChangeOwnRoleDialog'
 import LeaveOrgDialog from './LeaveOrgDialog'
 import RemoveMemberDialog from './RemoveMemberDialog'
 import LimitNotice, { takeRefusalNotice } from '../common/LimitNotice'
+import PluginExtension from '../../common/plugins/PluginExtension'
+import { loadOrgMembersExtension } from '../../common/plugins/loader'
 
 import { debounce } from 'lodash'
 import APIService from '../../services/APIService';
@@ -200,7 +202,10 @@ const EditMembers = ({onClose, org, members, onSaved}) => {
       }}
     >
       <DialogTitle sx={{p: 3, color: 'surface.dark', fontSize: '22px', textAlign: 'left', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1}}>
-        <span style={{minWidth: 0, overflowWrap: 'anywhere'}}>{t('org.edit_members')} {t('common.of')} <b>{org.name}</b></span>
+        <span style={{minWidth: 0, overflowWrap: 'anywhere'}}>
+          {t('org.edit_members')} {t('common.of')} <b>{org.name}</b>
+          <PluginExtension load={loadOrgMembersExtension} org={org} members={members} />
+        </span>
         {
           !adding &&
             <Button
