@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 const {
-  getAboutSections, getCheckLineKey, getOverviewDescription, getSourceRows, getVerification, getVerificationChecks, getVerificationNotes,
+  getAboutSections, getCheckLineKey, getOverviewDescription, getReleaseDate, getSourceRows, getVerification, getVerificationChecks, getVerificationNotes,
   hasAboutContent, isVerified
 } = await import('../aboutSections.js')
 
@@ -71,9 +71,15 @@ test('Source and license lists only fields with values, written out', () => {
   assert.deepEqual(rows.find(row => row.key === 'release').items, [{ release: true, text: '2026-01', date: '2026-01-17T00:00:00Z' }])
 })
 
-test('HEAD has no release row unless it has a release date', () => {
-  assert.equal(getSourceRows({ version: 'HEAD', publisher: 'X' }).some(row => row.key === 'release'), false)
-  assert.deepEqual(getSourceRows({ version: 'HEAD', revision_date: '2026-01-17' }).find(row => row.key === 'release').items, [{ release: true, text: '', date: '2026-01-17' }])
+test('HEAD has no release date, and no release row', () => {
+  assert.equal(getReleaseDate({ version: 'HEAD', revision_date: '2026-01-17' }), '')
+  assert.equal(getReleaseDate({ id: 'HEAD', revision_date: '2026-01-17' }), '')
+  assert.equal(getSourceRows({ version: 'HEAD', publisher: 'X', revision_date: '2026-01-17' }).some(row => row.key === 'release'), false)
+})
+
+test("a version's release date is its revision_date, or none", () => {
+  assert.equal(getReleaseDate(ICD11), '2026-01-17T00:00:00Z')
+  assert.equal(getReleaseDate({ version: '2026-01', updated_on: '2026-12-03T00:00:00Z', revision_date: null }), '')
 })
 
 test('the OID row reads the identifier in its common shapes', () => {
