@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const { getBaseURLs, getViewURL, getCompareURL, getSourceLabel } = await import('../comparisonLinks.js')
 const { createLocation } = (await import('history')).default
 const { parseRepoPath, buildRepoPath, getSourceURI, toHistoryPath } = await import('../../../common/repoRoute.js')
-const { getResourceIdFromUrl, getResourceURL } = await import('../../../common/uri.js')
+const { getResourceIdFromUrl, getResourceURL, getStoredId } = await import('../../../common/uri.js')
 
 const base1 = '/orgs/O/collections/C/HEAD/expansions/old/'
 const base2 = '/orgs/O/collections/C/HEAD/expansions/new/'
@@ -116,5 +116,21 @@ Object.entries(specialIds).forEach(([id, encoded]) => {
     const rewrite = path => new URL(createLocation(toHistoryPath(path) + '?uri=/orgs/O/sources/B/').pathname, 'https://app.example.org').pathname
     assert.equal(getRequestedPath(rewrite(pathname)), requested)
     assert.equal(getRequestedPath(rewrite(buildRepoPath(parseRepoPath(pathname)))), requested)
+  })
+})
+
+// A row of an expansion's list: the API shows the ID decoded, and stores it encoded
+const listRows = {
+  'a:b': ['/orgs/O/sources/B/concepts/a%3Ab/', `${base2}concepts/a%253Ab/`],
+  'a b': ['/orgs/O/sources/B/concepts/a b/', `${base2}concepts/a%20b/`],
+  'a%20b': ['/orgs/O/sources/B/concepts/a%2520b/', `${base2}concepts/a%252520b/`],
+}
+
+Object.entries(listRows).forEach(([id, [url, requested]]) => {
+  test(`a click on the list row of "${id}" asks the API for the ID it stored`, () => {
+    const route = parseRepoPath('/orgs/O/collections/C/HEAD/expansions/new/concepts')
+    const path = buildRepoPath(route, {tab: 'concepts', resource: getStoredId({id, url}, 'concepts')})
+    const rewritten = new URL(createLocation(toHistoryPath(path)).pathname, 'https://app.example.org').pathname
+    assert.equal(getRequestedPath(rewritten), requested)
   })
 })

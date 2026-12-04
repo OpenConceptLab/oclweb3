@@ -16,6 +16,7 @@ import ProcessingBanner from './ProcessingBanner';
 import { useProcessingVersions } from '../../hooks/useProcessingState';
 import { PROCESSING_QUERY_PARAMS, isVersionProcessing } from './processingStages';
 import { dropVersion, toOwnerURI, currentUserHasAccess } from '../../common/utils';
+import { getStoredId } from '../../common/uri';
 import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, RESOURCE_TABS } from '../../common/repoRoute';
 import { WHITE } from '../../common/colors';
 
@@ -459,7 +460,7 @@ const RepoHome = () => {
     setConceptForm(false)
     setMappingForm(false)
     setSeedItem(item || false)
-    replacePath({tab, resource: item?.id || ''})
+    replacePath({tab, resource: (item?.id && getStoredId(item, tab)) || ''})
   }
 
   const closeItem = () => {
@@ -621,7 +622,7 @@ const RepoHome = () => {
   const showConceptURL = (panelTab === 'concepts' && panelReady) ? resourceReadURL('concepts') : false
   const showMappingURL = (panelTab === 'mappings' && panelReady) ? resourceReadURL('mappings') : false
   const showReferenceURL = (panelTab === 'references' && panelReady) ? (getURL() + 'references/' + encodeURIComponent(route.resource) + '/') : false
-  const seed = (seedItem && String(seedItem.id) === String(route.resource)) ? seedItem : undefined
+  const seed = (seedItem && String(getStoredId(seedItem, panelTab)) === String(route.resource)) ? seedItem : undefined
   const isSplitView = conceptForm || mappingForm || showConceptURL || showMappingURL || showReferenceURL || versionForm
 
   const onVersionEditClick = () => isVersion && setVersionForm({edit: true, version: repo, expansions: []})
