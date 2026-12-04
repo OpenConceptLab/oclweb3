@@ -23,6 +23,8 @@ test('a version with expansions and no default says that it has none', () => {
   }
   // autoexpand only says what was asked for when the version was made
   assert.equal(label({...NONE, autoexpand: true}, [{...FIRST, auto: true}]), 'common.none')
+  // a version is busy with an export too, which gives it no default
+  assert.equal(label({...NONE, autoexpand: true, is_processing: true}, [FIRST]), 'common.none')
 })
 
 test('the default is named by its URL until the expansions have loaded', () => {
@@ -33,8 +35,8 @@ test('a version that will get its expansion says so until it has one', () => {
   const version = {...NONE, autoexpand: true}
   assert.equal(label(version, []), 'repo.autoexpand')
   assert.equal(label(version, undefined), 'repo.autoexpand')
-  // the expansions can load before a version being built is read again with its default
-  assert.equal(label({...version, is_processing: true}, [FIRST]), 'repo.autoexpand')
+  // one being built becomes the default, and can load before the version is read again with it
+  assert.equal(label(version, [{...FIRST, is_processing: true}]), 'repo.autoexpand')
 })
 
 test('a version without expansions or autoexpand has none', () => {
