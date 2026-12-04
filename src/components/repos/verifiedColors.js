@@ -6,4 +6,5 @@ export const VERIFIED_COLORS = {
   label: '#2f5e33',
   background: '#edf7ee',
   border: '#b9dcbb',
+  row: '#f7fbf7',
 };
