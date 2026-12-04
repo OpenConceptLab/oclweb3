@@ -16,7 +16,8 @@ import ProcessingBanner from './ProcessingBanner';
 import { useProcessingVersions } from '../../hooks/useProcessingState';
 import { PROCESSING_QUERY_PARAMS, isVersionProcessing } from './processingStages';
 import { dropVersion, currentUserHasAccess } from '../../common/utils';
-import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, RESOURCE_TABS } from '../../common/repoRoute';
+import { getStoredId } from '../../common/uri';
+import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, RESOURCE_TABS } from '../../common/repoRoute';
 import { WHITE } from '../../common/colors';
 
 import { OperationsContext } from '../app/LayoutContext';
@@ -76,7 +77,8 @@ const RepoHome = () => {
   const { t } = useTranslation()
   const location = useLocation()
   const history = useHistory()
-  const route = React.useMemo(() => parseRepoPath(location.pathname), [location.pathname])
+  const pathname = React.useMemo(() => window.location.pathname, [location])
+  const route = React.useMemo(() => parseRepoPath(pathname), [pathname])
   const TABS = [
     {key: 'concepts', label: t('concept.concepts')},
     {key: 'mappings', label: t('mapping.mappings')},
@@ -147,9 +149,25 @@ const RepoHome = () => {
 
   const replacePath = overrides => {
     const nextPath = buildRepoPath(route, overrides)
-    if(nextPath !== location.pathname)
-      history.replace(nextPath + (location.search || ''))
+    const nextSearch = 'resource' in overrides ? withSourceURI(location.search, '') : (location.search || '')
+    if(nextPath !== pathname || nextSearch !== (location.search || '')) {
+      panelSourceRef.current = null
+      history.replace(toHistoryPath(nextPath) + nextSearch)
+    }
   }
+
+  // The list rewrites the query string for its own filters and pages, which must not change the item that is open
+  const panelSourceRef = React.useRef(null)
+  const searchSourceURI = getSourceURI(location.search)
+  if(searchSourceURI)
+    panelSourceRef.current = {pathname, uri: searchSourceURI}
+  else if(panelSourceRef.current?.pathname !== pathname)
+    panelSourceRef.current = null
+  const panelSourceURI = panelSourceRef.current?.uri || ''
+  React.useEffect(() => {
+    if(panelSourceURI && !searchSourceURI)
+      history.replace(toHistoryPath(pathname) + withSourceURI(location.search, panelSourceURI) + (location.hash || ''))
+  }, [pathname, location.search])
 
   const pickExpansion = (list, version) =>
     (route.expansion && find(list, {mnemonic: route.expansion})) ||
@@ -357,7 +375,7 @@ const RepoHome = () => {
     fetchRepo(sameRepoAsBefore)
     if(!sameRepoAsBefore)
       fetchVersions()
-  }, [location.pathname])
+  }, [pathname])
 
   React.useEffect(() => {
     if(!route.version || route.version === 'HEAD' || !isRepoForRoute || headVersion || versionsLoading)
@@ -387,7 +405,7 @@ const RepoHome = () => {
   const onVersionChange = (version, reload=true, targetTab=null) => {
     const next = getVersionChange(route, version, {reload, tab: targetTab})
     const nextPath = buildRepoPath(route, {version: next.version, expansion: '', tab: next.tab, resource: ''})
-    if(nextPath === location.pathname)
+    if(nextPath === pathname)
       return false
     if(next.reloads) {
       setExpansions([])
@@ -397,7 +415,7 @@ const RepoHome = () => {
     }
     if(next.tab !== tab)
       setTab(next.tab)
-    history.push(nextPath + (location.search || '') + (location.hash || ''))
+    history.push(nextPath + withSourceURI(location.search, '') + (location.hash || ''))
     return true
   }
 
@@ -422,7 +440,7 @@ const RepoHome = () => {
     setTab(fallbackTab)
     if(RESOURCE_TABS.includes(route.tab) || route.tab === 'about')
       replacePath({tab: fallbackTab, expansion: '', resource: ''})
-  }, [tabs, tab, repoRoute, location.pathname])
+  }, [tabs, tab, repoRoute, pathname])
 
   const onTabChange = (event, newTab) => {
     if(newTab) {
@@ -439,7 +457,7 @@ const RepoHome = () => {
     setConceptForm(false)
     setMappingForm(false)
     setSeedItem(item || false)
-    replacePath({tab, resource: item?.id || ''})
+    replacePath({tab, resource: (item?.id && getStoredId(item, tab)) || ''})
   }
 
   const closeItem = () => {
@@ -601,7 +619,7 @@ const RepoHome = () => {
   const showConceptURL = (panelTab === 'concepts' && panelReady) ? resourceReadURL('concepts') : false
   const showMappingURL = (panelTab === 'mappings' && panelReady) ? resourceReadURL('mappings') : false
   const showReferenceURL = (panelTab === 'references' && panelReady) ? (getURL() + 'references/' + encodeURIComponent(route.resource) + '/') : false
-  const seed = (seedItem && String(seedItem.id) === String(route.resource)) ? seedItem : undefined
+  const seed = (seedItem && String(getStoredId(seedItem, panelTab)) === String(route.resource)) ? seedItem : undefined
   const isSplitView = conceptForm || mappingForm || showConceptURL || showMappingURL || showReferenceURL || versionForm
 
   const onVersionEditClick = () => isVersion && setVersionForm({edit: true, version: repo, expansions: []})
@@ -769,11 +787,11 @@ const RepoHome = () => {
       <div className={'col-xs-5 padding-0' + (isSplitView ? ' split-appear' : '')} style={{marginLeft: '16px', width: isSplitView ? 'calc(41.66666667% - 16px)' : 0, backgroundColor: WHITE, borderRadius: '10px', height: isSplitView ? 'calc(var(--app-height) - 102px)' : 0, opacity: isSplitView ? 1 : 0, overflow: 'auto'}}>
         {
           Boolean(showConceptURL && !conceptForm) &&
-            <ConceptHome repoSummary={repoSummary} repo={repo} repoURL={getURL()} url={showConceptURL} expansionURL={expansionURL} concept={seed} onClose={closeItem} nested />
+            <ConceptHome repoSummary={repoSummary} repo={repo} repoURL={getURL()} url={showConceptURL} expansionURL={expansionURL} concept={seed} version={route.resourceVersion} sourceURI={panelSourceURI} onClose={closeItem} nested />
         }
         {
           Boolean(showMappingURL && !mappingForm) &&
-            <MappingHome repoSummary={repoSummary} repo={repo} repoURL={getURL()} url={showMappingURL} expansionURL={expansionURL} mapping={seed} onClose={closeItem} nested />
+            <MappingHome repoSummary={repoSummary} repo={repo} repoURL={getURL()} url={showMappingURL} expansionURL={expansionURL} mapping={seed} version={route.resourceVersion} sourceURI={panelSourceURI} onClose={closeItem} nested />
         }
         {
           showReferenceURL &&
