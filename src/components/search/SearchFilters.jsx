@@ -62,7 +62,6 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
   }
 
   let uiFilters = omit(omitBy(filters, isEmpty), blacklisted)
-  // Verification offers only Verified, and goes away when no result is verified
   if(has(uiFilters, VERIFIED_FACET)) {
     const verifiedValues = getVerifiedFacetValues(uiFilters[VERIFIED_FACET])
     uiFilters = verifiedValues.length ? {...uiFilters, [VERIFIED_FACET]: verifiedValues} : omit(uiFilters, VERIFIED_FACET)
@@ -531,7 +530,6 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
                     {t('repo.additional_metadata_filters_subheader')}
                   </ListSubheader>
               }
-              {/* Verification sits above the others, the Retired group included (ocl_issues#3028) */}
               {has(uiFilters, VERIFIED_FACET) && getFilterList(uiFilters[VERIFIED_FACET], VERIFIED_FACET)}
               {retiredControl && getRetiredControl()}
               {map(omit(uiFilters, VERIFIED_FACET), getFilterList)}

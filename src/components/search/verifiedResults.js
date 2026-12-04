@@ -1,4 +1,4 @@
-// Verified in search (ocl_issues#3028). Verified belongs to a repo version, so a result names the version it
+// Verified in search. Verified belongs to a repo version, so a result names the version it
 // applies to (the repository's latest released version) and links to that version's Verification section.
 
 export const VERIFIED_FACET = 'verified'

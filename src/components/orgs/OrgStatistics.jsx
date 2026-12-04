@@ -44,7 +44,6 @@ const OrgStatistics = ({ org, members }) => {
             />
           </ListItem>
           {
-            // hidden when none is verified (ocl_issues#3028)
             verifiedRepoCount > 0 &&
               <ListItem disablePadding sx={{marginTop: '8px', cursor: 'pointer'}} onClick={() => history.push(getVerifiedReposURL(org.url))}>
                 <ListItemIcon sx={{minWidth: 0, marginRight: '8px'}}>
