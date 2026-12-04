@@ -1,9 +1,9 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import ListItemButton from '@mui/material/ListItemButton'
 import Tooltip from '@mui/material/Tooltip'
 import LockIcon from '@mui/icons-material/LockOutlined'
 
+import ActionMenuItem from './ActionMenuItem'
 import { getLocks, getLockTooltip, isEntryPointLocked, writesShownVersion } from './limitNoticePayload'
 
 // The write actions a repository's notices lock (limitNoticePayload.js ENTRY_POINT_ACTIONS), for the controls on its
@@ -40,12 +40,18 @@ export const LockTooltip = ({ title, children, placement = 'left', display = 'bl
 
 export const LockMark = ({ sx }) => <LockIcon fontSize='small' sx={{ml: 'auto', pl: 1.5, boxSizing: 'content-box', color: 'secondary.main', ...sx}} />
 
-// A menu item that `lock` (lockFor's reason, or null) disables, with the reason on hover and a lock after its content.
-// `as` is the item it renders: a ListItemButton, or a MenuItem.
-export const LockableMenuItem = ({ lock, as: Item = ListItemButton, children, ...rest }) =>
-  <LockTooltip title={lock}>
-    <Item disabled={Boolean(lock)} {...rest}>
-      {children}
-      {lock && <LockMark />}
-    </Item>
-  </LockTooltip>
+// For a Menu's slotProps: its disabled items can have the focus, so the keyboard reaches what's locked and why
+export const LOCKABLE_LIST = {disabledItemsFocusable: true} // eslint-disable-line spellcheck/spell-checker
+
+// A menu item that `lock` (lockFor's reason, or null) disables, with the reason on hover and on focus, for screen readers
+// as its description, and a lock after its content. Its Menu's list needs LOCKABLE_LIST. `as` is the item it renders.
+// It's in the tooltip's span without a lock too: a notice can lock it while it has the focus, which it keeps that way.
+export const LockableMenuItem = ({ lock, as: Item = ActionMenuItem, children, ...rest }) =>
+  <Tooltip title={lock || ''} placement='left'>
+    <span style={{display: 'block'}}>
+      <Item disabled={Boolean(lock)} aria-description={lock || undefined} {...rest}>
+        {children}
+        {lock && <LockMark />}
+      </Item>
+    </span>
+  </Tooltip>
