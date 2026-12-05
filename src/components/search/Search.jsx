@@ -18,6 +18,7 @@ import DownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { forEach, keys, pick, pickBy, isEmpty, find, has, omit, max, isEqual, isBoolean } from 'lodash';
 import { COLORS } from '../../common/colors';
 import { dropVersion, highlightTexts, isLoggedIn } from '../../common/utils';
+import { toHistoryPath } from '../../common/repoRoute';
 import APIService from '../../services/APIService';
 import RepoIcon from '../repos/RepoIcon';
 import ConceptIcon from '../concepts/ConceptIcon';
@@ -212,7 +213,7 @@ const Search = props => {
     let queryStr = url.replace('?&', '?').split('?')[1]
     queryStr = queryStr ? '?' + queryStr : ''
 
-    return window.location.pathname + queryStr;
+    return toHistoryPath(window.location.pathname) + queryStr;
   }
 
 

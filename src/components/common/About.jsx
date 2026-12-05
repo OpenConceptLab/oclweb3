@@ -1,8 +1,13 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import Collapse from '@mui/material/Collapse';
 import Link from './Link'
+import MarkdownContent from './MarkdownContent'
+
+// Three lines, which are 67px with no margin above the first or below the last. A taller text gets a Read more.
+const CLOSED_HEIGHT = 68
 
 const About = ({ title, text, style, expanded }) => {
   const { t } = useTranslation()
@@ -15,7 +20,7 @@ const About = ({ title, text, style, expanded }) => {
     if(!showAll && text) {
       const el = document.getElementById('about-text')
       if(el && el?.clientHeight)
-        return el.clientHeight > 70
+        return el.clientHeight > CLOSED_HEIGHT
     }
     return Boolean(text)
   }
@@ -28,13 +33,14 @@ const About = ({ title, text, style, expanded }) => {
     <div className='col-xs-12 padding-0' style={{marginTop: '16px', ...style}}>
       {
         title &&
-          <Typography component='h2' sx={{color: '#000', fontWeight: 'bold'}}>
+          <Typography component='h2' sx={{color: '#000', fontWeight: 'bold', marginBottom: '12px'}}>
             {title}
           </Typography>
       }
-      <div id='hidden-about' className='col-xs-12 padding-0 hidden' style={{display: 'none !important'}} dangerouslySetInnerHTML={{__html: text}} />
-      <Collapse in={showAll} collapsedSize={75}>
-        <div id='about-text' className='col-xs-12 padding-0 md-content' dangerouslySetInnerHTML={{__html: text}} />
+      <Collapse in={showAll} collapsedSize={CLOSED_HEIGHT}>
+        <Box id='about-text' className='col-xs-12 padding-0' sx={{'&& > * > :not(* + *)': {marginTop: 0}, '& > * > :last-child': {marginBottom: 0}}}>
+          <MarkdownContent markdown={text} />
+        </Box>
       </Collapse>
       {
         showReadMoreButton &&

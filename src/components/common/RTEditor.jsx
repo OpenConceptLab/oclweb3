@@ -1,18 +1,20 @@
 import React from 'react';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
+import { sanitizeForEditor } from './markdownPipeline';
 
 class RTEditor extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      value: props.defaultValue || '',
+      value: sanitizeForEditor(props.defaultValue),
     }
   }
 
   componentDidUpdate(prevProps) {
-    if(!prevProps.defaultValue && this.props.defaultValue)
-      this.setState({value: this.props.defaultValue})
+    // Text that's loaded, not typed here
+    if(!prevProps.defaultValue && this.props.defaultValue && this.props.defaultValue !== this.state.value)
+      this.setState({value: sanitizeForEditor(this.props.defaultValue)})
   }
 
   onChange = value => this.setState({value: value}, () => this.props.onChange(value))

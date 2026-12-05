@@ -128,7 +128,8 @@
     "mandatory_field": "Este campo no puede estar en blanco",
     "concept_404": "Lo siento, no se pudo encontrar este concepto.",
     "mapping_404": "Lo siento, no se pudo encontrar este mapeo.",
-    "reference_404": "Lo siento, no se pudo encontrar esta referencia."
+    "reference_404": "Lo siento, no se pudo encontrar esta referencia.",
+    "version_404": "Lo siento, no se pudo encontrar esta versión."
   },
   "dashboard": {
     "name": "Tablero",

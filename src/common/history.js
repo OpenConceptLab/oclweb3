@@ -70,6 +70,16 @@ const appLinkRoute = event => {
   return legacyHashRoute(url) || url.pathname + url.search + url.hash
 }
 
+// A link can hold an address that a person saved, such as a mapping's target source. It opens only as one of these.
+// The app makes blob addresses itself, for downloads.
+const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:', 'blob:']
+
+export const openOnlyAddresses = event => {
+  const anchor = event.target?.closest?.('a[href]')
+  if(anchor && !LINK_PROTOCOLS.includes(anchor.protocol))
+    event.preventDefault()
+}
+
 export const keepLinkClickBubbling = event => {
   if(isPlainLeftClick(event) && appLinkRoute(event))
     event.stopPropagation = () => {}
