@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDiffViewer from 'react-diff-viewer';
 import { TableRow, TableCell } from '@mui/material';
 import {
-  keys, startCase, map, compact, uniq, get, isEmpty, isObject, isEqual, isBoolean, some, isNumber, isArray
+  keys, startCase, map, compact, uniq, get, isEmpty, isObject, isEqual, isBoolean, isString, every, isNumber, isArray
 } from 'lodash';
 import AttributeValue, { listToText } from './AttributeValue'
 
@@ -18,6 +18,8 @@ const diffStyle = {
 }
 
 
+const readsAlike = (lhs, rhs) => String(lhs).replace(/\s+/g, ' ').trim() === String(rhs).replace(/\s+/g, ' ').trim()
+
 const ExtrasDiff = ({lhs, rhs}) => {
   const lhsKeys = keys(lhs)
   const rhsKeys = keys(rhs)
@@ -27,7 +29,8 @@ const ExtrasDiff = ({lhs, rhs}) => {
     if(isBoolean(value) || isNumber(value))
       return value.toString()
     if(isObject(value)) {
-      if(isArray(value) && !isEmpty(value) && !some(value, isObject))
+      // a list of strings or of numbers reads as text, any other as JSON, so that a change of kind shows
+      if(isArray(value) && !isEmpty(value) && (every(value, isString) || every(value, isNumber)))
         return listToText(value)
       return JSON.stringify(value, undefined, 2).trim();
     }
@@ -47,8 +50,8 @@ const ExtrasDiff = ({lhs, rhs}) => {
           const hasDiff = !isEqual(rawLHSValue, rawRHSValue)
           let lhsValue = formatValue(rawLHSValue)
           let rhsValue = formatValue(rawRHSValue)
-          // two different values that read alike show as JSON, which tells them apart
-          if(hasDiff && lhsValue === rhsValue) {
+          // two different values that read alike, spaces aside, show as JSON, which tells them apart
+          if(hasDiff && readsAlike(lhsValue, rhsValue)) {
             lhsValue = JSON.stringify(rawLHSValue, undefined, 2)
             rhsValue = JSON.stringify(rawRHSValue, undefined, 2)
           }

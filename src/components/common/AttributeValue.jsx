@@ -3,7 +3,6 @@ import isArray from 'lodash/isArray'
 import isBoolean from 'lodash/isBoolean'
 import isEmpty from 'lodash/isEmpty'
 import isObject from 'lodash/isObject'
-import map from 'lodash/map'
 import some from 'lodash/some'
 import ReadMore from './ReadMore'
 
@@ -20,7 +19,7 @@ const toOneLine = value => {
   if(isArray(value))
     return `[${value.map(toOneLine).join(', ')}]`
   if(isObject(value))
-    return `{${map(value, (item, key) => `${JSON.stringify(key)}: ${toOneLine(item)}`).join(', ')}}`
+    return `{${Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${toOneLine(item)}`).join(', ')}}`
   return JSON.stringify(value)
 }
 
@@ -33,7 +32,7 @@ const AttributeValue = ({ value }) => {
     return JSON.stringify(value)
   if(isArray(value) && !some(value, isObject)) {
     const text = listToText(value)
-    return <ReadMore key={text} closedHeight={CLOSED_HEIGHT}><span style={{wordBreak: 'break-word'}}>{text}</span></ReadMore>
+    return <ReadMore key={text} closedHeight={CLOSED_HEIGHT}><span style={{whiteSpace: 'pre-wrap', wordBreak: 'break-word'}}>{text}</span></ReadMore>
   }
   const text = JSON.stringify(value, undefined, 2)
   return (

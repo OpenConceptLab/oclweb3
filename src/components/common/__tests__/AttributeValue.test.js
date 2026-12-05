@@ -20,10 +20,14 @@ test('a list of plain values is text, without brackets and quotes', () => {
   assert.equal(toText(show(['Organic Chemical', 'Clinical Drug'])), 'Organic Chemical, Clinical Drug')
   assert.equal(toText(show([3, 1.5, true, null])), '3, 1.5, true, null')
   assert.equal(toText(show(['Tablet, oral', 'Capsule'])), 'Tablet, oral; Capsule')
+  // with the spaces in its values
+  const spaced = show(['AB  12', 'CD  34'])
+  assert.match(spaced, /white-space:pre-wrap/)
+  assert.equal(toText(spaced), 'AB  12, CD  34')
 })
 
 test('a list of objects, or an object, starts closed, at two lines, with all of its text there', () => {
-  [VARIANTS, VARIANTS[0], [['a'], ['b']]].forEach(value => {
+  [VARIANTS, VARIANTS[0], [['a'], ['b']], {length: 0, unit: 'mm'}, {length: 2, unit: 'mm'}].forEach(value => {
     const html = show(value)
     assert.doesNotMatch(html, /MuiCollapse-entered/)
     assert.match(html, /min-height:41px/)
@@ -65,9 +69,14 @@ test('the comparison never shows two different values alike', () => {
     [['Calcium, Serum', 'Plasma'], ['Calcium', 'Serum, Plasma']],
     [['a, b; c'], ['a, b', 'c']],
     ['3', 3],
+    [['a', 'b '], ['a', 'b']],
+    [['Serum', null], ['Serum', 'null ']],
   ].forEach(([lhs, rhs]) => {
     const [left, right] = sides(lhs, rhs)
     assert.ok(left && right, `${left} | ${right}`)
-    assert.notEqual(left, right)
+    assert.notEqual(left.replace(/\s+/g, ' '), right.replace(/\s+/g, ' '))
   })
+  // a list of values of more than one kind is JSON, so a change of kind shows
+  const [lhs, rhs] = [['AB', '1', false], ['AB', 1, true]]
+  assert.deepEqual(sides(lhs, rhs).map(side => JSON.parse(side)), [lhs, rhs])
 })
