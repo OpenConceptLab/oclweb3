@@ -73,9 +73,8 @@ const useClosedNotices = username => {
       stopWatching()
     }
   }, [username])
-  // with what this tab already knows, in case storage couldn't keep the last one
   const close = notice => {
-    const keys = [...new Set([...closed, ...readClosed(username), getNoticeKey(notice)])]
+    const keys = [...readClosed(username), getNoticeKey(notice)]
     writeClosed(username, keys)
     setClosed(keys)
   }
