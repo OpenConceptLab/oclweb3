@@ -114,6 +114,9 @@ export const getClosedKeys = (stored, username, now) =>
   (stored?.username === username && stored?.day === now.toDateString() && Array.isArray(stored.keys)) ? stored.keys : []
 // How long until the next local day starts, when what was closed today shows again
 export const getTimeUntilTomorrow = now => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now
+// What storage keeps, with what this tab closed today in case storage couldn't keep it
+export const withClosedInTab = (stored, inTab, today) =>
+  inTab?.day === today ? [...new Set([...stored, ...inTab.keys])] : stored
 export const withoutClosed = (notices, closedKeys) =>
   notices.filter(notice => !closedKeys.includes(getNoticeKey(notice)))
 

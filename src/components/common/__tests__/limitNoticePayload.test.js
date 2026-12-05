@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
-  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getClosedKeys, getTimeUntilTomorrow, getStripParts,
+  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getClosedKeys, getTimeUntilTomorrow, withClosedInTab, getStripParts,
   isCacheFresh,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
@@ -103,6 +103,14 @@ test('closed notices come back the next day, and to no one else', () => {
   assert.deepEqual(getClosedKeys(stored, 'member', closedAt), [])
   assert.deepEqual(getClosedKeys(null, 'owner', closedAt), [])
   assert.deepEqual(getClosedKeys({...stored, keys: 'a'}, 'owner', closedAt), [])
+})
+
+test("what a tab closed counts with what storage keeps, but only on the day it was closed", () => {
+  const today = new Date(2026, 11, 16).toDateString()
+  const yesterday = new Date(2026, 11, 15).toDateString()
+  assert.deepEqual(withClosedInTab(['a'], {day: today, keys: ['a', 'b']}, today), ['a', 'b'])
+  assert.deepEqual(withClosedInTab(['a'], {day: yesterday, keys: ['b']}, today), ['a'])
+  assert.deepEqual(withClosedInTab([], null, today), [])
 })
 
 test('what was closed shows again when the next local day starts', () => {

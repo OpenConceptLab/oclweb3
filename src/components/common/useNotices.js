@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import APIService from '../../services/APIService'
 import { getCurrentUserUsername, isLoggedIn } from '../../common/utils'
 import {
-  createRequestGuard, createResourceNoticeLookup, getClosedKeys, getNoticeKey, getNotices, getTimeUntilTomorrow, isCacheFresh,
+  createRequestGuard, createResourceNoticeLookup, getClosedKeys, getNoticeKey, getNotices, getTimeUntilTomorrow, isCacheFresh, withClosedInTab,
   readNoticeLookup, watchReturns, withoutClosed
 } from './limitNoticePayload'
 import { NOTICES_CHANGED_EVENT, refreshNotices } from './LimitNotice'
@@ -39,8 +39,8 @@ const readCache = (username, lang) => safely(() => {
 const clearCache = () => safely(() => window.sessionStorage.removeItem(CACHE_KEY))
 const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices, at: Date.now()})))
 
-// The notices a person closed today, in every tab, each person's apart. With storage unavailable they're forgotten at the
-// next page load.
+// The notices a person closed today, in every tab, each person's apart. With storage unavailable, a tab remembers what
+// it closed until the next page load.
 const getClosedKey = username => `${CLOSED_KEY}:${username}`
 const readClosed = username => (username &&
   safely(() => getClosedKeys(JSON.parse(window.localStorage.getItem(getClosedKey(username))), username, new Date()))) || []
@@ -51,9 +51,11 @@ const writeClosed = (username, keys) => safely(() => window.localStorage.setItem
 // What `username` closed today, and a way to close another: in step with their other tabs and windows at once, and
 // shown again when the next day starts, in a tab that stays open or is returned to (its clock may have moved)
 const useClosedNotices = username => {
+  const inTab = React.useRef(null)
   const [closed, setClosed] = React.useState(() => readClosed(username))
   React.useEffect(() => {
-    const reread = () => setClosed(readClosed(username))
+    inTab.current = null
+    const reread = () => setClosed(withClosedInTab(readClosed(username), inTab.current, new Date().toDateString()))
     reread()
     let timer
     const untilTomorrow = () => {
@@ -74,7 +76,9 @@ const useClosedNotices = username => {
     }
   }, [username])
   const close = notice => {
-    const keys = [...readClosed(username), getNoticeKey(notice)]
+    const today = new Date().toDateString()
+    const keys = [...withClosedInTab(readClosed(username), inTab.current, today), getNoticeKey(notice)]
+    inTab.current = {day: today, keys}
     writeClosed(username, keys)
     setClosed(keys)
   }
