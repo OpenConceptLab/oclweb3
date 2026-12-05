@@ -109,7 +109,7 @@ const RepoHome = () => {
   const versionsPageSize = DEFAULT_VERSIONS_PAGE_SIZE
   const [versionsRefreshKey, setVersionsRefreshKey] = React.useState(0)
   const [loading, setLoading] = React.useState(true)
-  // Set while the repository, or the version the address names, can't be shown: {problem, repo (its HEAD), latestRelease}
+  // Set while the repository, or the version the address names, can't be shown: {problem, repo (its HEAD)}
   const [notShown, setNotShown] = React.useState(false)
 
   const routeRepoURL = buildRepoApiUrl({...route, version: ''})
@@ -263,27 +263,21 @@ const RepoHome = () => {
     setLoading(false)
   }
 
-  // The address stays as it is. The repository itself is asked for too: for the header, and because one this person may
-  // not open has its own error, whatever version the address names.
+  // The address stays as it is. The repository itself is asked for too: for the header, and to know whether it opens for this
+  // person at all.
   const showVersionNotShown = (problem, sameRepoAsBefore) => {
-    const repoURL = dropVersion(getURL())
-    Promise.all([
-      APIService.new().overrideURL(repoURL).get(null, null, {verbose: true}, true),
-      problem === FAILED ? null : APIService.new().overrideURL(repoURL).appendToUrl('latest/').getAsVisitor()
-    ]).then(([repoResponse, latestResponse]) => {
+    APIService.new().overrideURL(dropVersion(getURL())).getAsVisitor({verbose: true}).then(repoResponse => {
       if(!aliveRef.current || hasLeftVersion())
         return
       // no answer at all: the page is on its way to sign in
-      if(repoResponse === undefined || latestResponse === undefined) {
+      if(repoResponse === undefined) {
         setLoading(false)
         return
       }
-      const { status: repoStatus, ...value } = getVersionNotShown({problem, repoResponse, latestResponse})
+      const value = getVersionNotShown({problem, repoResponse})
       if(value.repo && !sameRepoAsBefore)
         fetchOwner()
-      showNotShown(repoStatus ? false : value)
-      if(repoStatus)
-        setStatus(repoStatus)
+      showNotShown(value)
     })
   }
 

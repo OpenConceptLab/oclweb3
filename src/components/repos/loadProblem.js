@@ -11,26 +11,28 @@ export const getLoadProblem = status => [200, 401, 403, 404].includes(status) ? 
 // HEAD is the repository itself, so an address that names it asks for no version
 export const asksForVersion = route => Boolean(route.version) && route.version !== 'HEAD'
 
-// The version the address names, to show as text. An address can hold anything, so only what could be a version's id is.
-export const getAskedVersion = route => {
-  let name = ''
+// An address can hold anything, so only what could be an id is shown as one
+const toId = segment => {
+  let id = ''
   try {
-    name = decodeURIComponent(route.version)
+    id = decodeURIComponent(segment)
   } catch {
     return ''
   }
-  return /^[a-zA-Z0-9\-._@+]+$/.test(name) ? name : ''
+  return /^[a-zA-Z0-9\-._@+]+$/.test(id) ? id : ''
 }
 
-// What to show for a version with a problem, from the answers for its repository and that repository's latest release:
-// {status} when the repository itself is refused, which has its own page, or else {problem, repo, latestRelease}, where a
-// repository with no latest release this person can open has null.
-export const getVersionNotShown = ({ problem, repoResponse, latestResponse }) => {
+export const getAskedVersion = route => toId(route.version)
+
+// What the address asks for, as a version is written elsewhere: the repository's id with it ("LOINC 2.82")
+export const getAskedName = route => {
+  const ids = asksForVersion(route) ? [toId(route.repo), getAskedVersion(route)] : [toId(route.repo)]
+  return ids.every(Boolean) ? ids.join(' ') : ''
+}
+
+// What to show for a version with a problem, from the answer for its repository. A repository that this person can open also
+// opens without a version. One they can't (null) decides the problem: nothing in it opens, whatever the version's own answer.
+export const getVersionNotShown = ({ problem, repoResponse }) => {
   const repo = getRepo(repoResponse)
-  const repoStatus = getStatus(repoResponse)
-  if(!repo && getLoadProblem(repoStatus) === UNAVAILABLE)
-    return {status: repoStatus === 200 ? 404 : repoStatus}
-  const latest = getRepo(latestResponse)
-  const offers = repo && problem === UNAVAILABLE && (latest || getLoadProblem(getStatus(latestResponse)) === UNAVAILABLE)
-  return {problem: offers ? UNAVAILABLE : FAILED, repo, latestRelease: (offers && latest?.version) || null}
+  return {repo, problem: repo ? problem : getLoadProblem(getStatus(repoResponse))}
 }

@@ -3,10 +3,9 @@ import assert from 'node:assert/strict'
 
 import { parseRepoPath } from '../../../common/repoRoute.js'
 
-const { asksForVersion, getAskedVersion, getLoadProblem, getVersionNotShown, FAILED, UNAVAILABLE } = await import('../loadProblem.js')
+const { asksForVersion, getAskedName, getAskedVersion, getLoadProblem, getVersionNotShown, FAILED, UNAVAILABLE } = await import('../loadProblem.js')
 
 const HEAD = {url: '/orgs/MyOrg/sources/MySource/', version: 'HEAD'}
-const LATEST = {url: '/orgs/MyOrg/sources/MySource/', version: 'v2'}
 const ok = data => ({status: 200, data})
 // what a request gives back when the API refuses it, and when nothing answers
 const refused = status => ({response: {status, data: {detail: 'x'}}})
@@ -29,23 +28,19 @@ test('only what could be a version\'s id is shown as its name', () => {
   assert.deepEqual(['Call%20us%20now', 'a%2Fb', '%3Cb%3E', '%E0%A4%A', ''].map(name), ['', '', '', '', ''])
 })
 
-test('a version that is unavailable offers the latest release this person can open, or else HEAD', () => {
-  const offer = latestResponse => getVersionNotShown({problem: UNAVAILABLE, repoResponse: ok(HEAD), latestResponse})
-  assert.deepEqual(offer(ok(LATEST)), {problem: UNAVAILABLE, repo: HEAD, latestRelease: 'v2'})
-  ;[401, 403, 404].forEach(status => assert.deepEqual(offer(refused(status)), {problem: UNAVAILABLE, repo: HEAD, latestRelease: null}, status))
+test('a version is named with its repository, and an address without one names the repository', () => {
+  const name = path => getAskedName(parseRepoPath(`/orgs/MyOrg/sources/${path}`))
+  assert.deepEqual(['LOINC/2.82/', 'LOINC/2.82/concepts/1/', 'LOINC/', 'LOINC/HEAD/', 'LOINC/concepts/1/'].map(name), ['LOINC 2.82', 'LOINC 2.82', 'LOINC', 'LOINC', 'LOINC'])
+  assert.deepEqual(['LOINC/Call%20us%20now/', 'Call%20us%20now/2.82/', 'Call%20us%20now/'].map(name), ['', '', ''])
 })
 
-test('what the server could not answer can be tried again, the latest release included', () => {
-  const failed = {problem: FAILED, latestRelease: null}
-  assert.deepEqual(getVersionNotShown({problem: FAILED, repoResponse: ok(HEAD), latestResponse: ok(LATEST)}), {...failed, repo: HEAD})
-  ;[refused(500), NO_ANSWER].forEach(response => {
-    assert.deepEqual(getVersionNotShown({problem: UNAVAILABLE, repoResponse: ok(HEAD), latestResponse: response}), {...failed, repo: HEAD})
-    assert.deepEqual(getVersionNotShown({problem: UNAVAILABLE, repoResponse: response, latestResponse: ok(LATEST)}), {...failed, repo: null})
+test('a version with a problem keeps it when its repository opens', () => {
+  [UNAVAILABLE, FAILED].forEach(problem => assert.deepEqual(getVersionNotShown({problem, repoResponse: ok(HEAD)}), {problem, repo: HEAD}))
+})
+
+test('a repository that does not open decides the problem, and leaves nothing to go to', () => {
+  [UNAVAILABLE, FAILED].forEach(problem => {
+    [401, 403, 404].forEach(status => assert.deepEqual(getVersionNotShown({problem, repoResponse: refused(status)}), {problem: UNAVAILABLE, repo: null}))
+    ;[refused(500), NO_ANSWER].forEach(repoResponse => assert.deepEqual(getVersionNotShown({problem, repoResponse}), {problem: FAILED, repo: null}))
   })
-})
-
-test('a repository that is refused keeps its own error page, whatever the problem with the version', () => {
-  [UNAVAILABLE, FAILED].forEach(problem => [403, 404].forEach(status => {
-    assert.deepEqual(getVersionNotShown({problem, repoResponse: refused(status), latestResponse: refused(status)}), {status})
-  }))
 })
