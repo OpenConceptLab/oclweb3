@@ -8,6 +8,9 @@ import SquareIcon from '@mui/icons-material/Dashboard';
 import ConceptIcon from '../concepts/ConceptIcon'
 
 const BUTTON_SX = {minHeight: '40px', fontSize: '14px', fontWeight: '500', borderRadius: '100px', flex: 1}
+// The app's two-tone focus ring (buttonFocus.js), set off from the panel, in place of the chip's darker focus fill. Each
+// keeps its own colors, which a link's focus style would otherwise change.
+const FOCUS_RING = {boxShadow: `0 0 0 2px ${WHITE}, 0 0 0 4px ${PRIMARY_COLORS['30']}`}
 
 const ICON_SX = {color: WHITE, width: '50px', height: '50px', flex: '0 1 50px', minWidth: 0}
 const ICON_ROWS = [
@@ -29,8 +32,8 @@ const Item = () => {
         ))
       }
       <div className='col-xs-12 padding-0' style={{display: 'flex', gap: '8px', marginTop: '16px'}}>
-        <Chip component='a' clickable className='no-anchor-styles' href='/signin' variant='outlined' sx={{...BUTTON_SX, borderColor: WHITE, '&.MuiChip-root, &.MuiChip-root:hover': {color: WHITE}, '&.MuiChip-root:hover': {backgroundColor: 'primary.40'}}} label={t('auth.sign_in')} />
-        <Chip component='a' clickable className='no-anchor-styles' href='/signup' sx={{...BUTTON_SX, backgroundColor: 'primary.80', '&.MuiChip-root, &.MuiChip-root:hover': {color: 'primary.20'}, '&:hover': {backgroundColor: 'primary.90'}}} label={t('auth.register')} />
+        <Chip component='a' clickable className='no-anchor-styles' href='/signin' variant='outlined' sx={{...BUTTON_SX, borderColor: WHITE, '&.MuiChip-root, &.MuiChip-root:hover': {color: WHITE}, '&.MuiChip-root:hover': {backgroundColor: 'primary.40'}, '&.MuiChip-root.Mui-focusVisible': {...FOCUS_RING, backgroundColor: 'primary.40', color: WHITE}}} label={t('auth.sign_in')} />
+        <Chip component='a' clickable className='no-anchor-styles' href='/signup' sx={{...BUTTON_SX, backgroundColor: 'primary.80', '&.MuiChip-root, &.MuiChip-root:hover': {color: 'primary.20'}, '&:hover': {backgroundColor: 'primary.90'}, '&.MuiChip-root.Mui-focusVisible': {...FOCUS_RING, backgroundColor: 'primary.80', color: 'primary.20'}}} label={t('auth.register')} />
       </div>
     </div>
   )

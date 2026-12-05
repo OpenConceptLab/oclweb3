@@ -489,6 +489,8 @@ const Search = props => {
       if(response?.detail) {
         setAlert({message: response.detail, severity: 'error', duration: 5000})
         setLoading(false)
+        // an earlier search's counts can't say this list is empty
+        setResult(prev => prev[__resource] ? {...prev, [__resource]: {...prev[__resource], countedTotal: undefined}} : prev)
         // no counts come for this search, and the answer still on its way is for an earlier one
         if(facets || facetsDue.current) {
           facetsDue.current = false
