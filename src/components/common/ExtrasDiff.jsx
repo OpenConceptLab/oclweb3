@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDiffViewer from 'react-diff-viewer';
 import { TableRow, TableCell } from '@mui/material';
 import {
-  keys, startCase, map, compact, uniq, get, isEmpty, isObject, isEqual, isBoolean, isString, every, isNumber, isArray
+  keys, startCase, map, compact, uniq, get, isEmpty, isObject, isEqual, isBoolean, isString, every, some, isNumber, isArray
 } from 'lodash';
 import AttributeValue, { listToText } from './AttributeValue'
 
@@ -29,8 +29,10 @@ const ExtrasDiff = ({lhs, rhs}) => {
     if(isBoolean(value) || isNumber(value))
       return value.toString()
     if(isObject(value)) {
-      // a list of strings or of numbers reads as text, any other as JSON, so that a change of kind shows
-      const text = isArray(value) && (every(value, isString) || every(value, isNumber)) && listToText(value)
+      // a list of strings or of numbers without a comma or semicolon in them reads as text, any other as JSON, so that
+      // a change of kind, or of where a value ends, shows
+      const text = isArray(value) && (every(value, isString) || every(value, isNumber)) &&
+        !some(value, item => /[,;]/.test(item)) && listToText(value)
       return text || JSON.stringify(value, undefined, 2).trim();
     }
 

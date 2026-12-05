@@ -13,7 +13,7 @@ const CLOSED_HEIGHT = 41
 // value is blank, which text wouldn't show
 export const listToText = list => {
   const values = list.map(String)
-  const separator = [', ', '; '].find(each => !some(values, value => value.includes(each.trim())))
+  const separator = [', ', '; '].find(each => !some(values, value => value.includes(each)))
   return separator && !some(values, value => !value.trim()) ? values.join(separator) : null
 }
 

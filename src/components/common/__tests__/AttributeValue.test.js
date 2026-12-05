@@ -20,6 +20,7 @@ test('a list of plain values is text, without brackets and quotes', () => {
   assert.equal(toText(show(['Organic Chemical', 'Clinical Drug'])), 'Organic Chemical, Clinical Drug')
   assert.equal(toText(show([3, 1.5, true, null])), '3, 1.5, true, null')
   assert.equal(toText(show(['Tablet, oral', 'Capsule'])), 'Tablet, oral; Capsule')
+  assert.equal(toText(show(['Calcium, Serum;Plasma', 'Whole blood'])), 'Calcium, Serum;Plasma; Whole blood')
   // with the spaces in its values
   const spaced = show(['AB  12', 'CD  34'])
   assert.match(spaced, /white-space:pre-wrap/)
@@ -83,9 +84,10 @@ test('the comparison never shows two different values alike', () => {
     assert.notEqual(left.replace(/\s+/g, ' '), right.replace(/\s+/g, ' '))
   })
   // a list of values of more than one kind is JSON, so a change of kind shows
-  // and so is a list whose values have both separators in them
+  // and so is a list with a comma or semicolon in a value, or where one value ends could hide
   ;[
     [['AB', '1', false], ['AB', 1, true]],
     [['Calcium, Serum; Plasma', 'Whole blood', 'EDTA'], ['Calcium, Serum', 'Plasma; Whole blood', 'Heparin']],
+    [['x', 'y, z', 'EDTA'], ['x; y', 'z', 'Heparin']],
   ].forEach(([lhs, rhs]) => assert.deepEqual(sides(lhs, rhs).map(side => JSON.parse(side)), [lhs, rhs]))
 })
