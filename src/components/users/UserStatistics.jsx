@@ -9,13 +9,13 @@ import ListItemText from '@mui/material/ListItemText';
 import RepoIcon from '../repos/RepoIcon';
 import OrgIcon from '../orgs/OrgIcon'
 import About from '../common/About';
-import { getCurrentUser, hasMapper, pluralize } from '../../common/utils';
+import { getCurrentUser, hasMapper } from '../../common/utils';
 import { canSeeMapProjects } from '../../common/mapProjects';
 import useMapProjectCount from '../../hooks/useMapProjectCount';
 
 const UserStatistics = ({ user }) => {
   const { t } = useTranslation()
-  const repos = user.public_sources + user.public_collections
+  const repos = (user.public_sources || 0) + (user.public_collections || 0)
   const history = useHistory()
   const onRepoStatsClick = () => history.push(user.url + 'repos')
   const showMapProjects = hasMapper() && canSeeMapProjects(getCurrentUser(), 'users', user.username)
@@ -43,7 +43,7 @@ const UserStatistics = ({ user }) => {
             </ListItemIcon>
             <ListItemText
               sx={{color: 'default.light', '.MuiListItemText-primary': {fontSize: '12px'}}}
-              primary={`${repos} ${t('common.public').toLowerCase()} ${t('repo.repos').toLowerCase()}`}
+              primary={t('repo.public_repos_count', {count: repos})}
             />
           </ListItem>
           {
@@ -54,7 +54,7 @@ const UserStatistics = ({ user }) => {
                 </ListItemIcon>
                 <ListItemText
                   sx={{color: 'default.light', '.MuiListItemText-primary': {fontSize: '12px'}}}
-                  primary={pluralize(mapProjectCount, t('map_project.mapping_project').toLowerCase(), t('map_project.mapping_projects').toLowerCase())}
+                  primary={t('map_project.mapping_projects_count', {count: mapProjectCount})}
                 />
               </ListItem>
           }
@@ -64,7 +64,7 @@ const UserStatistics = ({ user }) => {
             </ListItemIcon>
             <ListItemText
               sx={{color: 'default.light', '.MuiListItemText-primary': {fontSize: '12px'}}}
-              primary={`${t('org.member_of')} ${user.orgs} ${t('org.orgs').toLowerCase()}`}
+              primary={t('org.member_of_orgs_count', {count: user.orgs || 0})}
             />
           </ListItem>
         </List>

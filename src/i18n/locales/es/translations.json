@@ -445,6 +445,8 @@
     "default_filters_none": "Ninguno",
     "default_filters_help": "Configúrelos con \"Guardar como Filtros Predeterminados\" en el panel de filtros de la pestaña Conceptos. La vista Jerarquía siempre muestra el árbol completo.",
     "repos": "Repositorios",
+    "public_repos_count_one": "{{count, number}} repositorio público",
+    "public_repos_count_other": "{{count, number}} repositorios públicos",
     "repo": "Repositorio",
     "repo_type": "Tipo de Repositorio",
     "filters": "Filtros",
@@ -853,7 +855,11 @@
     "error_create": "No se pudo crear la organización",
     "success_update": "Organización actualizada correctamente",
     "success_create": "Organización creada correctamente",
-    "success_delete": "Organización eliminada correctamente"
+    "success_delete": "Organización eliminada correctamente",
+    "member_of_orgs_count_one": "Miembro de {{count, number}} organización",
+    "member_of_orgs_count_other": "Miembro de {{count, number}} organizaciones",
+    "members_count_one": "{{count, number}} miembro",
+    "members_count_other": "{{count, number}} miembros"
   },
   "user": {
     "plan": {
@@ -1044,6 +1050,8 @@
   "map_project": {
     "mapping_project": "Proyecto de mapeo",
     "mapping_projects": "Proyectos de Mapeo",
+    "mapping_projects_count_one": "{{count, number}} proyecto de mapeo",
+    "mapping_projects_count_other": "{{count, number}} proyectos de mapeo",
     "project_name": "Nombre del Proyecto",
     "no_projects_found": "Aún no hay proyectos de mapeo.",
     "could_not_load_projects": "No se pudieron cargar los proyectos de mapeo.",
