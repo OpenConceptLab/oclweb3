@@ -81,10 +81,7 @@ export const createExportWatch = (check, { delay = EXPORT_CHECK_DELAY, schedule 
     }, delay)
   }
   return {
-    start: () => {
-      stopped = false
-      next()
-    },
+    start: next,
     stop: () => {
       stopped = true
       if(timer) cancel(timer)
