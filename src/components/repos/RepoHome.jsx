@@ -474,7 +474,9 @@ const RepoHome = () => {
     }
     if(next.tab !== tab)
       setTab(next.tab)
-    history.push(nextPath + withSourceURI(location.search, '') + (location.hash || ''))
+    // without `reload` the page moves on by itself, from an address without a version: Back must not return there to move on again
+    const move = reload ? history.push : history.replace
+    move(nextPath + withSourceURI(location.search, '') + (location.hash || ''))
     return true
   }
 
