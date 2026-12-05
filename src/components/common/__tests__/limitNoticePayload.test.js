@@ -151,16 +151,6 @@ test('the notices route answer keeps usable notices only', () => {
   assert.deepEqual(getNotices(undefined), [])
 })
 
-test('a stored answer with notices is shown at once; one with none saves asking for an hour', () => {
-  const now = Date.parse('2030-01-01T12:00:00Z')
-  const minutes = count => now - count * 60 * 1000
-  assert.equal(isCacheFresh({notices: [NOTICE], at: minutes(600)}, now), true)
-  assert.equal(isCacheFresh({notices: [], at: minutes(59)}, now), true)
-  assert.equal(isCacheFresh({notices: [], at: minutes(61)}, now), false)
-  assert.equal(isCacheFresh({notices: []}, now), false)
-  assert.equal(isCacheFresh(null, now), false)
-})
-
 test('the way out leads: first in a strip or an inline notice, rightmost in a dialog', () => {
   const [details, wayOut] = NOTICE.actions
   assert.deepEqual(orderActions(NOTICE.actions, 'strip'), [wayOut, details])
@@ -182,8 +172,8 @@ test('an answer with notices is kept to show at once; one with none holds for an
 
 test('a strip says one line, with the way out and the help link', () => {
   assert.deepEqual(getStripParts(NOTICE), {line: 'Example reset', action: NOTICE.actions[1], help: NOTICE.help})
-  // with no reset, what's restricted, and only its first line
-  assert.equal(getStripParts({...NOTICE, reset: undefined, restricted: 'One.\nTwo.'}).line, 'One.')
+  // with no reset, what's restricted
+  assert.equal(getStripParts({...NOTICE, reset: undefined, restricted: 'One.'}).line, 'One.')
   assert.deepEqual(getStripParts({title: 'Example notice'}), {line: null, action: null, help: null})
 })
 

@@ -128,8 +128,7 @@ export const orderActions = (actions, size) => {
 // restricted; for someone with no way out, it's who has one. Everything else is for a dialog, or behind the help link.
 export const getStripParts = notice => {
   const [action = null] = orderActions(notice.actions, 'strip')
-  const line = (!action && notice.managed_by) || notice.reset || notice.restricted || ''
-  return {line: text(line.split('\n')[0]), action, help: notice.help || null}
+  return {line: text((!action && notice.managed_by) || notice.reset || notice.restricted), action, help: notice.help || null}
 }
 
 // The color comes from the payload's tone (or its meter's), never from the numbers

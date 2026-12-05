@@ -82,18 +82,18 @@ const isExternal = url => {
   }
 }
 
-const Meter = ({ meter, tone, width, height = 8 }) => typeof meter?.fraction === 'number' ?
+const Meter = ({ meter, tone }) => typeof meter?.fraction === 'number' ?
   <LinearProgress
     variant='determinate'
     value={meter.fraction * 100}
     aria-label={meter.label}
     sx={{
-      width: width || '100%',
-      height,
-      borderRadius: height / 2,
+      width: '100%',
+      height: 8,
+      borderRadius: 4,
       backgroundColor: TONES[meter.tone || tone].track,
       flexShrink: 0,
-      '.MuiLinearProgress-bar': {borderRadius: height / 2, backgroundColor: TONES[meter.tone || tone].main},
+      '.MuiLinearProgress-bar': {borderRadius: 4, backgroundColor: TONES[meter.tone || tone].main},
     }}
   /> :
   null
