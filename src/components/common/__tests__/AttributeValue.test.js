@@ -26,6 +26,12 @@ test('a list of plain values is text, without brackets and quotes', () => {
   assert.equal(toText(spaced), 'AB  12, CD  34')
 })
 
+test('a list of plain values that text can\'t show apart, or with a blank value, is JSON', () => {
+  [['Calcium, Serum; Plasma', 'Whole blood'], [''], ['a', ' ']].forEach(value => {
+    assert.deepEqual(JSON.parse(toText(show(value))), value)
+  })
+})
+
 test('a list of objects, or an object, starts closed, at two lines, with all of its text there', () => {
   [VARIANTS, VARIANTS[0], [['a'], ['b']], {length: 0, unit: 'mm'}, {length: 2, unit: 'mm'}].forEach(value => {
     const html = show(value)
@@ -77,6 +83,9 @@ test('the comparison never shows two different values alike', () => {
     assert.notEqual(left.replace(/\s+/g, ' '), right.replace(/\s+/g, ' '))
   })
   // a list of values of more than one kind is JSON, so a change of kind shows
-  const [lhs, rhs] = [['AB', '1', false], ['AB', 1, true]]
-  assert.deepEqual(sides(lhs, rhs).map(side => JSON.parse(side)), [lhs, rhs])
+  // and so is a list whose values have both separators in them
+  ;[
+    [['AB', '1', false], ['AB', 1, true]],
+    [['Calcium, Serum; Plasma', 'Whole blood', 'EDTA'], ['Calcium, Serum', 'Plasma; Whole blood', 'Heparin']],
+  ].forEach(([lhs, rhs]) => assert.deepEqual(sides(lhs, rhs).map(side => JSON.parse(side)), [lhs, rhs]))
 })

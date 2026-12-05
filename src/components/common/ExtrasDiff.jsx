@@ -30,9 +30,9 @@ const ExtrasDiff = ({lhs, rhs}) => {
       return value.toString()
     if(isObject(value)) {
       // a list of strings or of numbers reads as text, any other as JSON, so that a change of kind shows
-      if(isArray(value) && !isEmpty(value) && (every(value, isString) || every(value, isNumber)))
-        return listToText(value)
-      return JSON.stringify(value, undefined, 2).trim();
+      const text = isArray(value) && !isEmpty(value) && (every(value, isString) || every(value, isNumber)) &&
+        listToText(value)
+      return text || JSON.stringify(value, undefined, 2).trim();
     }
 
     if(isEmpty(value))

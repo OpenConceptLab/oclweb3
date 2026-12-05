@@ -9,9 +9,12 @@ import ReadMore from './ReadMore'
 // Two lines of a table cell
 const CLOSED_HEIGHT = 41
 
+// A list of plain values as text, joined with a separator none of them has. null when there's no such separator, or a
+// value is blank, which text wouldn't show
 export const listToText = list => {
   const values = list.map(String)
-  return values.join(some(values, value => value.includes(',')) ? '; ' : ', ')
+  const separator = [', ', '; '].find(each => !some(values, value => value.includes(each.trim())))
+  return separator && !some(values, value => !value.trim()) ? values.join(separator) : null
 }
 
 // JSON on one line, with a space after each comma and colon between its values
@@ -30,17 +33,16 @@ const AttributeValue = ({ value }) => {
     return isBoolean(value) ? value.toString() : value
   if(isEmpty(value))
     return JSON.stringify(value)
-  if(isArray(value) && !some(value, isObject)) {
-    const text = listToText(value)
-    return <ReadMore key={text} closedHeight={CLOSED_HEIGHT}><span style={{whiteSpace: 'pre-wrap', wordBreak: 'break-word'}}>{text}</span></ReadMore>
-  }
-  const text = JSON.stringify(value, undefined, 2)
+  const listText = isArray(value) && !some(value, isObject) ? listToText(value) : null
+  if(listText)
+    return <ReadMore key={listText} closedHeight={CLOSED_HEIGHT}><span style={{whiteSpace: 'pre-wrap', wordBreak: 'break-word'}}>{listText}</span></ReadMore>
+  const json = JSON.stringify(value, undefined, 2)
   return (
-    <ReadMore key={text} closedHeight={CLOSED_HEIGHT}>
+    <ReadMore key={json} closedHeight={CLOSED_HEIGHT}>
       {
         isOpen => (
           <pre style={{margin: 0, fontSize: '0.875rem', whiteSpace: 'pre-wrap', wordBreak: 'break-word'}}>
-            {isOpen ? text : toOneLine(value)}
+            {isOpen ? json : toOneLine(value)}
           </pre>
         )
       }
