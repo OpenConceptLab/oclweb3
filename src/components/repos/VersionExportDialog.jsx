@@ -17,7 +17,10 @@ import get from 'lodash/get';
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import { formatError, getVersionLabel, getVersionURL } from './versionsTab.styles';
-import { canMakeNewExport, createExportWatch, getCheckState, getExportQuery, getQueueState, isWaitingForExport } from './versionExport';
+import {
+  MAX_FAILED_CHECKS, canMakeNewExport, createExportWatch, getCheckState, getExportQuery, getFileStamp, getQueueState,
+  isWaitingForExport, readWaitingCheck
+} from './versionExport';
 
 const getFilenameFromContentDisposition = contentDisposition => {
   if(!contentDisposition) return null;
@@ -65,54 +68,96 @@ const VersionExportDialog = ({ version, open, onClose, canEdit, titleKey = 'repo
   const [error, setError] = React.useState('');
   const exportURL = `${getVersionURL(version)}export/`;
 
-  // Downloads the file if it's there. While waiting, it's checked again in the background, and the answer says whether
-  // to go on; isActive is false once the window stopped waiting, so a late answer changes nothing
-  const checkExport = React.useCallback(({ waiting = false, isActive = () => true } = {}) => {
-    if(!open || !version) return Promise.resolve(false);
-    if(!waiting) {
-      setLoading(true);
-      setState(null);
-    }
+  // false once the window is closed (it's unmounted then), so an answer that comes later changes nothing
+  const alive = React.useRef(true);
+  React.useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+  // the export the window waits for: whether it replaces a file (fresh) and that file's stamp (previous), whether a
+  // check saw it being made, since when
+  const pending = React.useRef(null);
+  // the stamp of the file the window downloaded
+  const downloadedStamp = React.useRef(null);
+  const waitFor = (fresh, seenRunning) => {
+    pending.current = {
+      fresh: Boolean(fresh), previous: fresh ? downloadedStamp.current : null, seenRunning, since: Date.now(), failures: 0
+    };
+  };
+
+  const getExport = React.useCallback(
+    () => APIService.new().overrideURL(exportURL).request('GET', null, null, { responseType: 'blob' }), [exportURL]);
+
+  const downloadExport = React.useCallback(response => {
+    GAService.recordActionEvent('Version Export', 'export_version_download', version?.short_code || version?.id, {
+      version: getVersionURL(version)
+    });
+    downloadBlob(response);
+    downloadedStamp.current = getFileStamp(response);
+    setState('downloaded');
+  }, [version]);
+
+  // when the window opens: downloads the file if it's there
+  const checkExport = React.useCallback(() => {
+    if(!open || !version) return;
+    setLoading(true);
+    setState(null);
     setError('');
-    return APIService.new().overrideURL(exportURL).request('GET', null, null, { responseType: 'blob' })
+    getExport()
       .then(response => {
-        if(!isActive()) return false;
+        if(!alive.current) return;
         const checkState = getCheckState(response.status);
-        if(checkState === 'downloaded') {
-          GAService.recordActionEvent('Version Export', 'export_version_download', version?.short_code || version?.id, {
-            version: getVersionURL(version)
-          });
-          downloadBlob(response);
-        }
         if(!checkState)
-          setError(formatError(response, t('repo.could_not_check_export')));
-        // still being made: the state stays as it is, so the window keeps waiting
-        else if(!(waiting && checkState === 'processing'))
+          return setError(formatError(response, t('repo.could_not_check_export')));
+        if(checkState === 'processing')
+          waitFor(false, true);
+        if(checkState === 'downloaded')
+          downloadExport(response);
+        else
           setState(checkState);
-        return checkState === 'processing';
       })
-      .catch(err => {
-        if(isActive()) {
-          setState(null);
-          setError(formatError(get(err, 'response.data') || err, t('repo.could_not_check_export')));
-        }
-        return false;
-      })
-      .finally(() => setLoading(false));
-  }, [exportURL, open, t, version]);
+      .catch(err => alive.current && setError(formatError(get(err, 'response.data') || err, t('repo.could_not_check_export'))))
+      .finally(() => alive.current && setLoading(false));
+  }, [open, version, getExport, downloadExport, t]);
 
   React.useEffect(() => {
     checkExport();
   }, [checkExport]);
 
-  // while an export is being made, it's checked again until the file downloads, for as long as the window is open
+  // one check while waiting (readWaitingCheck), which says whether to go on: a failed one is tried again, up to
+  // MAX_FAILED_CHECKS in a row
+  const checkWhileWaiting = React.useCallback(isActive => getExport()
+    .catch(err => ({ status: get(err, 'response.status') || null, failure: err }))
+    .then(response => {
+      const wait = pending.current;
+      if(!isActive() || !wait) return false;
+      const outcome = readWaitingCheck(response.status, wait, { stamp: getFileStamp(response) });
+      if(response.status === 208)
+        wait.seenRunning = true;
+      if(outcome === 'retry') {
+        wait.failures += 1;
+        if(wait.failures < MAX_FAILED_CHECKS) return true;
+        setState(null);
+        setError(formatError(get(response, 'failure.response.data') || response.failure || response, t('repo.could_not_check_export')));
+        return false;
+      }
+      wait.failures = 0;
+      if(outcome === 'download')
+        downloadExport(response);
+      else if(outcome === 'missing')
+        setState('missing');
+      return outcome === 'wait';
+    }), [getExport, downloadExport, t]);
+
+  // while an export is queued or being made, it's checked again until the file downloads, for as long as the window is
+  // open
   const waiting = open && isWaitingForExport(state);
   React.useEffect(() => {
     if(!waiting) return undefined;
-    const watch = createExportWatch(() => checkExport({ waiting: true, isActive: () => !watch.isStopped() }));
+    const watch = createExportWatch(() => checkWhileWaiting(() => alive.current && !watch.isStopped()));
     watch.start();
     return watch.stop;
-  }, [waiting, checkExport]);
+  }, [waiting, checkWhileWaiting]);
 
   // fresh: a new export over the one there
   const queueExport = fresh => {
@@ -123,14 +168,21 @@ const VersionExportDialog = ({ version, open, onClose, canEdit, titleKey = 'repo
     setLoading(true);
     setError('');
     APIService.new().overrideURL(exportURL).post(null, null, null, getExportQuery(fresh), true).then(response => {
+      if(!alive.current) return;
       const queueState = getQueueState(response?.status || response?.response?.status);
+      // the file is there: downloaded as when the window opens
       if(queueState === 'exists')
-        checkExport();
-      else if(queueState)
-        setState(queueState);
-      else
-        setError(formatError(response?.data || response, t('repo.could_not_queue_export')));
-    }).finally(() => setLoading(false));
+        return checkExport();
+      setLoading(false);
+      if(!queueState)
+        return setError(formatError(response?.data || response, t('repo.could_not_queue_export')));
+      waitFor(fresh, queueState === 'processing');
+      setState(queueState);
+    }).catch(err => {
+      if(!alive.current) return;
+      setLoading(false);
+      setError(formatError(get(err, 'response.data') || err, t('repo.could_not_queue_export')));
+    });
   };
 
   return (

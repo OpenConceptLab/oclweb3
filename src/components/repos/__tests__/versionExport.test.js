@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { getCheckState, getQueueState, getExportQuery, isWaitingForExport, canMakeNewExport, createExportWatch } =
-  await import('../versionExport.js')
+const {
+  getCheckState, getQueueState, getExportQuery, isWaitingForExport, canMakeNewExport, createExportWatch, readWaitingCheck,
+  getFileStamp, EXPORT_START_LIMIT
+} = await import('../versionExport.js')
 
 test('a check downloads the file, finds none, or finds one being made', () => {
   assert.equal(getCheckState(200), 'downloaded')
@@ -11,11 +13,66 @@ test('a check downloads the file, finds none, or finds one being made', () => {
   assert.equal(getCheckState(500), null)
 })
 
-test('a request is queued, or one is already running, or the file is already there', () => {
+test('a request is queued, or one is already queued or running, or the file is already there', () => {
   assert.equal(getQueueState(202), 'queued')
   assert.equal(getQueueState(409), 'queued')
+  assert.equal(getQueueState(208), 'processing')
   assert.equal(getQueueState(204), 'exists')
   assert.equal(getQueueState(403), null)
+})
+
+const NOW = 1000000
+const OLD = 'Fri, 04 Dec 2026 10:00:00 GMT'
+const NEW = 'Sat, 05 Dec 2026 04:30:00 GMT'
+// fresh: a new export over the file stamped OLD
+const queued = (fresh, seenRunning = false, waited = 0) => [
+  {fresh, seenRunning, since: NOW - waited, previous: fresh ? OLD : null}, {now: NOW}
+]
+const answer = (status, stamp, ...wait) => readWaitingCheck(status, wait[0], {...wait[1], stamp})
+
+test('a file is told apart by when it was stored', () => {
+  assert.equal(getFileStamp({headers: {'last-modified': NEW}}), NEW)
+  assert.equal(getFileStamp({headers: {}}), null)
+  assert.equal(getFileStamp(undefined), null)
+})
+
+test('while waiting, 208 is an export being made, and the window waits', () => {
+  assert.equal(readWaitingCheck(208, ...queued(false)), 'wait')
+  assert.equal(readWaitingCheck(208, ...queued(true, true)), 'wait')
+})
+
+test('until a worker takes the export, the API answers as before it was asked, so the window waits', () => {
+  // no file yet
+  assert.equal(readWaitingCheck(204, ...queued(false)), 'wait')
+  // the file a new export replaces
+  assert.equal(answer(200, OLD, ...queued(true)), 'wait')
+  // a first export's file can only be the new one
+  assert.equal(readWaitingCheck(200, ...queued(false)), 'download')
+})
+
+test('a new export made between two checks downloads as soon as it is there', () => {
+  assert.equal(answer(200, NEW, ...queued(true)), 'download')
+})
+
+test('without a stamp, a new export waits until it was seen being made', () => {
+  assert.equal(answer(200, null, ...queued(true)), 'wait')
+  assert.equal(readWaitingCheck(200, {fresh: true, seenRunning: false, since: NOW, previous: null}, {now: NOW, stamp: NEW}), 'wait')
+})
+
+test('once it was seen being made, the file downloads, and no file means it failed', () => {
+  assert.equal(answer(200, OLD, ...queued(true, true)), 'download')
+  assert.equal(readWaitingCheck(204, ...queued(false, true)), 'missing')
+})
+
+test('an export never seen starting is taken as done after the start limit', () => {
+  assert.equal(readWaitingCheck(204, ...queued(false, false, EXPORT_START_LIMIT)), 'missing')
+  assert.equal(answer(200, OLD, ...queued(true, false, EXPORT_START_LIMIT)), 'download')
+  assert.equal(readWaitingCheck(204, ...queued(false, false, EXPORT_START_LIMIT - 1)), 'wait')
+})
+
+test('a failed check, or any other answer, is tried again', () => {
+  for(const status of [null, 500, 503, 404])
+    assert.equal(readWaitingCheck(status, ...queued(false, true)), 'retry')
 })
 
 test('a new export is asked for over the one there', () => {
