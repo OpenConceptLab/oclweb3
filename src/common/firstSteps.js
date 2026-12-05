@@ -9,5 +9,5 @@ export const isNewAccount = account => hasNoContent(account) && isEmptyList(acco
 
 // What an empty home feed is waiting for: 'orgs', 'following' or 'all'. Null when the feed has something to come from
 // and just has no updates, and for anyone who already has content.
-const FEED_CHECKS = {orgs: hasNoContent, following: isNewAccount, all: isNewAccount}
-export const getEmptyFeedReason = (scope, account) => FEED_CHECKS[scope]?.(account) ? scope : null
+const FEED_CHECKS = new Map([['orgs', hasNoContent], ['following', isNewAccount], ['all', isNewAccount]])
+export const getEmptyFeedReason = (scope, account) => FEED_CHECKS.get(scope)?.(account) ? scope : null

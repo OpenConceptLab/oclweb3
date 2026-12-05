@@ -31,6 +31,8 @@ test('an empty feed says what it is waiting for', () => {
   assert.equal(getEmptyFeedReason('following', newAccount), 'following')
   assert.equal(getEmptyFeedReason('all', newAccount), 'all')
   assert.equal(getEmptyFeedReason('community', newAccount), null)
+  assert.equal(getEmptyFeedReason('constructor', newAccount), null)
+  assert.equal(getEmptyFeedReason('__proto__', newAccount), null)
 })
 
 test('a feed with something to come from gives no reason', () => {
