@@ -13,7 +13,9 @@ const CLOSED_HEIGHT = 41
 // space. null when there's no such separator, or a value is blank, which text wouldn't show
 export const listToText = list => {
   const values = list.map(String)
-  const separator = [', ', '; '].find(each => !some(values, value => new RegExp(`${each[0]}[^\\S\\uFEFF]`).test(value)))
+  // a zero-width no-break space shows nothing, so it's left out
+  const visible = values.map(value => value.replace(/\uFEFF/g, ''))
+  const separator = [', ', '; '].find(each => !some(visible, value => new RegExp(`${each[0]}\\s`).test(value)))
   return separator && !some(values, value => !value.trim()) ? values.join(separator) : null
 }
 
