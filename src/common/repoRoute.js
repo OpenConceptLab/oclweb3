@@ -7,7 +7,11 @@ export const REPO_TABS = ['concepts', 'mappings', 'versions', 'summary', 'about'
 
 export const RESOURCE_TABS = ['concepts', 'mappings', 'references']
 
+// A concept or mapping can be opened at an exact version of its own
+const VERSIONED_RESOURCE_TABS = ['concepts', 'mappings']
+
 const TAB_PATTERN = REPO_TABS.join('|')
+const VERSIONED_RESOURCE = `:tab(${VERSIONED_RESOURCE_TABS.join('|')})/:resource/:resourceVersion`
 const OWNER_PREFIX = '/:ownerType(users|orgs)/:owner/:repoType(sources|collections)/:repo'
 
 export const REPO_ROUTE_PATHS = [
@@ -17,6 +21,10 @@ export const REPO_ROUTE_PATHS = [
   `${OWNER_PREFIX}/:repoVersion/expansions/:expansion/:tab(${TAB_PATTERN})/:resource?`,
   `${OWNER_PREFIX}/:tab(${TAB_PATTERN})/:resource?`,
   `${OWNER_PREFIX}/:repoVersion/:tab(${TAB_PATTERN})/:resource?`,
+  `${OWNER_PREFIX}/expansions/:expansion/${VERSIONED_RESOURCE}`,
+  `${OWNER_PREFIX}/:repoVersion/expansions/:expansion/${VERSIONED_RESOURCE}`,
+  `${OWNER_PREFIX}/${VERSIONED_RESOURCE}`,
+  `${OWNER_PREFIX}/:repoVersion/${VERSIONED_RESOURCE}`,
 ]
 
 const decode = value => {
@@ -27,8 +35,9 @@ const decode = value => {
   }
 }
 
+// pathname is the browser's own: the router's is decoded already, which makes the IDs "a b" and "a%20b" the same
 export const parseRepoPath = pathname => {
-  const segments = (pathname || '').split('/').filter(Boolean)
+  const segments = (pathname || '').split('/').filter(Boolean).map(decode)
   const [ownerType, owner, repoType, repo, ...rest] = segments
   const route = {
     ownerType: ownerType || '',
@@ -39,6 +48,7 @@ export const parseRepoPath = pathname => {
     expansion: '',
     tab: '',
     resource: '',
+    resourceVersion: '',
   }
 
   let index = 0
@@ -47,21 +57,25 @@ export const parseRepoPath = pathname => {
     index += 1
   }
   if(rest[index] === 'expansions' && rest[index + 1]) {
-    route.expansion = decode(rest[index + 1])
+    route.expansion = rest[index + 1]
     index += 2
   }
   if(rest[index] && REPO_TABS.includes(rest[index])) {
     route.tab = rest[index]
     index += 1
   }
-  if(rest[index])
-    route.resource = decode(rest[index])
+  if(rest[index]) {
+    route.resource = rest[index]
+    if(rest[index + 1] && VERSIONED_RESOURCE_TABS.includes(route.tab))
+      route.resourceVersion = rest[index + 1]
+  }
 
   return route
 }
 
 export const buildRepoPath = (route, overrides = {}) => {
-  const merged = {...route, ...overrides}
+  // Another item, or none, isn't at the exact version the open one is at
+  const merged = {...route, ...('resource' in overrides ? {resourceVersion: ''} : {}), ...overrides}
   const segments = [merged.ownerType, merged.owner, merged.repoType, merged.repo]
   if(merged.version)
     segments.push(merged.version)
@@ -71,9 +85,14 @@ export const buildRepoPath = (route, overrides = {}) => {
     segments.push(merged.tab)
   if(merged.tab && merged.resource)
     segments.push(encodeURIComponent(merged.resource))
+  if(merged.resource && merged.resourceVersion && VERSIONED_RESOURCE_TABS.includes(merged.tab))
+    segments.push(encodeURIComponent(merged.resourceVersion))
 
   return '/' + segments.filter(Boolean).join('/')
 }
+
+// The router decodes a path given to it once, which would change an encoded % in an ID
+export const toHistoryPath = pathname => pathname.replaceAll('%25', '%2525')
 
 export const buildRepoApiUrl = route => {
   const segments = [route.ownerType, route.owner, route.repoType, route.repo]
@@ -95,3 +114,13 @@ export const isSameRepo = (prev, next) => Boolean(prev) && Boolean(next) &&
 export const isSameRepoScope = (prev, next) => isSameRepo(prev, next) && prev.version === next.version
 
 export const hasResourcePanel = route => Boolean(route?.resource) && RESOURCE_TABS.includes(route?.tab)
+
+// The source of the open item, for an ID that several sources of a collection share
+export const getSourceURI = search => new URLSearchParams(search || '').get('uri') || ''
+
+export const withSourceURI = (search, uri) => {
+  const params = (search || '').replace(/^\?/, '').split('&').filter(param => param && !param.startsWith('uri='))
+  if(uri)
+    params.push(`uri=${uri}`)
+  return params.length ? `?${params.join('&')}` : ''
+}

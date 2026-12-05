@@ -22,6 +22,7 @@ import {
 } from '../../common/colors';
 import ComparisonAttributes from './ComparisonAttributes';
 import ExtrasDiff from '../common/ExtrasDiff';
+import Error404 from '../errors/Error404';
 
 
 const diffStyle = {
@@ -42,6 +43,7 @@ class Comparison extends React.Component {
       isVersion: false,
       isLoadingLHS: true,
       isLoadingRHS: true,
+      notFound: false,
       lhs: {},
       rhs: {},
       drawer: false,
@@ -109,15 +111,23 @@ class Comparison extends React.Component {
 
   setObjectsForComparison() {
     const queryParams = new URLSearchParams(this.props.search)
-    this.props.fetcher(queryParams.get('lhs'), 'lhs', 'isLoadingLHS', this.state, (newState) => {
-      this.props.fetcher(queryParams.get('rhs'), 'rhs', 'isLoadingRHS', newState, (_newState) => {
+    // An answer for a link that's been left changes nothing, even when the same link is open again
+    const load = this.load = {}
+    const forThisLoad = callback => (...args) => this.load === load && callback(...args)
+    const onNotFound = forThisLoad(() => this.setState({notFound: true}))
+    if(!queryParams.get('lhs') || !queryParams.get('rhs')) {
+      onNotFound()
+      return
+    }
+    this.props.fetcher(queryParams.get('lhs'), 'lhs', 'isLoadingLHS', {...this.state, notFound: false}, forThisLoad(newState => {
+      this.props.fetcher(queryParams.get('rhs'), 'rhs', 'isLoadingRHS', newState, forThisLoad(_newState => {
         this.setState(_newState, () => {
           if(!this.props.postFetch) return
           const formatted = this.props.postFetch(_newState)
           this.setState(formatted)
         })
-      })
-    })
+      }), onNotFound)
+    }), onNotFound)
   }
 
   getAttributeValue(concept, attr, type) {
@@ -349,7 +359,9 @@ class Comparison extends React.Component {
   }
 
   render() {
-    const { lhs, rhs, isLoadingLHS, isLoadingRHS, attributes, drawer } = this.state;
+    const { lhs, rhs, isLoadingLHS, isLoadingRHS, notFound, attributes, drawer } = this.state;
+    if(notFound)
+      return <Error404 message={this.props.notFoundMessage} />
     const isLoading = isLoadingLHS || isLoadingRHS;
     const visibleAttributes = sortObjectBy(pickBy(attributes, {show: true}), config => config.position)
     return (

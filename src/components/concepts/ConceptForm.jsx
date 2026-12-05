@@ -207,7 +207,9 @@ class ConceptForm extends FormComponent  {
     this.setState({generatingChangeComment: true})
 
     try {
-      const response = await APIService.new().request(
+      const service = APIService.new()
+      service.URL = `${aiAssistantURL}/prompts/concept-generate-change-comment/$invoke/`
+      const response = await service.request(
         'POST',
         {
           variables: {
@@ -216,10 +218,7 @@ class ConceptForm extends FormComponent  {
           }
         },
         null,
-        {
-          url: `${aiAssistantURL}/prompts/concept-generate-change-comment/$invoke/`,
-          headers: {'X-OCL-Request-Source': OCL_REQUEST_SOURCE},
-        }
+        {headers: {'X-OCL-Request-Source': OCL_REQUEST_SOURCE}}
       )
 
       const output = (get(response, 'data.output') || '').trim()

@@ -11,7 +11,7 @@ import './index.scss';
 import { COLORS, WHITE } from './common/colors';
 import { buttonFocus } from './common/buttonFocus';
 import './i18n/config';
-import { setAppHistory, handleLinkClick, keepLinkClickBubbling, legacyHashRoute, redirectLegacyHashRoute } from './common/history';
+import { setAppHistory, handleLinkClick, keepLinkClickBubbling, openOnlyAddresses, legacyHashRoute, redirectLegacyHashRoute } from './common/history';
 import { takeSigninToResume } from './common/ssoSession';
 import { isLoggedIn, getLoginURL } from './common/utils';
 
@@ -137,6 +137,8 @@ const legacyRoute = legacyHashRoute()
 if(legacyRoute)
   window.history.replaceState(null, '', legacyRoute)
 
+// First, and before any component can stop it
+;['click', 'auxclick'].forEach(type => window.addEventListener(type, openOnlyAddresses, true)) // eslint-disable-line spellcheck/spell-checker
 window.addEventListener('click', keepLinkClickBubbling, true)
 document.addEventListener('click', handleLinkClick)
 window.addEventListener('hashchange', redirectLegacyHashRoute)

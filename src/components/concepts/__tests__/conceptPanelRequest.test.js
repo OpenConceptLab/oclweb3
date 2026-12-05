@@ -68,3 +68,7 @@ test('a response that arrives after the panel closes is dropped', () => {
 
   assert.deepEqual(shown, [])
 })
+
+test('a selected concept is asked for by the ID the API stored, not the one it shows', () => {
+  assert.equal(getRequestedConceptId(`${REPO}concepts/a%253Ab/`, {id: 'a:b', url: `${REPO}concepts/a%3Ab/`}, concept), 'a%3Ab')
+})

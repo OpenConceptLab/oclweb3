@@ -30,6 +30,7 @@ import GAService from '../../services/GAService'
 import { COLORS } from '../../common/colors'
 
 import DiffFilterList from './DiffFilterList';
+import { getBaseURLs, getViewURL, getCompareURL, getSourceLabel } from './comparisonLinks'
 import { Repo } from '../mappings/FromAndTargetSource'
 import ConceptIcon from '../concepts/ConceptIcon'
 
@@ -152,21 +153,9 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
     return undefined
   }
 
-  const getBaseURL1 = () => isCollection ? expansion1?.url : version1?.version_url
-  const getBaseURL2 = () => isCollection ? expansion2?.url : version2?.version_url
-
-  const getChangeURL = entity => {
-    let resourceURI = resource + '/' + entity.id + '/'
-    return '/concepts/compare?lhs=' + (getBaseURL1() + resourceURI) + '&rhs=' + (getBaseURL2() + resourceURI)
-  }
-
-  const getViewURL = (entity, section) => {
-    let resourceURI = resource + '/' + entity.id + '/'
-    if(['removed', 'changed_retired'].includes(section))
-      return getBaseURL1() + resourceURI
-
-    return getBaseURL2() + resourceURI
-  }
+  const baseURLs = isCollection ?
+    getBaseURLs(changelog, expansion1?.url, expansion2?.url) :
+    getBaseURLs(changelog, version1?.version_url, version2?.version_url)
 
   const flatItems = React.useMemo(() => {
     if(!changelog || !resource)
@@ -227,7 +216,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
                     let mappings = change.mappings[key]
                     return map(mappings, mapping => {
                       return (
-                        <TableRow key={mapping.id}>
+                        <TableRow key={(mapping.source || '') + mapping.id}>
                           <TableCell component="th" scope="row">
                             {mapping.id}
                           </TableCell>
@@ -248,6 +237,9 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
     }
 
     const isExpanded = expanded?.includes(id)
+    const sourceLabel = getSourceLabel(change)
+    const compareURL = ['changed_retired', 'changed_major', 'changed_minor'].includes(section) &&
+      getCompareURL(change, resource, ...baseURLs)
     return (
       <React.Fragment>
         <TableCell>
@@ -258,7 +250,13 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
               </IconButton>
           }
         </TableCell>
-        <TableCell>{change.id}</TableCell>
+        <TableCell>
+          {change.id}
+          {
+            sourceLabel &&
+              <Typography component='div' sx={{fontSize: '12px', color: 'secondary.main'}}>{sourceLabel}</Typography>
+          }
+        </TableCell>
         <TableCell>{change.display_name}</TableCell>
         <TableCell>
             {section === 'changed_mappings_only'
@@ -266,12 +264,12 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
               : sectionDefinition?.label || startCase(section)}
         </TableCell>
         <TableCell>
-          <Button type='text' href={getViewURL(change, section)} size='small' startIcon={<ConceptIcon selected noTooltip fontSize='inherit' />} target='_blank' sx={{textTransform: 'none'}}>
+          <Button type='text' href={getViewURL(change, section, resource, ...baseURLs)} size='small' startIcon={<ConceptIcon selected noTooltip fontSize='inherit' />} target='_blank' sx={{textTransform: 'none'}}>
             View
           </Button>
           {
-            ['changed_retired', 'changed_major', 'changed_minor'].includes(section) &&
-              <Button color='warning' type='text' href={getChangeURL(change)} size='small' startIcon={<DiffIcon fontSize='inherit' />} target='_blank' sx={{textTransform: 'none', marginLeft: '12px'}}>
+            compareURL &&
+              <Button color='warning' type='text' href={compareURL} size='small' startIcon={<DiffIcon fontSize='inherit' />} target='_blank' sx={{textTransform: 'none', marginLeft: '12px'}}>
                 Compare
               </Button>
           }
