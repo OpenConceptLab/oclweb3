@@ -5,6 +5,7 @@ import {
   keys, startCase, map, compact, uniq, get, isEmpty, isObject, isEqual, isBoolean, isString, every,
   isNumber, isArray
 } from 'lodash';
+import AttributeValue from './AttributeValue'
 
 const diffStyle = {
   variables: {
@@ -73,10 +74,10 @@ const ExtrasDiff = ({lhs, rhs}) => {
                 </TableCell> :
                 <React.Fragment>
                   <TableCell colSpan='5' style={{width: '45%'}}>
-                    {isObject(rawLHSValue) ? <pre>{lhsValue}</pre> : lhsValue}
+                    <AttributeValue value={rawLHSValue} />
                   </TableCell>
                   <TableCell colSpan='5' style={{width: '45%'}}>
-                    {isObject(rawRHSValue) ? <pre>{rhsValue}</pre> : rhsValue}
+                    <AttributeValue value={rawRHSValue} />
                   </TableCell>
                 </React.Fragment>
               }
