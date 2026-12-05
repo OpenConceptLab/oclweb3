@@ -266,7 +266,7 @@ const RepoHome = () => {
   // The address stays as it is. The repository itself is asked for too: for the header, and to know whether it opens for this
   // person at all.
   const showVersionNotShown = (problem, sameRepoAsBefore) => {
-    APIService.new().overrideURL(dropVersion(getURL())).getAsVisitor({verbose: true}).then(repoResponse => {
+    APIService.new().overrideURL(routeRepoURL).getAsVisitor({verbose: true}).then(repoResponse => {
       if(!aliveRef.current || hasLeftVersion())
         return
       // no answer at all: the page is on its way to sign in
@@ -363,7 +363,8 @@ const RepoHome = () => {
         setLatestVersion(_latest)
         cacheVersion(_latest)
         const isSameAsCurrent = (_latest.version_url || _latest.url) === (_repo.version_url || _repo.url)
-        if(!isSameAsCurrent && onVersionChange(_latest, false))
+        // the tab may have changed while this was on its way
+        if(!isSameAsCurrent && onVersionChange(_latest, false, prevRouteRef.current.tab))
           return
       }
       stayOnHEAD()
