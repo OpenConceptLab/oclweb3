@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import APIService from '../../services/APIService'
 import { getCurrentUserUsername, isLoggedIn } from '../../common/utils'
 import {
-  createRequestGuard, createResourceNoticeLookup, getNoticeKey, getNotices, isCacheFresh, readNoticeLookup, watchReturns,
-  withoutClosed
+  createRequestGuard, createResourceNoticeLookup, getClosedKeys, getNoticeKey, getNotices, isCacheFresh, readNoticeLookup,
+  watchReturns, withoutClosed
 } from './limitNoticePayload'
 import { NOTICES_CHANGED_EVENT, refreshNotices } from './LimitNotice'
 import { watchTask } from '../repos/taskState'
@@ -39,12 +39,11 @@ const readCache = (username, lang) => safely(() => {
 const clearCache = () => safely(() => window.sessionStorage.removeItem(CACHE_KEY))
 const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices, at: Date.now()})))
 
-// The notices a person closed this session. With storage unavailable they're forgotten at the next page load.
-const readClosed = username => safely(() => {
-  const closed = JSON.parse(window.sessionStorage.getItem(CLOSED_KEY))
-  return (closed?.username === username && Array.isArray(closed.keys)) ? closed.keys : null
-}) || []
-const writeClosed = (username, keys) => safely(() => window.sessionStorage.setItem(CLOSED_KEY, JSON.stringify({username, keys})))
+// The notices a person closed today, in every tab. With storage unavailable they're forgotten at the next page load.
+const readClosed = username =>
+  safely(() => getClosedKeys(JSON.parse(window.localStorage.getItem(CLOSED_KEY)), username, new Date())) || []
+const writeClosed = (username, keys) =>
+  safely(() => window.localStorage.setItem(CLOSED_KEY, JSON.stringify({username, day: new Date().toDateString(), keys})))
 
 // A write the API queued (a repository's deletion, say) changes the notices only once its task has ended, so they're
 // fetched again then. The watch outlives the page that started it: the account strips are on every page.
@@ -71,7 +70,7 @@ const useRequestGuard = () => {
 
 // The signed-in person's account notices: asked at each page load and each return to the page (at most once an hour while
 // there are none), and whenever they may have changed. A notice's link can send the person to another tab or site, where
-// they may change what it says, and it can change with time. One that can be closed stays closed for the session.
+// they may change what it says, and it can change with time. One that can be closed comes back the next day.
 export const useAccountNotices = () => {
   const { i18n } = useTranslation()
   const lang = i18n.language
@@ -112,7 +111,10 @@ export const useAccountNotices = () => {
     if(cached)
       setShown({username, notices: cached})
     askUnlessNone(cached)
-    return watchReturns(window, document, () => askUnlessNone(username && readCache(username, lang)))
+    return watchReturns(window, document, () => {
+      setClosed(readClosed(username))
+      askUnlessNone(username && readCache(username, lang))
+    })
   }, [load, guard])
 
   // A stored "none" may no longer hold, so it goes even if asking now fails
@@ -123,7 +125,7 @@ export const useAccountNotices = () => {
   }, [load]))
 
   const close = notice => {
-    const keys = [...closed, getNoticeKey(notice)]
+    const keys = [...readClosed(username), getNoticeKey(notice)]
     writeClosed(username, keys)
     setClosed(keys)
   }

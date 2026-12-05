@@ -1487,6 +1487,8 @@
     "could_not_load_projects": "Não foi possível carregar os projetos de mapeamento."
   },
   "notice": {
+    "hide_until_tomorrow": "Ocultar até amanhã",
+    "hidden_until_tomorrow": "Mostraremos este aviso novamente amanhã.",
     "more_one": "Mais 1 aviso",
     "more_many": "Mais {{count}} avisos",
     "more_other": "Mais {{count}} avisos",

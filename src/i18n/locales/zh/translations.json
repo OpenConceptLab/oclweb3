@@ -1057,6 +1057,8 @@
     "add_to_collection": "添加到集合"
   },
   "notice": {
+    "hide_until_tomorrow": "隐藏至明天",
+    "hidden_until_tomorrow": "明天会再次显示此通知。",
     "more_other": "另有 {{count}} 条通知",
     "request_not_completed": "请求未完成",
     "read_only": "只读",

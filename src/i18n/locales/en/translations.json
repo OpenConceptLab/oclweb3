@@ -1482,6 +1482,8 @@
     "could_not_load_projects": "Could not load mapping projects."
   },
   "notice": {
+    "hide_until_tomorrow": "Hide until tomorrow",
+    "hidden_until_tomorrow": "We'll show this again tomorrow.",
     "more_one": "1 more notice",
     "more_other": "{{count}} more notices",
     "request_not_completed": "Request not completed",

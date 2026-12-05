@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
-  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getStripParts, isCacheFresh,
+  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getClosedKeys, getStripParts, isCacheFresh,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
 
@@ -93,6 +93,17 @@ test('a notice can be closed only when the payload says so, and never a read-onl
   assert.equal(normalizeNotice({...NOTICE, kind: 'read_only', dismissible: true}).dismissible, undefined)
 })
 
+test('closed notices come back the next day, and to no one else', () => {
+  const closedAt = new Date(2026, 11, 16, 23, 50)
+  const stored = {username: 'owner', day: closedAt.toDateString(), keys: ['a']}
+  assert.deepEqual(getClosedKeys(stored, 'owner', closedAt), ['a'])
+  assert.deepEqual(getClosedKeys(stored, 'owner', new Date(2026, 11, 16, 8, 0)), ['a'])
+  assert.deepEqual(getClosedKeys(stored, 'owner', new Date(2026, 11, 17, 0, 1)), [])
+  assert.deepEqual(getClosedKeys(stored, 'member', closedAt), [])
+  assert.deepEqual(getClosedKeys(null, 'owner', closedAt), [])
+  assert.deepEqual(getClosedKeys({...stored, keys: 'a'}, 'owner', closedAt), [])
+})
+
 test('a closed notice stays closed while it says the same', () => {
   const temporary = normalizeNotice({...NOTICE, dismissible: true})
   const other = normalizeNotice({...NOTICE, title: 'Another example', dismissible: true})
@@ -162,36 +173,16 @@ test('an answer with notices is kept to show at once; one with none holds for an
   assert.equal(isCacheFresh({}, now), false)
 })
 
-test('a strip opens with one line and the way out; the rest is its details, a line for each thing', () => {
-  const [details, wayOut] = NOTICE.actions
-  assert.deepEqual(getStripParts({...NOTICE, still_works: 'One thing.\nAnother.'}), {
-    line: 'Example reset',
-    action: wayOut,
-    details: {
-      lines: ['Example restriction', 'One thing.', 'Another.', 'Example managers'],
-      meter: 'Example meter',
-      actions: [details],
-      help: NOTICE.help,
-    },
-  })
+test('a strip says one line, with the way out and the help link', () => {
+  assert.deepEqual(getStripParts(NOTICE), {line: 'Example reset', action: NOTICE.actions[1], help: NOTICE.help})
+  // with no reset, what's restricted, and only its first line
+  assert.equal(getStripParts({...NOTICE, reset: undefined, restricted: 'One.\nTwo.'}).line, 'One.')
+  assert.deepEqual(getStripParts({title: 'Example notice'}), {line: null, action: null, help: null})
 })
 
-test('with no reset, a strip opens with what is restricted, and does not repeat it', () => {
-  const { line, details } = getStripParts({...NOTICE, reset: undefined})
-  assert.equal(line, 'Example restriction')
-  assert.deepEqual(details.lines, ['Example of what still works', 'Example managers'])
-  // only its first line opens the strip
-  assert.deepEqual(getStripParts({title: 'Example notice', restricted: 'One.\nTwo.'}), {
-    line: 'One.', action: null, details: {lines: ['Two.'], meter: null, actions: [], help: null},
-  })
-})
-
-test('a notice that says no more than its opening has no details', () => {
-  const { title, reset, actions } = NOTICE
-  assert.deepEqual(getStripParts({title}), {line: null, action: null, details: null})
-  assert.deepEqual(getStripParts({title, reset, actions: [actions[1]]}), {line: reset, action: actions[1], details: null})
-  assert.equal(getStripParts({title, meter: NOTICE.meter}).details.meter, 'Example meter')
-  assert.deepEqual(getStripParts({title, actions}).details.actions, [actions[0]])
+test('a strip with no way out for this person says who has one', () => {
+  assert.equal(getStripParts({...NOTICE, actions: undefined}).line, 'Example managers')
+  assert.equal(getStripParts({...NOTICE, actions: undefined, managed_by: undefined}).line, 'Example reset')
 })
 
 test('tone and icon come from the payload', () => {

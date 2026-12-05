@@ -7,12 +7,11 @@ import DialogContent from '@mui/material/DialogContent'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import Link from '@mui/material/Link'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import CheckCircleIcon from '@mui/icons-material/CheckCircleOutlineOutlined'
 import CloseIcon from '@mui/icons-material/Close'
 import ErrorIcon from '@mui/icons-material/ErrorOutlineOutlined'
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import GroupIcon from '@mui/icons-material/GroupOutlined'
 import HelpIcon from '@mui/icons-material/HelpOutlineOutlined'
 import InfoIcon from '@mui/icons-material/InfoOutlined'
@@ -151,7 +150,7 @@ const Actions = ({ notice, size }) => {
       </DialogActions>
     )
   return (
-    <Box sx={{display: 'flex', alignItems: 'center', gap: size === 'strip' ? 0.75 : 1, flexWrap: 'wrap', mt: size === 'strip' ? '3px' : 0}}>
+    <Box sx={{display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap'}}>
       {buttons}
       {help && <Box sx={{ml: 0.5}}>{help}</Box>}
     </Box>
@@ -258,13 +257,12 @@ const NoticeDialog = ({ open, onClose, ...props }) => {
   )
 }
 
-// A strip says one thing and offers one way out, with Details beside it for the rest (getStripParts)
+// A strip says one thing, offers one way out, and links to the rest (getStripParts)
 const NoticeStrip = ({ notice, detail, onDismiss, sx }) => {
   const { t } = useTranslation()
-  const [open, setOpen] = React.useState(false)
   const tone = getNoticeTone(notice)
   const colors = TONES[tone]
-  const { line, action, details } = notice ? getStripParts(notice) : {line: detail}
+  const { line, action, help } = notice ? getStripParts(notice) : {line: detail}
   return (
     <Box
       role='status'
@@ -276,47 +274,27 @@ const NoticeStrip = ({ notice, detail, onDismiss, sx }) => {
       }}
     >
       <NoticeIcon notice={notice} tone={tone} size='21px' />
-      <Box sx={{flex: '1 1 auto', minWidth: 0}}>
-        {/* the buttons go under the text when the strip itself is too narrow for both, whatever the window's width */}
-        <Box sx={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.75}}>
-          <Box sx={{flex: '1 1 320px', minWidth: 0}}>
-            {notice && <Typography sx={{fontWeight: 600, fontSize: '14px', lineHeight: 1.45, color: 'surface.dark'}}>{notice.title}</Typography>}
-            {line && <Typography sx={{fontSize: '13px', lineHeight: 1.5, color: 'surface.contrastText'}}>{line}</Typography>}
-          </Box>
-          {
-            Boolean(action || details) &&
-              <Box sx={{display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0, maxWidth: '100%', flexWrap: 'wrap'}}>
-                {action && <ActionButton action={action} size='strip' />}
-                {
-                  details &&
-                    <Button
-                      variant='text'
-                      size='small'
-                      aria-expanded={open}
-                      onClick={() => setOpen(!open)}
-                      endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                      sx={{textTransform: 'none', borderRadius: '100px', px: 1.25, py: '1px', fontSize: '13px', '.MuiButton-endIcon': {ml: 0.25}}}
-                    >
-                      {t('common.details')}
-                    </Button>
-                }
-              </Box>
-          }
+      {/* the links go under the text when the strip itself is too narrow for both, whatever the window's width */}
+      <Box sx={{flex: '1 1 auto', minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.75}}>
+        <Box sx={{flex: '1 1 320px', minWidth: 0}}>
+          {notice && <Typography sx={{fontWeight: 600, fontSize: '14px', lineHeight: 1.45, color: 'surface.dark'}}>{notice.title}</Typography>}
+          {line && <Typography sx={{fontSize: '13px', lineHeight: 1.5, color: 'surface.contrastText'}}>{line}</Typography>}
         </Box>
         {
-          details && open &&
-            <Box sx={{mt: 1, display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '13px', lineHeight: 1.5, color: 'surface.contrastText'}}>
-              {details.lines.map((text, index) => <div key={index}>{text}</div>)}
-              {details.meter && <Box sx={{fontSize: '12.5px', color: 'secondary.main'}}>{details.meter}</Box>}
-              <Actions notice={details} size='strip' />
+          Boolean(action || help) &&
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0, maxWidth: '100%', flexWrap: 'wrap'}}>
+              {action && <ActionButton action={action} size='strip' />}
+              {help && <HelpLink help={help} size='strip' />}
             </Box>
         }
       </Box>
       {
         notice?.dismissible && onDismiss &&
-          <IconButton size='small' aria-label={t('common.close')} onClick={onDismiss} sx={{mt: -0.25, flexShrink: 0}}>
-            <CloseIcon fontSize='small' />
-          </IconButton>
+          <Tooltip title={t('notice.hide_until_tomorrow')}>
+            <IconButton size='small' onClick={onDismiss} sx={{mt: -0.25, flexShrink: 0}}>
+              <CloseIcon fontSize='small' />
+            </IconButton>
+          </Tooltip>
       }
     </Box>
   )

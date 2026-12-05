@@ -109,6 +109,9 @@ export const isCacheFresh = (cached, now) =>
 
 // A closed notice is remembered by all it says, so one that says something new shows again
 export const getNoticeKey = notice => JSON.stringify(notice)
+// Closing puts a notice away until the next day: what it says still holds then
+export const getClosedKeys = (stored, username, now) =>
+  (stored?.username === username && stored?.day === now.toDateString() && Array.isArray(stored.keys)) ? stored.keys : []
 export const withoutClosed = (notices, closedKeys) =>
   notices.filter(notice => !closedKeys.includes(getNoticeKey(notice)))
 
@@ -119,20 +122,12 @@ export const orderActions = (actions, size) => {
   return size === 'dialog' ? wayFirst.reverse() : wayFirst
 }
 
-const toLines = value => (value || '').split('\n').map(text).filter(Boolean)
-
-// A strip opens with its title, one line (when it resets, else what's restricted) and its leading action. The rest waits
-// behind Details: each text on lines of its own, the meter's label, the other actions and the help link. The scope is
-// left to the dialog: a strip's title says whose limit it is. `details` is null when there's nothing more.
+// A strip says its title, one line, the leading action and the help link. The line is when it resets, else what's
+// restricted; for someone with no way out, it's who has one. Everything else is for a dialog, or behind the help link.
 export const getStripParts = notice => {
-  const [action = null, ...actions] = orderActions(notice.actions, 'strip')
-  const [line = null, ...more] = toLines(notice.reset || notice.restricted)
-  const lines = [
-    ...more, ...toLines(notice.reset && notice.restricted), ...toLines(notice.still_works), ...toLines(notice.managed_by)
-  ]
-  const meter = notice.meter?.label || null
-  const hasDetails = lines.length || meter || actions.length || notice.help
-  return {line, action, details: hasDetails ? {lines, meter, actions, help: notice.help || null} : null}
+  const [action = null] = orderActions(notice.actions, 'strip')
+  const line = (!action && notice.managed_by) || notice.reset || notice.restricted || ''
+  return {line: text(line.split('\n')[0]), action, help: notice.help || null}
 }
 
 // The color comes from the payload's tone (or its meter's), never from the numbers

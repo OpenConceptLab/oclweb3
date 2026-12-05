@@ -9,13 +9,15 @@ import LimitNotice from '../common/LimitNotice'
 import { getNoticeKey } from '../common/limitNoticePayload'
 import { useAccountNotices } from '../common/useNotices'
 import usePublishedHeight from '../common/usePublishedHeight'
+import { OperationsContext } from './LayoutContext'
 
-// The signed-in person's account notices (OpenConceptLab/ocl_online#702), fixed under the announcement banner and above
-// the app bar on every page while they last, or until the person closes one that can be closed. One shows, and any others
-// wait behind one line. Header moves the app bar down by --account-notice-height, and index.scss takes it off
-// --app-height. Opened, they take at most 40% of the viewport and scroll within it, so the app bar and the page stay usable.
+// The signed-in person's account notices (OpenConceptLab/ocl_online#702), under the app bar on every page while they
+// last. The announcement banner, the deployment's news for everyone, is above it. One that can be closed comes back the
+// next day, and says so. One shows, and any others wait behind one line. index.scss takes --account-notice-height off
+// --app-height. Opened, they take at most 40% of the viewport and scroll within it, so the page stays usable.
 const AccountNotices = () => {
   const { t } = useTranslation()
+  const { setAlert } = React.useContext(OperationsContext)
   const { notices, close } = useAccountNotices()
   const [showAll, setShowAll] = React.useState(false)
   const others = notices.length - 1
@@ -30,8 +32,13 @@ const AccountNotices = () => {
   if(!notices.length)
     return null
 
+  const onDismiss = notice => {
+    close(notice)
+    setAlert({message: t('notice.hidden_until_tomorrow'), severity: 'info', duration: 4000})
+  }
+
   const strips = (showAll ? notices : notices.slice(0, 1)).map(notice => (
-    <LimitNotice key={getNoticeKey(notice)} size='strip' notice={notice} onDismiss={() => close(notice)} sx={{pl: {xs: 2, sm: 3}}} />
+    <LimitNotice key={getNoticeKey(notice)} size='strip' notice={notice} onDismiss={() => onDismiss(notice)} sx={{pl: {xs: 2, sm: 3}}} />
   ))
   // after the first, so it stays put and what it opens comes next; in the same list, so a strip that moves up stays as it is
   if(others > 0)
@@ -50,16 +57,7 @@ const AccountNotices = () => {
       </Box>
     ))
 
-  // mui-fixed lets MUI's scroll lock pad it like the app bar when a modal opens
-  return (
-    <Box
-      ref={ref}
-      className='mui-fixed'
-      sx={{position: 'fixed', top: 'var(--announcement-height, 0px)', left: 0, right: 0, zIndex: theme => theme.zIndex.drawer + 1, maxHeight: '40vh', overflowY: 'auto'}}
-    >
-      {strips}
-    </Box>
-  )
+  return <Box ref={ref} sx={{maxHeight: '40vh', overflowY: 'auto'}}>{strips}</Box>
 }
 
 export default AccountNotices
