@@ -49,7 +49,7 @@ const writeClosed = (username, keys) => safely(() => window.localStorage.setItem
 ))
 
 // What `username` closed today, and a way to close another: in step with their other tabs and windows at once, and
-// shown again when the next day starts, in a tab that stays open
+// shown again when the next day starts, in a tab that stays open or is returned to (its clock may have moved)
 const useClosedNotices = username => {
   const [closed, setClosed] = React.useState(() => readClosed(username))
   React.useEffect(() => {
@@ -66,13 +66,16 @@ const useClosedNotices = username => {
     // another tab closed one (null: its storage was cleared)
     const onStorage = event => [null, getClosedKey(username)].includes(event.key) && reread()
     window.addEventListener('storage', onStorage)
+    const stopWatching = watchReturns(window, document, reread)
     return () => {
       clearTimeout(timer)
       window.removeEventListener('storage', onStorage)
+      stopWatching()
     }
   }, [username])
+  // with what this tab already knows, in case storage couldn't keep the last one
   const close = notice => {
-    const keys = [...readClosed(username), getNoticeKey(notice)]
+    const keys = [...new Set([...closed, ...readClosed(username), getNoticeKey(notice)])]
     writeClosed(username, keys)
     setClosed(keys)
   }
@@ -113,6 +116,7 @@ export const useAccountNotices = () => {
   const [shown, setShown] = React.useState(() => ({username, notices: (username && readCache(username, lang)) || []}))
   const [closed, close] = useClosedNotices(username)
   const guard = useRequestGuard()
+  const [, render] = React.useReducer(count => count + 1, 0)
 
   const load = React.useCallback(() => {
     const isLatest = guard.start()
@@ -144,7 +148,12 @@ export const useAccountNotices = () => {
     if(cached)
       setShown({username, notices: cached})
     askUnlessNone(cached)
-    return watchReturns(window, document, () => askUnlessNone(username && readCache(username, lang)))
+    return watchReturns(window, document, () => {
+      // signed in or out in another tab meanwhile: render again, as whoever it is now, and ask for theirs
+      if((isLoggedIn() ? getCurrentUserUsername() : null) !== username)
+        return render()
+      askUnlessNone(username && readCache(username, lang))
+    })
   }, [load, guard])
 
   // A stored "none" may no longer hold, so it goes even if asking now fails
