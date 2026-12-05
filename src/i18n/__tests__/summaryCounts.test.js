@@ -39,4 +39,7 @@ for(const language of LANGUAGES) {
 test('large counts are written the way each language writes numbers', () => {
   assert.equal(i18n.t('repo.public_repos_count', {lng: 'en', count: 1234}), '1,234 public repositories')
   assert.equal(i18n.t('repo.public_repos_count', {lng: 'pt-BR', count: 1234}), '1.234 repositórios públicos')
+  for(const key of ['repo.public_repos_count', 'org.member_of_orgs_count', 'org.members_count', 'map_project.mapping_projects_count'])
+    for(const language of LANGUAGES)
+      assert.equal(i18n.t(key, {lng: language, count: 1000000}), i18n.t(key, {lng: language, count: 1000001}).replace(/1([.,  ]?)000([.,  ]?)001/, '1$1000$2000'), `${key} at a million in ${language}`)
 })
