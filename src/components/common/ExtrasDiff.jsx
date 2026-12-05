@@ -2,10 +2,9 @@ import React from 'react';
 import ReactDiffViewer from 'react-diff-viewer';
 import { TableRow, TableCell } from '@mui/material';
 import {
-  keys, startCase, map, compact, uniq, get, isEmpty, isObject, isEqual, isBoolean, isString, every,
-  isNumber, isArray
+  keys, startCase, map, compact, uniq, get, isEmpty, isObject, isEqual, isBoolean, some, isNumber, isArray
 } from 'lodash';
-import AttributeValue from './AttributeValue'
+import AttributeValue, { listToText } from './AttributeValue'
 
 const diffStyle = {
   variables: {
@@ -28,14 +27,8 @@ const ExtrasDiff = ({lhs, rhs}) => {
     if(isBoolean(value) || isNumber(value))
       return value.toString()
     if(isObject(value)) {
-      if(isArray(value)) {
-        if(isEmpty(value))
-          return '--'
-        if(every(value, isString))
-          return value.join(', ')
-        if(every(value, isNumber))
-          return map(value, v => v.toString()).join(', ')
-      }
+      if(isArray(value) && !isEmpty(value) && !some(value, isObject))
+        return listToText(value)
       return JSON.stringify(value, undefined, 2).trim();
     }
 
@@ -51,9 +44,14 @@ const ExtrasDiff = ({lhs, rhs}) => {
         map(iteratorKeys, (key, index) => {
           const rawLHSValue = get(lhs, key)
           const rawRHSValue = get(rhs, key)
-          const lhsValue = formatValue(rawLHSValue)
-          const rhsValue = formatValue(rawRHSValue)
           const hasDiff = !isEqual(rawLHSValue, rawRHSValue)
+          let lhsValue = formatValue(rawLHSValue)
+          let rhsValue = formatValue(rawRHSValue)
+          // two different values that read alike show as JSON, which tells them apart
+          if(hasDiff && lhsValue === rhsValue) {
+            lhsValue = JSON.stringify(rawLHSValue, undefined, 2)
+            rhsValue = JSON.stringify(rawRHSValue, undefined, 2)
+          }
           return (
             <TableRow key={index} colSpan="12" style={{borderLeft: '10px solid lightgray'}}>
               <TableCell colSpan='2' style={{width: '10%', fontWeight: 'bold', verticalAlign: 'top'}}>
