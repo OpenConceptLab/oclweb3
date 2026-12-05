@@ -490,7 +490,7 @@ const Search = props => {
         setAlert({message: response.detail, severity: 'error', duration: 5000})
         setLoading(false)
         // counts from an earlier search, or ones still on their way, can't say this list is empty
-        setResult(prev => prev[__resource] ? {...prev, [__resource]: {...prev[__resource], listFailed: true}} : prev)
+        setResult(prev => prev[__resource] ? {...prev, [__resource]: {...prev[__resource], listFailed: true, countedTotal: undefined}} : prev)
         // no counts come for this search, and the answer still on its way is for an earlier one
         if(facets || facetsDue.current) {
           facetsDue.current = false
