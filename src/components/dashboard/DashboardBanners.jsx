@@ -29,8 +29,8 @@ const Item = () => {
         ))
       }
       <div className='col-xs-12 padding-0' style={{display: 'flex', gap: '8px', marginTop: '16px'}}>
+        <Chip component='a' clickable className='no-anchor-styles' href='/signin' variant='outlined' sx={{...BUTTON_SX, borderColor: WHITE, '&.MuiChip-root, &.MuiChip-root:hover': {color: WHITE}, '&.MuiChip-root:hover': {backgroundColor: 'primary.40'}}} label={t('auth.sign_in')} />
         <Chip component='a' clickable className='no-anchor-styles' href='/signup' sx={{...BUTTON_SX, backgroundColor: 'primary.80', '&.MuiChip-root, &.MuiChip-root:hover': {color: 'primary.20'}, '&:hover': {backgroundColor: 'primary.90'}}} label={t('auth.register')} />
-        <Chip component='a' clickable className='no-anchor-styles' href='https://docs.openconceptlab.org' target='_blank' rel='noopener noreferrer' sx={{...BUTTON_SX, backgroundColor: 'transparent', '&.MuiChip-root, &.MuiChip-root:hover': {color: WHITE}, '&:hover': {backgroundColor: 'primary.40'}}} label={t('dashboard.read_docs')} />
       </div>
     </div>
   )

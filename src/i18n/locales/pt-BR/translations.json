@@ -239,18 +239,17 @@
     "community_feed": "Comunidade",
     "events_scope_sign_in": "Você precisa estar conectado para ver conteúdo de publicadores que segue",
     "no_events": "Não há atualizações para mostrar ainda.",
-    "first_steps": "Encontre um repositório para começar",
-    "first_steps_hint": "Um repositório contém conceitos e mapeamentos. Siga um para ver as atualizações dele aqui.",
-    "find_repos": "Encontrar repositórios",
+    "first_steps": "Comece com um repositório",
+    "first_steps_hint": "Siga-o para ver as atualizações dele aqui.",
+    "search_for_repo": "Buscar um repositório",
     "no_updates": "Ainda não há atualizações",
     "no_updates_hint": "As atualizações do que você segue e das suas organizações aparecem aqui.",
     "no_following": "Você ainda não segue nada",
     "no_following_hint": "Siga um repositório, uma organização ou uma pessoa para ver as atualizações aqui.",
     "no_orgs": "Você ainda não faz parte de uma organização",
     "no_orgs_hint": "As atualizações das suas organizações aparecem aqui.",
-    "sign_up_title": "Crie, siga e mapeie com uma conta OCL",
-    "sign_up_hint": "Você pode pesquisar e navegar sem uma conta.",
-    "read_docs": "Documentação do OCL"
+    "sign_up_title": "Junte-se à comunidade global de terminologia",
+    "sign_up_hint": "Use, gerencie e publique terminologia com pessoas do mundo todo."
   },
   "bookmarks": {
     "name": "Favoritos",
@@ -1263,9 +1262,7 @@
     "user_has_not_created_public_repos_suffix": "não criou nenhum repositório público",
     "recent_activity": "atividade recente",
     "own_recent_activity": "Sua atividade recente",
-    "recent_activity_of": "Atividade recente de {{name}}",
-    "first_repo": "Crie seu primeiro repositório",
-    "first_repo_hint": "Sua atividade e os repositórios que você fixar aparecem nesta página."
+    "recent_activity_of": "Atividade recente de {{name}}"
   },
   "search": {
     "filters": "Filtros",
@@ -1503,7 +1500,7 @@
     "no_projects_yet": "Ainda não há projetos de mapeamento",
     "no_projects_yet_hint": "Carregue um arquivo .csv ou .xlsx com uma linha para cada termo local, e o OCL Mapper encontra conceitos correspondentes.",
     "create_a_project": "Criar um projeto de mapeamento",
-    "download_sample_spreadsheet": "Baixar uma planilha de exemplo"
+    "try_sample_spreadsheet": "Experimentar uma planilha de exemplo"
   },
   "notice": {
     "request_not_completed": "Solicitação não concluída",

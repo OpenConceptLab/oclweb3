@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const KEYS = {
-  dashboard: ['first_steps', 'first_steps_hint', 'find_repos', 'no_updates', 'no_updates_hint', 'no_following', 'no_following_hint', 'no_orgs', 'no_orgs_hint', 'sign_up_title', 'sign_up_hint', 'read_docs'],
+  dashboard: ['first_steps', 'first_steps_hint', 'search_for_repo', 'no_updates', 'no_updates_hint', 'no_following', 'no_following_hint', 'no_orgs', 'no_orgs_hint', 'sign_up_title', 'sign_up_hint'],
   repo: ['create_a_repo', 'no_repos_yet', 'no_repos_yet_hint'],
-  user: ['user_has_not_created_public_repos_suffix', 'first_repo', 'first_repo_hint'],
+  user: ['user_has_not_created_public_repos_suffix'],
   org: ['create_an_org'],
   auth: ['register'],
-  map_project: ['no_projects_yet', 'no_projects_yet_hint', 'create_a_project', 'download_sample_spreadsheet'],
+  map_project: ['no_projects_yet', 'no_projects_yet_hint', 'create_a_project', 'try_sample_spreadsheet'],
 }
 
 for(const language of ['en', 'es', 'pt-BR', 'zh']) {

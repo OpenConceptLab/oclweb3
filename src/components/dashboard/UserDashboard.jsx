@@ -17,8 +17,7 @@ import Events from '../common/Events'
 import DashboardEvents, { DASHBOARD_COLUMN_STYLE, DASHBOARD_SIDE_COLUMN_STYLE } from './DashboardEvents';
 import EventsButtonGroup from './EventsButtonGroup';
 import CommunityBlog from './CommunityBlog'
-import { FirstStepsCard, EmptyFeed } from './FirstSteps'
-import { isNewAccount } from '../../common/firstSteps'
+import { EmptyFeed } from './FirstSteps'
 import useEmptyAccount from '../../hooks/useEmptyAccount'
 
 
@@ -193,7 +192,6 @@ const UserDashboard = ({ user }) => {
           </Typography>
           <EventsButtonGroup selected={scope} onClick={onScopeChange} community />
         </div>
-        {scope === 'community' && isNewAccount(emptyAccount) && <FirstStepsCard user={user} />}
         <DashboardEvents isLoading={loading} events={getScopeEvents()} empty={<EmptyFeed scope={scope} account={emptyAccount} />} highlight={scope === 'community'} sx={scope === 'community' ? {marginTop: '8px'} : {}} />
       </div>
       <div className='col-xs-3 padding-0' style={DASHBOARD_SIDE_COLUMN_STYLE}>

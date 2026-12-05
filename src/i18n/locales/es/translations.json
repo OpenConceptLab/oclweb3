@@ -136,18 +136,17 @@
     "welcome_line": "Bienvenido a OCL.",
     "hello": "Hola",
     "create_repository": "Crear Repositorio",
-    "first_steps": "Busque un repositorio para empezar",
-    "first_steps_hint": "Un repositorio contiene conceptos y mapeos. Siga uno para ver aquí sus actualizaciones.",
-    "find_repos": "Buscar repositorios",
+    "first_steps": "Empiece con un repositorio",
+    "first_steps_hint": "Sígalo para ver aquí sus actualizaciones.",
+    "search_for_repo": "Buscar un repositorio",
     "no_updates": "Aún no hay actualizaciones",
     "no_updates_hint": "Aquí se muestran las actualizaciones de lo que sigue y de sus organizaciones.",
     "no_following": "Aún no sigue nada",
     "no_following_hint": "Siga un repositorio, una organización o una persona para ver aquí sus actualizaciones.",
     "no_orgs": "Aún no pertenece a ninguna organización",
     "no_orgs_hint": "Aquí se muestran las actualizaciones de sus organizaciones.",
-    "sign_up_title": "Cree, siga y mapee con una cuenta de OCL",
-    "sign_up_hint": "Puede buscar y explorar sin una cuenta.",
-    "read_docs": "Documentación de OCL"
+    "sign_up_title": "Únase a la comunidad global de terminología",
+    "sign_up_hint": "Use, gestione y publique terminología con personas de todo el mundo."
   },
   "bookmarks": {
     "name": "Marcadores",
@@ -893,9 +892,7 @@
     "name_and_description": "Nombre y descripción",
     "own_recent_activity": "Tu actividad reciente",
     "recent_activity_of": "Actividad reciente de {{name}}",
-    "user_has_not_created_public_repos_suffix": "no ha creado ningún repositorio público",
-    "first_repo": "Cree su primer repositorio",
-    "first_repo_hint": "En esta página se muestran su actividad y los repositorios que fije."
+    "user_has_not_created_public_repos_suffix": "no ha creado ningún repositorio público"
   },
   "search": {
     "filters": "Filtros",
@@ -1053,7 +1050,7 @@
     "no_projects_yet": "Aún no hay proyectos de mapeo",
     "no_projects_yet_hint": "Suba un archivo .csv o .xlsx con una fila por cada término local y OCL Mapper buscará conceptos que coincidan.",
     "create_a_project": "Crear un proyecto de mapeo",
-    "download_sample_spreadsheet": "Descargar una hoja de cálculo de ejemplo"
+    "try_sample_spreadsheet": "Probar con una hoja de cálculo de ejemplo"
   },
   "addToCollection": {
     "title": "Añadir a colección",

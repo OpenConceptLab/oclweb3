@@ -101,6 +101,7 @@ export const DEFAULT_CASCADE_PARAMS = {
 
 export const ALL = '*';
 export const URL_REGISTRY_DOC_LINK = 'https://docs.openconceptlab.org/en/latest/oclapi/apireference/urlregistry.html'
+export const MAPPER_SAMPLES_DOC_LINK = 'https://docs.openconceptlab.org/en/latest/oclmap/samples.html'
 export const GLOBAL_SEARCH_DOC_LINK = 'https://docs.openconceptlab.org/en/latest/oclweb/global-search.html'
 export const TERMS_OF_USE_URL = 'https://openconceptlab.org/terms-of-use'
 export const PRIVACY_POLICY_URL = 'https://openconceptlab.org/privacy-policy'
