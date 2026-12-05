@@ -23,6 +23,8 @@ test('a list of plain values is text, without brackets and quotes', () => {
   assert.equal(toText(show(['Calcium, Serum;Plasma', 'Whole blood'])), 'Calcium, Serum;Plasma; Whole blood')
   // a comma before any space, a non-breaking one too, would read as a separator
   assert.equal(toText(show(['Serum,\u00a0Plasma', 'Whole blood'])), 'Serum,\u00a0Plasma; Whole blood')
+  // a zero-width no-break space isn't a space a reader sees
+  assert.equal(toText(show(['Calcium, Serum;\ufeffPlasma', 'Whole blood'])), 'Calcium, Serum;\ufeffPlasma; Whole blood')
   // with the spaces in its values
   const spaced = show(['AB  12', 'CD  34'])
   assert.match(spaced, /white-space:pre-wrap/)

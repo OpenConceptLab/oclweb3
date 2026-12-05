@@ -9,11 +9,11 @@ import ReadMore from './ReadMore'
 // Two lines of a table cell
 const CLOSED_HEIGHT = 41
 
-// A list of plain values as text, joined with a separator none of them has: its character followed by any space. null
-// when there's no such separator, or a value is blank, which text wouldn't show
+// A list of plain values as text, joined with a separator none of them has: its character followed by a visible
+// space. null when there's no such separator, or a value is blank, which text wouldn't show
 export const listToText = list => {
   const values = list.map(String)
-  const separator = [', ', '; '].find(each => !some(values, value => new RegExp(`${each[0]}\\s`).test(value)))
+  const separator = [', ', '; '].find(each => !some(values, value => new RegExp(`${each[0]}[^\\S\\uFEFF]`).test(value)))
   return separator && !some(values, value => !value.trim()) ? values.join(separator) : null
 }
 
