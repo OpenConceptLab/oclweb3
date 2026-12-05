@@ -724,6 +724,7 @@
     "export_being_made": "The export is being made. It downloads here when it's ready, while this window is open.",
     "make_new_export": "Make a new export",
     "make_new_export_tooltip": "Makes the export again from this version as it is now",
+    "new_export_failed": "The new export couldn't be made. The one from before is still there.",
     "could_not_download_external_export": "Could not download external export.",
     "external_export_required": "External export name and file are required.",
     "external_export_uploaded": "External export uploaded.",

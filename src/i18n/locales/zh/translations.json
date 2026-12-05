@@ -463,6 +463,7 @@
     "export_being_made": "正在生成导出文件。文件准备好后，只要此窗口保持打开，就会在这里下载。",
     "make_new_export": "重新生成导出",
     "make_new_export_tooltip": "根据此版本的当前内容重新生成导出文件",
+    "new_export_failed": "无法生成新的导出文件。之前的导出文件仍然可用。",
     "could_not_download_external_export": "Could not download external export.",
     "external_export_required": "External export name and file are required.",
     "external_export_uploaded": "External export uploaded.",

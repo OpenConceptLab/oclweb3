@@ -19,7 +19,7 @@ import GAService from '../../services/GAService';
 import { formatError, getVersionLabel, getVersionURL } from './versionsTab.styles';
 import {
   MAX_FAILED_CHECKS, canMakeNewExport, createExportWatch, getCheckState, getExportQuery, getFileStamp, getQueueState,
-  isWaitingForExport, readWaitingCheck
+  isWaitingForExport, readWaitingCheck, skipFileStamped
 } from './versionExport';
 
 const getFilenameFromContentDisposition = contentDisposition => {
@@ -86,7 +86,8 @@ const VersionExportDialog = ({ version, open, onClose, canEdit, titleKey = 'repo
   };
 
   const getExport = React.useCallback(
-    () => APIService.new().overrideURL(exportURL).request('GET', null, null, { responseType: 'blob' }), [exportURL]);
+    (config = {}) => APIService.new().overrideURL(exportURL).request('GET', null, null, { responseType: 'blob', ...config }),
+    [exportURL]);
 
   const downloadExport = React.useCallback(response => {
     GAService.recordActionEvent('Version Export', 'export_version_download', version?.short_code || version?.id, {
@@ -125,29 +126,39 @@ const VersionExportDialog = ({ version, open, onClose, canEdit, titleKey = 'repo
   }, [checkExport]);
 
   // one check while waiting (readWaitingCheck), which says whether to go on: a failed one is tried again, up to
-  // MAX_FAILED_CHECKS in a row
-  const checkWhileWaiting = React.useCallback(isActive => getExport()
-    .catch(err => ({ status: get(err, 'response.status') || null, failure: err }))
-    .then(response => {
-      const wait = pending.current;
-      if(!isActive() || !wait) return false;
-      const outcome = readWaitingCheck(response.status, wait, { stamp: getFileStamp(response) });
-      if(response.status === 208)
-        wait.seenRunning = true;
-      if(outcome === 'retry') {
-        wait.failures += 1;
-        if(wait.failures < MAX_FAILED_CHECKS) return true;
-        setState(null);
-        setError(formatError(get(response, 'failure.response.data') || response.failure || response, t('repo.could_not_check_export')));
-        return false;
-      }
-      wait.failures = 0;
-      if(outcome === 'download')
-        downloadExport(response);
-      else if(outcome === 'missing')
-        setState('missing');
-      return outcome === 'wait';
-    }), [getExport, downloadExport, t]);
+  // MAX_FAILED_CHECKS in a row. The file a new export replaces is read only as far as its headers.
+  const checkWhileWaiting = React.useCallback(isActive => {
+    const wait = pending.current;
+    const skip = skipFileStamped(wait?.fresh ? wait.previous : null);
+    return getExport({ signal: skip.signal, onDownloadProgress: skip.onDownloadProgress })
+      .catch(err => skip.wasSkipped() ?
+        { status: 200, headers: { 'last-modified': wait.previous } } :
+        { status: get(err, 'response.status') || null, failure: err })
+      .then(response => {
+        if(!isActive() || !wait) return false;
+        const outcome = readWaitingCheck(response.status, wait, { stamp: getFileStamp(response) });
+        if(response.status === 208)
+          wait.seenRunning = true;
+        if(outcome === 'retry') {
+          wait.failures += 1;
+          if(wait.failures < MAX_FAILED_CHECKS) return true;
+          setState(null);
+          setError(formatError(get(response, 'failure.response.data') || response.failure || response, t('repo.could_not_check_export')));
+          return false;
+        }
+        wait.failures = 0;
+        if(outcome === 'failed') {
+          setState(null);
+          setError(t('repo.new_export_failed'));
+          return false;
+        }
+        if(outcome === 'download')
+          downloadExport(response);
+        else if(outcome === 'missing')
+          setState('missing');
+        return outcome === 'wait';
+      });
+  }, [getExport, downloadExport, t]);
 
   // while an export is queued or being made, it's checked again until the file downloads, for as long as the window is
   // open

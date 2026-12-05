@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const {
   getCheckState, getQueueState, getExportQuery, isWaitingForExport, canMakeNewExport, createExportWatch, readWaitingCheck,
-  getFileStamp, EXPORT_START_LIMIT
+  getFileStamp, skipFileStamped, EXPORT_START_LIMIT
 } = await import('../versionExport.js')
 
 test('a check downloads the file, finds none, or finds one being made', () => {
@@ -59,15 +59,47 @@ test('without a stamp, a new export waits until it was seen being made', () => {
   assert.equal(readWaitingCheck(200, {fresh: true, seenRunning: false, since: NOW, previous: null}, {now: NOW, stamp: NEW}), 'wait')
 })
 
-test('once it was seen being made, the file downloads, and no file means it failed', () => {
-  assert.equal(answer(200, OLD, ...queued(true, true)), 'download')
+test('once it was seen being made, the new file downloads, and no file means it failed', () => {
+  assert.equal(answer(200, NEW, ...queued(true, true)), 'download')
+  assert.equal(readWaitingCheck(200, ...queued(false, true)), 'download')
   assert.equal(readWaitingCheck(204, ...queued(false, true)), 'missing')
 })
 
-test('an export never seen starting is taken as done after the start limit', () => {
-  assert.equal(readWaitingCheck(204, ...queued(false, false, EXPORT_START_LIMIT)), 'missing')
-  assert.equal(answer(200, OLD, ...queued(true, false, EXPORT_START_LIMIT)), 'download')
-  assert.equal(readWaitingCheck(204, ...queued(false, false, EXPORT_START_LIMIT - 1)), 'wait')
+test('the file from before, once the new export was seen being made, means the new one failed', () => {
+  assert.equal(answer(200, OLD, ...queued(true, true)), 'failed')
+})
+
+test('an export still queued is waited for however long the queue takes', () => {
+  const longAfter = EXPORT_START_LIMIT * 10
+  assert.equal(readWaitingCheck(204, ...queued(false, false, longAfter)), 'wait')
+  assert.equal(answer(200, OLD, ...queued(true, false, longAfter)), 'wait')
+})
+
+test('when the files cannot be told apart, the one there is taken after the start limit', () => {
+  assert.equal(answer(200, null, ...queued(true, false, EXPORT_START_LIMIT)), 'download')
+  assert.equal(answer(200, null, ...queued(true, false, EXPORT_START_LIMIT - 1)), 'wait')
+  assert.equal(answer(200, null, ...queued(true, true)), 'download')
+})
+
+const progressOf = stamp => ({event: {target: {getResponseHeader: name => name === 'last-modified' ? stamp : null}}})
+
+test('a check stops reading the file from before once its headers show it', () => {
+  const skip = skipFileStamped(OLD)
+  skip.onDownloadProgress(progressOf(OLD))
+  assert.equal(skip.signal.aborted, true)
+  assert.equal(skip.wasSkipped(), true)
+})
+
+test('a check reads a new file, or any file when there is none to compare with', () => {
+  const skip = skipFileStamped(OLD)
+  skip.onDownloadProgress(progressOf(NEW))
+  skip.onDownloadProgress({})
+  assert.equal(skip.signal.aborted, false)
+  assert.equal(skip.wasSkipped(), false)
+
+  const any = skipFileStamped(null)
+  any.onDownloadProgress(progressOf(OLD))
+  assert.equal(any.signal.aborted, false)
 })
 
 test('a failed check, or any other answer, is tried again', () => {

@@ -481,6 +481,7 @@
     "export_being_made": "Se está generando la exportación. Se descargará aquí cuando esté lista, mientras esta ventana siga abierta.",
     "make_new_export": "Generar una nueva exportación",
     "make_new_export_tooltip": "Vuelve a generar la exportación a partir de esta versión tal como está ahora",
+    "new_export_failed": "No se pudo generar la nueva exportación. La anterior sigue disponible.",
     "could_not_download_external_export": "No se pudo descargar la exportación externa.",
     "external_export_required": "El nombre y el archivo de la exportación externa son obligatorios.",
     "external_export_uploaded": "Exportación externa cargada.",
