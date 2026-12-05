@@ -112,6 +112,8 @@ export const getNoticeKey = notice => JSON.stringify(notice)
 // Closing puts a notice away until the next day: what it says still holds then
 export const getClosedKeys = (stored, username, now) =>
   (stored?.username === username && stored?.day === now.toDateString() && Array.isArray(stored.keys)) ? stored.keys : []
+// How long until the next local day starts, when what was closed today shows again
+export const getTimeUntilTomorrow = now => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now
 export const withoutClosed = (notices, closedKeys) =>
   notices.filter(notice => !closedKeys.includes(getNoticeKey(notice)))
 

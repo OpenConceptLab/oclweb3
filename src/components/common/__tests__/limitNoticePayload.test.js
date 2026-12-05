@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
-  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getClosedKeys, getStripParts, isCacheFresh,
+  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getClosedKeys, getTimeUntilTomorrow, getStripParts,
+  isCacheFresh,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
 
@@ -102,6 +103,12 @@ test('closed notices come back the next day, and to no one else', () => {
   assert.deepEqual(getClosedKeys(stored, 'member', closedAt), [])
   assert.deepEqual(getClosedKeys(null, 'owner', closedAt), [])
   assert.deepEqual(getClosedKeys({...stored, keys: 'a'}, 'owner', closedAt), [])
+})
+
+test('what was closed shows again when the next local day starts', () => {
+  assert.equal(getTimeUntilTomorrow(new Date(2026, 11, 16, 23, 50)), 10 * 60 * 1000)
+  assert.equal(getTimeUntilTomorrow(new Date(2026, 11, 31, 23, 59, 59)), 1000)
+  assert.equal(getTimeUntilTomorrow(new Date(2026, 11, 16, 0, 0)), 24 * 60 * 60 * 1000)
 })
 
 test('a closed notice stays closed while it says the same', () => {

@@ -130,7 +130,7 @@ const HelpLink = ({ help, size }) => (
   <Link
     href={help.url}
     {...(isExternal(help.url) ? {target: '_blank', rel: 'noopener noreferrer'} : {})}
-    sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: size === 'strip' ? '13px' : '13.5px', fontWeight: 500, color: 'primary.main', textDecoration: 'none', '&:hover, &:focus': {color: 'primary.main'}}}
+    sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, minWidth: 0, fontSize: size === 'strip' ? '13px' : '13.5px', fontWeight: 500, color: 'primary.main', textDecoration: 'none', '&:hover, &:focus': {color: 'primary.main'}}}
   >
     {size !== 'strip' && <HelpIcon sx={{fontSize: '17px'}} />}
     {help.label}
@@ -282,7 +282,8 @@ const NoticeStrip = ({ notice, detail, onDismiss, sx }) => {
         </Box>
         {
           Boolean(action || help) &&
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0, maxWidth: '100%', flexWrap: 'wrap'}}>
+            // the link stays beside the button, and wraps within its own room when a language's words are long
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0, maxWidth: '100%'}}>
               {action && <ActionButton action={action} size='strip' />}
               {help && <HelpLink help={help} size='strip' />}
             </Box>
