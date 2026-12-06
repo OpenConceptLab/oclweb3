@@ -603,13 +603,16 @@ const RepoHome = () => {
   const canRelease = isCollection && isVersion && currentUserHasAccess()
   const { processing: defaultProcessing, refresh: refreshDefaultProcessing } = useDefaultExpansionProcessing(canRelease ? currentRepo : null)
   const releaseWait = canRelease ? getReleaseWait(t, currentRepo, defaultProcessing) : null
-  // the version an open edit form or release confirmation acts on (a Versions row may open one for another version),
-  // read when it opens
-  const dialogTarget = versionForm?.edit ? versionForm.version : (releaseTarget || null)
-  const dialogVersion = (isCollection && dialogTarget) ?
-    (dialogTarget.version_url === currentRepo?.version_url ? currentRepo : dialogTarget) : null
-  const { processing: dialogDefaultProcessing } = useDefaultExpansionProcessing(dialogVersion)
-  const dialogReleaseWait = dialogVersion ? getReleaseWait(t, dialogVersion, dialogDefaultProcessing) : null
+  // the versions an open edit form and release confirmation act on (a Versions row may open either for another
+  // version, and both can be open), each read when it opens
+  const toLiveVersion = target => (isCollection && target) ?
+    (target.version_url === currentRepo?.version_url ? currentRepo : target) : null
+  const formVersion = toLiveVersion(versionForm?.edit ? versionForm.version : null)
+  const { processing: formDefaultProcessing } = useDefaultExpansionProcessing(formVersion)
+  const formReleaseWait = formVersion ? getReleaseWait(t, formVersion, formDefaultProcessing) : null
+  const confirmVersion = toLiveVersion(releaseTarget || null)
+  const { processing: confirmDefaultProcessing } = useDefaultExpansionProcessing(confirmVersion)
+  const confirmReleaseWait = confirmVersion ? getReleaseWait(t, confirmVersion, confirmDefaultProcessing) : null
   // The repository's notices (OpenConceptLab/ocl_online#702), HEAD's and, on a version's page, that version's: a strip
   // at the top of the panel for the version shown while a state lasts, and locks on the edit actions they name
   // (NoticeLocks). The panel's contents are sized from --app-height, so inside it that is the page's height less the
@@ -833,7 +836,7 @@ const RepoHome = () => {
               resourceType={isCollection ? 'collection' : 'source'}
               version={versionForm?.version || repo}
               expansions={versionForm?.expansions || []}
-              releaseWait={dialogReleaseWait}
+              releaseWait={formReleaseWait}
               onClose={(postUpsert) => onVersionFormClose(postUpsert)}
             />
         }
@@ -862,7 +865,7 @@ const RepoHome = () => {
         }
         {
           Boolean(releaseTarget) &&
-            <ReleaseVersion open={releaseTarget} onClose={() => setReleaseTarget(false)} repo={getTargetVersion(releaseTarget)} onSubmit={onReleaseVersion} releaseWait={dialogReleaseWait} />
+            <ReleaseVersion open={releaseTarget} onClose={() => setReleaseTarget(false)} repo={getTargetVersion(releaseTarget)} onSubmit={onReleaseVersion} releaseWait={confirmReleaseWait} />
         }
       </div>
     </div>
