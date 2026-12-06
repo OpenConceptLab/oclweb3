@@ -68,7 +68,7 @@ import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionRowList from './ExpansionRowList';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import ExpansionHealthChip from './ExpansionHealthChip';
-import { findDefaultExpansion, getDefaultExpansionLabel } from './defaultExpansion';
+import { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait } from './defaultExpansion';
 import { getHealthChips, getVersionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
 import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
 import ExternalExportsDialog from './ExternalExportsDialog';
@@ -90,7 +90,7 @@ import VersionStatusIndicator from './VersionStatusIndicator';
 import GAService from '../../services/GAService';
 import { PROCESSING_POLL_INTERVAL_MS, useProcessingVersions } from '../../hooks/useProcessingState';
 import useQueuedTasks from '../../hooks/useQueuedTasks';
-import { PROCESSING_QUERY_PARAMS, areSeedStagesComplete, isExportAvailable, isProcessing as isExpansionProcessing, isVersionProcessing } from './processingStages';
+import { PROCESSING_QUERY_PARAMS, areSeedStagesComplete, isExportAvailable, isProcessing as isExpansionProcessing, isVersionProcessing, parseProcessingValue } from './processingStages';
 import {
   REPO_VERSIONS_PAGE_SIZE,
   bodyCellSx,
@@ -154,12 +154,6 @@ const formatExpansions = (version, versionExpansions = []) => {
   }
 
   return expansions;
-};
-
-const parseProcessingValue = value => {
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'string') return value.toLowerCase() === 'true';
-  return Boolean(value);
 };
 
 const CollectionVersionsTab = ({
@@ -691,6 +685,8 @@ const CollectionVersionsTab = ({
     const canDeleteVersion = !isHead && !released && versionExpansions.length === 0;
     const processing = isVersionProcessing(version);
     const processingReason = t('repo.action_disabled_while_processing');
+    const defaultExpansion = findDefaultExpansion(version, versionExpansions);
+    const releaseWait = getReleaseWait(t, version, Boolean(defaultExpansion) && getExpansionProcessingState(defaultExpansion) === 'processing');
     const exportPending = processing && !isExportAvailable(version);
     // Compare reads the version's content, which isn't there until seeding ends.
     const seedPending = processing && !areSeedStagesComplete(version);
@@ -711,7 +707,7 @@ const CollectionVersionsTab = ({
       items.push(
         { divider: true },
         { key: 'edit', label: t('common.edit'), icon: <EditIcon />, disabled: !isHead && processing, tooltip: (!isHead && processing) ? processingReason : undefined, lock: lockFor(isHead ? 'editRepo' : 'editVersion'), onClick: () => editVersion(version) },
-        { key: 'release', label: released ? t('repo.unrelease_version') : t('repo.release_version'), icon: <ReleaseIcon />, disabled: isHead || processing, tooltip: processing ? processingReason : undefined, lock: isHead ? null : lockFor('releaseVersion'), onClick: () => onReleaseVersion?.(version) },
+        { key: 'release', label: released ? t('repo.unrelease_version') : t('repo.release_version'), icon: <ReleaseIcon />, disabled: isHead || processing || Boolean(releaseWait), tooltip: releaseWait || (processing ? processingReason : undefined), lock: isHead ? null : lockFor('releaseVersion'), onClick: () => onReleaseVersion?.(version) },
         { key: 'recompute-summary', label: t('repo.recompute_summary'), icon: <SummaryIcon />, disabled: processing, tooltip: processing ? processingReason : undefined, onClick: () => computeSummary(version) }
       );
     }

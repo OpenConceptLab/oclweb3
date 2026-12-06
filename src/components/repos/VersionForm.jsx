@@ -9,6 +9,7 @@ import GAService from '../../services/GAService';
 import FormComponent from '../common/FormComponent'
 import { OperationsContext } from '../app/LayoutContext';
 import { showRefusalNotice } from '../common/LimitNotice'
+import { LockTooltip } from '../common/NoticeLocks'
 import {
   required, matchPattern
 } from '../../common/validators';
@@ -239,10 +240,14 @@ class VersionForm extends FormComponent {
               </div>
             }
             <div className='col-xs-12' style={{width: '100%', marginTop: '15px'}}>
-              <FormControlLabel
-                control={<Checkbox checked={Boolean(fields.released.value)} onChange={this.onCheckboxChange} name="released" />}
-                label={t('common.release')}
-              />
+              {/* releaseWait: why releasing waits on the version (getReleaseWait), or null */}
+              <LockTooltip title={this.props.releaseWait} placement='top-start' display='inline-block'>
+                <FormControlLabel
+                  control={<Checkbox checked={Boolean(fields.released.value)} onChange={this.onCheckboxChange} name="released" />}
+                  label={t('common.release')}
+                  disabled={Boolean(this.props.releaseWait)}
+                />
+              </LockTooltip>
             </div>
             {
               this.canChooseSemanticSearch() &&
