@@ -21,7 +21,7 @@ import { ID_REGEX } from '../../common/constants'
 import { isStaffUser } from '../../common/utils'
 import {
   shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload,
-  getExpansionURLPayload
+  getExpansionURLPayload, createWaitsForExpansion
 } from './versionExpansion'
 import { isSemanticVersion, withSemanticSearch } from './semanticSearch'
 
@@ -82,6 +82,15 @@ class VersionForm extends FormComponent {
     headExpansionURL: this.props.version?.expansion_url,
   })
 
+  // Why the Released box waits, or null: an edit's comes from the page (getReleaseWait); a new collection version that
+  // builds an expansion waits for it (createWaitsForExpansion)
+  getReleaseWait = () => {
+    if(this.props.edit)
+      return this.props.releaseWait || null
+    const args = {...this.getExpansionArgs(), autoexpand: this.state.fields.autoexpand.value}
+    return createWaitsForExpansion(args) ? this.props.t('repo.release_waits_for_expansion') : null
+  }
+
   onSubmit = event => {
     event.preventDefault();
     event.stopPropagation();
@@ -105,7 +114,7 @@ class VersionForm extends FormComponent {
       const payload = this.getValues()
 
       if(isBoolean(this.state.fields.released.value))
-        payload.released = this.state.fields.released.value
+        payload.released = this.state.fields.released.value && !this.getReleaseWait()
       if(this.state.fields.revision_date.value)
         payload.revision_date = moment(payload.revision_date).utc().format('YYYY-MM-DD HH:mm:ss')
       else
@@ -163,6 +172,7 @@ class VersionForm extends FormComponent {
     const resourceTypeLabel = t(`repo.${resourceType || resource}`, {defaultValue: startCase(resourceType || resource)})
     const versionLabel = `${version.short_code} [${idLabel}]`;
     const header = t(edit ? 'repo.version.form.edit_title' : 'repo.version.form.new_title', {resourceType: resourceTypeLabel, version: versionLabel});
+    const releaseWait = this.getReleaseWait()
     return (
       <div className='col-xs-12' style={{marginBottom: '30px'}}>
           <div className='col-xs-12 padding-0' style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px'}}>
@@ -243,12 +253,11 @@ class VersionForm extends FormComponent {
               </div>
             }
             <div className='col-xs-12' style={{width: '100%', marginTop: '15px'}}>
-              {/* releaseWait: why releasing waits on the version (getReleaseWait), or null */}
-              <LockTooltip title={this.props.releaseWait} placement='top-start' display='inline-block'>
+              <LockTooltip title={releaseWait} placement='top-start' display='inline-block'>
                 <FormControlLabel
-                  control={<Checkbox checked={Boolean(fields.released.value)} onChange={this.onCheckboxChange} name="released" />}
+                  control={<Checkbox checked={Boolean(fields.released.value) && !releaseWait} onChange={this.onCheckboxChange} name="released" />}
                   label={t('common.release')}
-                  disabled={Boolean(this.props.releaseWait)}
+                  disabled={Boolean(releaseWait)}
                 />
               </LockTooltip>
             </div>
