@@ -31,6 +31,7 @@ import { groupReferenceResults } from '../common/referenceResults'
 import { getAddOutcomes, formatAddSummary, getAddDetail } from '../common/referenceOutcomeUtils'
 import { showRefusalNotice } from '../common/LimitNotice'
 import ReferenceVersionHint from './ReferenceVersionHint'
+import { getReferenceBasePath, getExpressionToSeed } from './referenceExpression'
 
 // ---- error formatting (same pattern as AddToCollectionDialog) ----
 
@@ -168,18 +169,23 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
     return () => { isCurrent = false }
   }, [seed])
 
-  // Seed the expression field when relevant inputs change in Expression mode
-  React.useEffect(() => {
-    if (mode !== 'expression') return
-    setExpression(buildBasePath())
-  }, [seed, pinVersion, selectedVersion, resourceType, mode])
+  const buildBasePath = () => getReferenceBasePath({
+    seedUrl: seed?.url, pinVersion, version: selectedVersion, resourceType
+  })
 
-  const buildBasePath = () => {
-    if (!seed?.url) return ''
-    const base = seed.url.replace(/\/$/, '') + '/'
-    const version = pinVersion && selectedVersion ? selectedVersion + '/' : ''
-    return base + version + resourceType + '/'
-  }
+  // Seed the expression field in Expression mode when the path it starts from changes. A source's versions arriving
+  // while no version is pinned leave the path as it is, so what was typed meanwhile stays
+  const seededPathRef = React.useRef(null)
+  React.useEffect(() => {
+    if (mode !== 'expression') {
+      seededPathRef.current = null
+      return
+    }
+    const path = getExpressionToSeed(seededPathRef.current, buildBasePath())
+    if (path === null) return
+    seededPathRef.current = path
+    setExpression(path)
+  }, [seed, pinVersion, selectedVersion, resourceType, mode])
 
   const clearResultsOnEdit = () => { if (results !== null) { setResults(null); setError(null) } }
 
