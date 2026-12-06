@@ -669,14 +669,17 @@ const CollectionVersionsTab = ({
     });
   };
 
-  // a rebuild can start elsewhere after the expansions were read, so whether the default is being built is asked again
-  // when the menu opens; when it is, its expansions are read again, and their processing is polled from there
+  // a rebuild can start elsewhere after the expansions were read (or before they're in), so whether the default the
+  // version names is being built is asked again when the menu opens; when it is, Release waits at once, and the
+  // version's expansions are read again, whose processing is polled from there
   const openRowMenu = (event, version) => {
     setRowMenu({ anchorEl: event.currentTarget, version });
-    const expansion = findDefaultExpansion(version, expansionsByVersion[getVersionKey(version)]);
-    if (!expansion?.url || getExpansionProcessingState(expansion) === 'processing') return;
-    APIService.new().overrideURL(expansion.url + 'processing/').get(null, null, null, true).then(response => {
-      if (response?.status === 200 && parseProcessingValue(response.data)) fetchExpansions(version, true, true);
+    const url = version?.expansion_url;
+    if (!url || processingStatusRef.current[url]?.state === 'processing') return;
+    APIService.new().overrideURL(url + 'processing/').get(null, null, null, true).then(response => {
+      if (response?.status !== 200 || !parseProcessingValue(response.data)) return;
+      markExpansionProcessing(url);
+      fetchExpansions(version, true, true);
     });
   };
   const closeRowMenu = () => setRowMenu({ anchorEl: null, version: null });
@@ -694,8 +697,9 @@ const CollectionVersionsTab = ({
     const canDeleteVersion = !isHead && !released && versionExpansions.length === 0;
     const processing = isVersionProcessing(version);
     const processingReason = t('repo.action_disabled_while_processing');
-    const defaultExpansion = findDefaultExpansion(version, versionExpansions);
-    const releaseWait = getReleaseWait(t, version, Boolean(defaultExpansion) && getExpansionProcessingState(defaultExpansion) === 'processing');
+    // by the URL the version names, so a status read before its expansions are in counts
+    const defaultExpansion = findDefaultExpansion(version, versionExpansions) || { url: version.expansion_url };
+    const releaseWait = getReleaseWait(t, version, Boolean(version.expansion_url) && getExpansionProcessingState(defaultExpansion) === 'processing');
     const exportPending = processing && !isExportAvailable(version);
     // Compare reads the version's content, which isn't there until seeding ends.
     const seedPending = processing && !areSeedStagesComplete(version);

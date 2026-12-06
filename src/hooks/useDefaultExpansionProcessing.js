@@ -3,10 +3,10 @@ import APIService from '../services/APIService';
 import { PROCESSING_POLL_INTERVAL_MS } from './useProcessingState';
 import { parseProcessingValue } from '../components/repos/processingStages';
 
-// A read that fails says it isn't processing, so what waits for the build is never held off by a request that failed
+// null: the read failed
 const readProcessing = url => APIService.new().overrideURL(`${url}processing/`).get(null, null, null, true)
-  .then(response => (response?.status === 200 ? parseProcessingValue(response.data) : false))
-  .catch(() => false);
+  .then(response => (response?.status === 200 ? parseProcessingValue(response.data) : null))
+  .catch(() => null);
 
 // Whether the default expansion a collection version names is processing, for what waits for its build
 // (getReleaseWait). It's read when the version names one, and until that first answer it counts as processing; again on
@@ -23,7 +23,10 @@ const useDefaultExpansionProcessing = version => {
     const target = urlRef.current;
     if(!target) return;
     readProcessing(target).then(processing => {
-      if(urlRef.current === target) setRead({ url: target, processing });
+      if(urlRef.current !== target) return;
+      // a failed read keeps the last answer, and polling goes on; with none yet, it counts as built, so nothing waits on
+      // a request that failed
+      setRead(prev => (processing === null ? (prev.url === target ? prev : { url: target, processing: false }) : { url: target, processing }));
     });
   }, []);
 
