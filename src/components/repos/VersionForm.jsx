@@ -116,6 +116,12 @@ class VersionForm extends FormComponent {
     }
   }
 
+  // Backing out of the expansion choice drops it, and with it a Released ticked beside "none"
+  onExpansionDialogClose = () => {
+    this.setFieldValue('released', false)
+    this.setState({expansionDialog: false, expansion: null})
+  }
+
   onExpansionSubmit = () => {
     this.setState({expansionDialog: false})
     this.submit(this.state.expansion)
@@ -292,7 +298,7 @@ class VersionForm extends FormComponent {
             </div>
           </form>
         </div>
-        <Dialog open={this.state.expansionDialog} onClose={() => this.setState({expansionDialog: false})} fullWidth maxWidth='xs'>
+        <Dialog open={this.state.expansionDialog} onClose={this.onExpansionDialogClose} fullWidth maxWidth='xs'>
           <DialogTitle>{t('repo.version.expansion_dialog.title')}</DialogTitle>
           <DialogContent sx={{padding: '16px 0 0 0 !important'}}>
             <RadioGroup value={this.state.expansion || ''} onChange={event => this.setState({expansion: event.target.value})}>
