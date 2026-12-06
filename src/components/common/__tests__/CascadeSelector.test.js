@@ -1,0 +1,28 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import { loadModule } from '../../../common/__tests__/loadComponent.js'
+
+const i18n = loadModule('i18n/config').default
+const { CascadePresetSelect } = loadModule('components/common/CascadeSelector')
+
+// The text that describes the select to a screen reader
+const getDescription = value => {
+  const html = renderToStaticMarkup(createElement(CascadePresetSelect, {value, onChange: () => {}}))
+  const [, id] = html.match(/<div[^>]*role="combobox"[^>]*>/)[0].match(/aria-describedby="([^"]+)"/) || []
+  return id && html.split(`id="${id}"`)[1].match(/>([^<]*)</)[1].replace('&#x27;', "'")
+}
+
+test('All Source Concepts & Mappings says what it covers, in each language', async () => {
+  const texts = new Set()
+  for(const language of ['en', 'es', 'pt-BR', 'zh']) {
+    await i18n.changeLanguage(language)
+    const { all_source_concepts_and_mappings_help: help } = loadModule(`i18n/locales/${language}/translations.json`).reference
+    assert.equal(getDescription('sourcetoconcepts'), help)
+    assert.equal(getDescription('none'), undefined)
+    texts.add(help)
+  }
+  assert.equal(texts.size, 4)
+})
