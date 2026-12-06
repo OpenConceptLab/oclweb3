@@ -475,6 +475,13 @@ const CollectionVersionsTab = ({
     Object.keys(processedCleanupRef.current).forEach(clearProcessedCleanup);
   }, [clearProcessedCleanup, clearProcessingPoll]);
 
+  // false once the tab is gone, so an answer that comes back later starts no poll
+  const mountedRef = React.useRef(true);
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
   const refreshSelectedExpansions = React.useCallback(version => {
     if (version) fetchExpansions(version, true);
   }, [fetchExpansions]);
@@ -677,7 +684,7 @@ const CollectionVersionsTab = ({
     const url = version?.expansion_url;
     if (!url || processingStatusRef.current[url]?.state === 'processing') return;
     APIService.new().overrideURL(url + 'processing/').get(null, null, null, true).then(response => {
-      if (response?.status !== 200 || !parseProcessingValue(response.data)) return;
+      if (!mountedRef.current || response?.status !== 200 || !parseProcessingValue(response.data)) return;
       markExpansionProcessing(url);
       ensureProcessingPoll(version, { url });
       fetchExpansions(version, true, true);
