@@ -46,6 +46,7 @@ import {
 } from '@mui/icons-material';
 import find from 'lodash/find';
 import get from 'lodash/get';
+import isEqual from 'lodash/isEqual';
 import map from 'lodash/map';
 
 import APIService from '../../services/APIService';
@@ -67,7 +68,8 @@ import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionRowList from './ExpansionRowList';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import ExpansionHealthChip from './ExpansionHealthChip';
-import { getHealthChips, getVersionHealthStatus } from './expansionHealth';
+import { findDefaultExpansion, getDefaultExpansionLabel } from './defaultExpansion';
+import { getHealthChips, getVersionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
 import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
 import ExternalExportsDialog from './ExternalExportsDialog';
 import ClearProcessingDialog from './ClearProcessingDialog';
@@ -186,9 +188,8 @@ const CollectionVersionsTab = ({
   const [pageSize, setPageSize] = React.useState(REPO_VERSIONS_PAGE_SIZE);
   const [isLoadingVersions, setIsLoadingVersions] = React.useState(true);
 
-  const [expansionsByVersion, setExpansionsByVersion] = React.useState({});
+  const [loadedExpansions, setLoadedExpansions] = React.useState({});
   const [loadingByVersion, setLoadingByVersion] = React.useState({});
-  const [versionOverrides, setVersionOverrides] = React.useState({});
   const [repoUpdatesByExpansion, setRepoUpdatesByExpansion] = React.useState({});
   const [processingStatusByExpansion, setProcessingStatusByExpansion] = React.useState({});
 
@@ -209,6 +210,9 @@ const CollectionVersionsTab = ({
   const [expansionMenu, setExpansionMenu] = React.useState({ anchorEl: null, version: null, expansion: null });
 
   const fetchedRepoUpdatesRef = React.useRef(new Set());
+  const expansionReadsRef = React.useRef({});
+  const healthPollsRef = React.useRef({});
+  const readHealthRef = React.useRef(null);
   const tableContainerRef = React.useRef(null);
   const loadedVersionsOnceRef = React.useRef(false);
   const refreshedVersionsRef = React.useRef(false);
@@ -272,14 +276,17 @@ const CollectionVersionsTab = ({
     const pagedVersions = page === 1
       ? [normalizedHeadVersion, ...versionList].filter(Boolean)
       : versionList.filter(version => !isHeadVersion(version));
-    const withOverrides = pagedVersions.map(version => ({
-      ...version,
-      ...(versionOverrides[getVersionKey(version)] || {})
-    }));
-    return headFirst(withOverrides);
-  }, [baseRepoURL, headVersion, page, versionOverrides, versions]);
+    return headFirst(pagedVersions);
+  }, [baseRepoURL, headVersion, page, versions]);
 
   const { versions: displayVersions } = useProcessingVersions(rawDisplayVersions);
+
+  // which expansion is the default follows the version, which can change without its expansions being read again
+  const expansionsByVersion = React.useMemo(() => Object.fromEntries(
+    displayVersions.map(version => [version, loadedExpansions[getVersionKey(version)]])
+      .filter(([, expansions]) => expansions)
+      .map(([version, expansions]) => [getVersionKey(version), formatExpansions(version, expansions)])
+  ), [displayVersions, loadedExpansions]);
 
   // a row's details span the whole table, which can be wider than a phone, so they are held to the visible width
   React.useLayoutEffect(() => {
@@ -292,26 +299,31 @@ const CollectionVersionsTab = ({
     return () => observer.disconnect();
   }, []);
 
-  const fetchExpansions = React.useCallback((version, force = false) => {
+  // onlyIfChanged: an answer with nothing new leaves the list alone, so a row someone closed isn't opened again by it
+  const fetchExpansions = React.useCallback((version, force = false, onlyIfChanged = false) => {
     const versionKey = getVersionKey(version);
-    if (!versionKey || loadingByVersion[versionKey] || (!force && expansionsByVersion[versionKey])) return;
+    if (!versionKey || (!force && (loadingByVersion[versionKey] || loadedExpansions[versionKey]))) return;
 
     const versionURL = getVersionEndpoint(version);
     if (!versionURL || !isCollectionURL(versionURL)) return;
 
+    const read = (expansionReadsRef.current[versionKey] || 0) + 1;
+    expansionReadsRef.current[versionKey] = read;
     setLoadingByVersion(prev => ({ ...prev, [versionKey]: true }));
     APIService.new()
       .overrideURL(versionURL)
       .appendToUrl('expansions/')
       .get(null, null, { includeSummary: true, verbose: true })
       .then(response => {
+        // a read sent after a change has the newer answer, whichever lands first
+        if (expansionReadsRef.current[versionKey] !== read) return;
         // a failed refresh keeps its cache; a failed first load caches an empty list, so it isn't retried in a loop
         const data = Array.isArray(response?.data) ? response.data : null;
-        setExpansionsByVersion(prev => (data || !prev[versionKey]
-          ? { ...prev, [versionKey]: formatExpansions(version, data || []) } : prev));
+        setLoadedExpansions(prev => ((data || !prev[versionKey]) && !(onlyIfChanged && isEqual(prev[versionKey], data))
+          ? { ...prev, [versionKey]: data || [] } : prev));
         setLoadingByVersion(prev => ({ ...prev, [versionKey]: false }));
       });
-  }, [expansionsByVersion, loadingByVersion]);
+  }, [loadedExpansions, loadingByVersion]);
 
   React.useEffect(() => {
     displayVersions.forEach(version => fetchExpansions(version));
@@ -328,18 +340,11 @@ const CollectionVersionsTab = ({
     });
   }, [versions]);
 
+  // what a version's line is about: its default expansion, or else its first
   const getDefaultExpansion = React.useCallback(version => {
     const versionExpansions = expansionsByVersion[getVersionKey(version)] || [];
     return find(versionExpansions, exp => exp.default || exp.auto) || versionExpansions[0] || null;
   }, [expansionsByVersion]);
-
-  const getDefaultExpansionLabel = version => {
-    const defaultExpansion = getDefaultExpansion(version);
-    if (defaultExpansion) return defaultExpansion.mnemonic;
-    if (version?.expansion_url) return version.expansion_url.split('/').filter(Boolean).slice(-1)[0];
-    if (version?.autoexpand) return t('repo.autoexpand');
-    return t('common.none');
-  };
 
   const fetchResolvedRepoUpdates = React.useCallback((version, expansion) => {
     if (!hasAccess || !expansion?.url || !expansion?.mnemonic) return;
@@ -523,12 +528,35 @@ const CollectionVersionsTab = ({
     });
   }, [clearProcessingPoll, displayVersions, ensureProcessingPoll, expansionsByVersion, markExpansionProcessed, markExpansionProcessing]);
 
+  // a version whose health is being checked is read again until it's there, the page is left or it has been long enough
+  const checkingHealthVersions = showMarks ? displayVersions.filter(
+    version => isCheckingHealth(version, findDefaultExpansion(version, expansionsByVersion[getVersionKey(version)]))
+  ) : [];
+  const checkingHealthURLs = map(checkingHealthVersions, 'expansion_url');
+  readHealthRef.current = url => {
+    const version = find(checkingHealthVersions, { expansion_url: url });
+    if (version && !loadingByVersion[getVersionKey(version)]) fetchExpansions(version, true, true);
+  };
+  React.useEffect(() => {
+    const polls = healthPollsRef.current;
+    Object.keys(polls).filter(url => !checkingHealthURLs.includes(url)).forEach(url => {
+      polls[url]();
+      delete polls[url];
+    });
+    checkingHealthURLs.filter(url => !polls[url]).forEach(url => {
+      polls[url] = pollHealth(() => readHealthRef.current(url), PROCESSING_POLL_INTERVAL_MS);
+    });
+  }, [checkingHealthURLs.join()]);
+  React.useEffect(() => () => Object.values(healthPollsRef.current).forEach(stop => stop()), []);
+
   const onMarkExpansionDefault = (version, expansion) => {
     APIService.new().overrideURL(getVersionEndpoint(version)).put({ expansion_url: expansion.url }).then(response => {
       if (response?.status === 200) {
-        const versionKey = getVersionKey(version);
-        setVersionOverrides(prev => ({ ...prev, [versionKey]: { ...(prev[versionKey] || {}), expansion_url: expansion.url } }));
-        setExpansionsByVersion(prev => ({ ...prev, [versionKey]: formatExpansions({ ...version, expansion_url: expansion.url }, prev[versionKey] || []) }));
+        // kept in the version itself, so that whatever default its next read has replaces this one
+        const isSame = item => isHeadVersion(version) ? isHeadVersion(item) : getVersionKey(item) === getVersionKey(version);
+        const withDefault = item => isSame(item) ? { ...item, expansion_url: expansion.url } : item;
+        setHeadVersion(withDefault);
+        setVersions(prev => prev.map(withDefault));
         setAlert({ severity: 'success', message: t('repo.default_expansion_updated') });
         onDataChange?.();
       } else if (!showRefusalNotice(response)) {
@@ -793,7 +821,7 @@ const CollectionVersionsTab = ({
       showMarks, hasAccess, expansion: defaultExpansion, repoUpdates: expansionUpdates, isStale: isStaleExpansion(defaultExpansion)
     });
     // only the version's own default expansion carries its health
-    const healthExpansion = defaultExpansion?.url === version.expansion_url ? defaultExpansion : null;
+    const healthExpansion = findDefaultExpansion(version, versionExpansions);
     const healthStatus = showMarks ? getVersionHealthStatus(version, healthExpansion) : null;
     const expanded = expandedVersionKeys.has(versionKey);
     const isRowMenuOpen = Boolean(rowMenu.anchorEl) && getVersionKey(rowMenu.version) === versionKey;
@@ -822,7 +850,7 @@ const CollectionVersionsTab = ({
                 size="small"
                 variant="outlined"
                 icon={<DefaultIcon sx={{ fontSize: '14px !important' }} />}
-                label={t('repo.default_expansion_label', { expansion: getDefaultExpansionLabel(version) })}
+                label={t('repo.default_expansion_label', { expansion: getDefaultExpansionLabel(t, version, expansionsByVersion[versionKey]) })}
                 sx={{ height: '22px', fontWeight: 600 }}
               />
             </Stack>
@@ -925,6 +953,9 @@ const CollectionVersionsTab = ({
     );
   };
 
+  // the open details window follows the list, so a health that comes shows there too
+  const shownDetails = detailsExpansion &&
+    (find(Object.values(expansionsByVersion).flat(), { url: detailsExpansion.url }) || detailsExpansion);
   const versionsCount = totalCount || displayVersions.length;
   const countLabel = `${versionsCount.toLocaleString()} ${t('repo.versions').toLowerCase()}`;
   const isLoading = loading || isLoadingVersions;
@@ -1059,7 +1090,7 @@ const CollectionVersionsTab = ({
         }}
       />
       <ExpansionDetailsDialog
-        expansion={detailsExpansion}
+        expansion={shownDetails}
         onClose={() => setDetailsExpansion(false)}
       />
       <RebuildExpansionDialog

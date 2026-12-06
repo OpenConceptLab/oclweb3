@@ -145,7 +145,7 @@ const ExpansionRowListWithoutMarks = ({
                   <Typography sx={{ fontSize: '13px', fontWeight: 700, color: 'primary.main' }}>
                     {expansion.mnemonic}
                   </Typography>
-                  {(expansion.default || expansion.auto) && (
+                  {expansion.default && (
                     <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
                       <DefaultIcon sx={{ width: 14, height: 14, color: 'primary.main' }} />
                       <Typography sx={{ fontSize: '11px', fontWeight: 700, color: 'primary.main', textTransform: 'uppercase' }}>

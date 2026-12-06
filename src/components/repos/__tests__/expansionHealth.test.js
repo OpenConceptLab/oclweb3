@@ -8,6 +8,7 @@ const {
   getHealthReasons, getHeadResolvedRepositories, getMemberClassCounts, getMultipleNamedVersions,
   getVersionHealthStatus, getDefaultExpansionHealthStatus, getHealthDescriptionKey, UNKNOWN_STATE_DESCRIPTION_KEY,
   getHealthChips, getReasonChipKey, CHECKING_CHIP_KEY, HEAD_RESOLVED_CHIP_KEY, NO_MEMBERS_CHIP_KEY,
+  HEALTH_POLL_READS, isCheckingHealth, pollHealth,
 } = await import('../expansionHealth.js')
 
 // the shape core/collections/health.py stores for an expansion
@@ -99,6 +100,42 @@ test("a version shows its default expansion's health, and its own summary until 
   assert.deepEqual(
     getVersionHealthStatus({expansion_health: {state: 'empty', is_current: null}}, undefined),
     {state: 'empty', freshness: 'not_current'})
+})
+
+test("a version is being checked while its default expansion's check is queued, and not once it has a result", () => {
+  const version = {expansion_url: EXPANSION_URL, expansion_health: null}
+  const expansion = {url: EXPANSION_URL, health: null, health_is_current: false}
+  assert.equal(isCheckingHealth(version, expansion), true)
+  // an older result is shown while it's checked again
+  assert.equal(isCheckingHealth(version, {...expansion, health: health('healthy')}), true)
+  assert.equal(isCheckingHealth(version, {...expansion, health: health('healthy'), health_is_current: true}), false)
+  // a check that failed leaves nothing queued
+  assert.equal(isCheckingHealth(version, {...expansion, health_is_current: null}), false)
+  // being built: the page already asks about that, and the build's end starts the check
+  assert.equal(isCheckingHealth(version, {...expansion, is_processing: true}), false)
+  // an API without health, and a version without a default
+  assert.equal(isCheckingHealth(version, {url: EXPANSION_URL}), false)
+  assert.equal(isCheckingHealth({expansion_url: null}, null), false)
+})
+
+test('the page asks for health at each interval until it is told to stop', t => {
+  t.mock.timers.enable()
+  let reads = 0
+  const stop = pollHealth(() => { reads += 1 }, 1000)
+  assert.equal(reads, 0)
+  t.mock.timers.tick(2000)
+  assert.equal(reads, 2)
+  stop()
+  t.mock.timers.tick(5000)
+  assert.equal(reads, 2)
+})
+
+test('the page stops asking for a health that never comes', t => {
+  t.mock.timers.enable()
+  let reads = 0
+  pollHealth(() => { reads += 1 }, 1000)
+  t.mock.timers.tick(1000 * (HEALTH_POLL_READS + 5))
+  assert.equal(reads, HEALTH_POLL_READS)
 })
 
 test('every reason the classifier gives is mapped, with its named URLs', () => {
