@@ -1031,6 +1031,7 @@ const CollectionVersionsTab = ({
       {Boolean(exportVersion) && (
         <VersionExportDialog
           version={exportVersion}
+          canEdit={hasAccess}
           open={Boolean(exportVersion)}
           onClose={() => setExportVersion(null)}
           titleKey="repo.export_collection_version_title"
