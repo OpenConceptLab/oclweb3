@@ -20,7 +20,8 @@ import DialogTitle from '../common/DialogTitle'
 import { ID_REGEX } from '../../common/constants'
 import { isStaffUser } from '../../common/utils'
 import {
-  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload
+  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload,
+  getExpansionURLPayload
 } from './versionExpansion'
 import { isSemanticVersion, withSemanticSearch } from './semanticSearch'
 
@@ -112,7 +113,9 @@ class VersionForm extends FormComponent {
 
       if(isCollectionVersion) {
         payload.autoexpand = isBoolean(this.state.fields.autoexpand.value) ? this.state.fields.autoexpand.value : false
-        payload.expansion_url = this.state.fields.expansion_url.value || null
+        payload.expansion_url = getExpansionURLPayload({edit, value: this.state.fields.expansion_url.value, version})
+        if(payload.expansion_url === undefined)
+          delete payload.expansion_url
         Object.assign(payload, getExpansionPayload(expansion))
       } else {
         delete payload.autoexpand

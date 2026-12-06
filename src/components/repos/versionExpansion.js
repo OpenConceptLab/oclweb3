@@ -9,3 +9,10 @@ export const getExpansionChoices = ({lockToggle, headExpansionURL}) =>
 export const getDefaultExpansion = args => getExpansionChoices(args)[0]
 
 export const getExpansionPayload = expansion => expansion ? {expansion, autoexpand: expansion !== 'none'} : {}
+
+// The default expansion a version form sends: always on create, and on an edit only when it's changed in the form, so a
+// default made since the form opened (by the version's seed) is kept. undefined: not sent.
+export const getExpansionURLPayload = ({edit, value, version}) => {
+  const expansionURL = value || null
+  return (edit && expansionURL === (version?.expansion_url || null)) ? undefined : expansionURL
+}

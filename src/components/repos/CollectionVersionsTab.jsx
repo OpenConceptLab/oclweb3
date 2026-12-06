@@ -669,7 +669,16 @@ const CollectionVersionsTab = ({
     });
   };
 
-  const openRowMenu = (event, version) => setRowMenu({ anchorEl: event.currentTarget, version });
+  // a rebuild can start elsewhere after the expansions were read, so whether the default is being built is asked again
+  // when the menu opens; when it is, its expansions are read again, and their processing is polled from there
+  const openRowMenu = (event, version) => {
+    setRowMenu({ anchorEl: event.currentTarget, version });
+    const expansion = findDefaultExpansion(version, expansionsByVersion[getVersionKey(version)]);
+    if (!expansion?.url || getExpansionProcessingState(expansion) === 'processing') return;
+    APIService.new().overrideURL(expansion.url + 'processing/').get(null, null, null, true).then(response => {
+      if (response?.status === 200 && parseProcessingValue(response.data)) fetchExpansions(version, true, true);
+    });
+  };
   const closeRowMenu = () => setRowMenu({ anchorEl: null, version: null });
   const openExpansionMenu = (event, version, expansion) => {
     setExpansionMenu({ anchorEl: event.currentTarget, version, expansion });
@@ -1037,7 +1046,7 @@ const CollectionVersionsTab = ({
         anchorEl={rowMenu.anchorEl}
         open={Boolean(rowMenu.anchorEl)}
         onClose={closeRowMenu}
-        items={rowMenu.version ? buildRowMenuItems(rowMenu.version) : []}
+        items={rowMenu.version ? buildRowMenuItems(find(displayVersions, item => getVersionKey(item) === getVersionKey(rowMenu.version)) || rowMenu.version) : []}
       />
 
       <RepoVersionRowMenu

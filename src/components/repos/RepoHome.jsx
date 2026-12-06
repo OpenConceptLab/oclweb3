@@ -574,7 +574,8 @@ const RepoHome = () => {
       else if(response?.status === 202 || response?.detail === 'Already Queued' || response?.__all__ === 'Already Queued') {
         setAlert({severity: 'warning', message: t('errors.already_queued')})
       } else if(!showRefusalNotice(response)) {
-        setAlert({severity: 'error', message: response?.data?.detail || t('common.generic_error')})
+        // a refusal's body is the response here (not raw), as when a release waits for its expansion's build
+        setAlert({severity: 'error', message: response?.detail || response?.data?.detail || t('common.generic_error')})
       }
     })
   }
