@@ -10,7 +10,6 @@ import EntityIcon from './EntityIcon'
 import PinIcon from './PinIcon'
 import VerifiedVersionLabel from '../search/VerifiedVersionLabel'
 import { getVerifiedVersion } from '../search/verifiedResults'
-import { VERIFIED_COLORS } from '../repos/verifiedColors'
 
 
 const Title = ({ bookmark }) => {
@@ -56,7 +55,7 @@ const Bookmark = ({ bookmark, onDelete }) => {
   }
 
   return (
-    <Card className='col-xs-4 padding-0' sx={{width: 'calc(33.333% - 8px) !important', backgroundColor: getVerifiedVersion(bookmark.resource) ? VERIFIED_COLORS.background : 'surface.main', margin: '4px', padding: 0, height: '97px', boxShadow: 'none', borderBottom: '1px solid', borderColor: 'surface.nv80', borderRadius: '10px', display: 'flex', alignItems: 'center', cursor: 'pointer'}} onClick={onClick}>
+    <Card className='col-xs-4 padding-0' sx={{width: 'calc(33.333% - 8px) !important', backgroundColor: 'surface.main', margin: '4px', padding: 0, height: '97px', boxShadow: 'none', borderBottom: '1px solid', borderColor: 'surface.nv80', borderRadius: '10px', display: 'flex', alignItems: 'center', cursor: 'pointer'}} onClick={onClick}>
       <CardHeader
         sx={{padding: '4px 8px', width: '100%', cursor: 'pointer', '.MuiCardHeader-avatar': {marginRight: '8px'}, '.MuiCardHeader-content': {overflow: 'hidden'}, '.MuiCardHeader-action': {alignSelf: 'center', margin: 0}}}
         avatar={getIcon(bookmark)}
