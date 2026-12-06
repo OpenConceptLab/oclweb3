@@ -66,7 +66,9 @@ test('a new collection version that builds an expansion is released once that is
   assert.equal(waits({}), true)
   assert.equal(waits({autoexpand: false}), false)
   // with the lock toggle, the expansion is chosen after Submit, and only "none" builds none
-  assert.equal(waits({lockToggle: true, autoexpand: false}), true)
+  for(const expansion of [null, 'lock', 'latest'])
+    assert.equal(waits({lockToggle: true, autoexpand: false, expansion}), true)
+  assert.equal(waits({lockToggle: true, expansion: 'none'}), false)
   // an edit (the page says when it waits), and a source version, don't wait here
   assert.equal(waits({edit: true}), false)
   assert.equal(waits({isCollection: false}), false)

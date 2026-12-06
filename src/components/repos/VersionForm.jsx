@@ -87,8 +87,22 @@ class VersionForm extends FormComponent {
   getReleaseWait = () => {
     if(this.props.edit)
       return this.props.releaseWait || null
-    const args = {...this.getExpansionArgs(), autoexpand: this.state.fields.autoexpand.value}
+    const args = {...this.getExpansionArgs(), autoexpand: this.state.fields.autoexpand.value, expansion: this.state.expansion}
     return createWaitsForExpansion(args) ? this.props.t('repo.release_waits_for_expansion') : null
+  }
+
+  // The Released box, in the form and, with the lock toggle, beside the expansion choice, where "none" lets it be ticked
+  renderReleased = () => {
+    const releaseWait = this.getReleaseWait()
+    return (
+      <LockTooltip title={releaseWait} placement='top-start' display='inline-block'>
+        <FormControlLabel
+          control={<Checkbox checked={Boolean(this.state.fields.released.value) && !releaseWait} onChange={this.onCheckboxChange} name="released" />}
+          label={this.props.t('common.release')}
+          disabled={Boolean(releaseWait)}
+        />
+      </LockTooltip>
+    )
   }
 
   onSubmit = event => {
@@ -172,7 +186,6 @@ class VersionForm extends FormComponent {
     const resourceTypeLabel = t(`repo.${resourceType || resource}`, {defaultValue: startCase(resourceType || resource)})
     const versionLabel = `${version.short_code} [${idLabel}]`;
     const header = t(edit ? 'repo.version.form.edit_title' : 'repo.version.form.new_title', {resourceType: resourceTypeLabel, version: versionLabel});
-    const releaseWait = this.getReleaseWait()
     return (
       <div className='col-xs-12' style={{marginBottom: '30px'}}>
           <div className='col-xs-12 padding-0' style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px'}}>
@@ -253,13 +266,7 @@ class VersionForm extends FormComponent {
               </div>
             }
             <div className='col-xs-12' style={{width: '100%', marginTop: '15px'}}>
-              <LockTooltip title={releaseWait} placement='top-start' display='inline-block'>
-                <FormControlLabel
-                  control={<Checkbox checked={Boolean(fields.released.value) && !releaseWait} onChange={this.onCheckboxChange} name="released" />}
-                  label={t('common.release')}
-                  disabled={Boolean(releaseWait)}
-                />
-              </LockTooltip>
+              {this.renderReleased()}
             </div>
             {
               this.canChooseSemanticSearch() &&
@@ -306,7 +313,10 @@ class VersionForm extends FormComponent {
                 ))
               }
             </RadioGroup>
-            <Button sx={{marginTop: '16px'}} color='primary' label={t('common.submit')} onClick={this.onExpansionSubmit} />
+            {this.renderReleased()}
+            <div>
+              <Button sx={{marginTop: '16px'}} color='primary' label={t('common.submit')} onClick={this.onExpansionSubmit} />
+            </div>
           </DialogContent>
         </Dialog>
       </div>
