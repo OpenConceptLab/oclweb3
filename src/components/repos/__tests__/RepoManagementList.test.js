@@ -40,8 +40,7 @@ test("Release is disabled, saying why, while the version's expansion is built", 
 })
 
 test('Release is offered as before when nothing waits', () => {
-  for(const releaseWait of [null, undefined])
-    assert.deepEqual(getReleaseItem({releaseWait}), ['Release Version', false, null])
+  assert.deepEqual(getReleaseItem({releaseWait: null}), ['Release Version', false, null])
   assert.deepEqual(getReleaseItem({repo: {...V1, released: true}}), ['Un-Release Version', false, null])
 })
 

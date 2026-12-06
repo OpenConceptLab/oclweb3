@@ -12,7 +12,7 @@ export const getDefaultExpansionLabel = (t, version, expansions) => {
 // A version is released only once its default expansion is built, as the API releases it. That expansion is being
 // built while it's processing (isDefaultProcessing: what its own read says), or, while the version names none, while
 // the version expands itself and is processing: its seed makes the expansion.
-export const isDefaultExpansionBuilding = (version, isDefaultProcessing) => version?.expansion_url ?
+const isDefaultExpansionBuilding = (version, isDefaultProcessing) => version?.expansion_url ?
   Boolean(isDefaultProcessing) :
   Boolean(version?.autoexpand && version?.is_processing)
 

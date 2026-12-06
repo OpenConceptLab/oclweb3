@@ -681,7 +681,7 @@ const RepoHome = () => {
                 onVersionEditClick={() => onVersionEditClick()}
                 onReleaseVersionClick={() => onReleaseVersionClick()}
                 releaseWait={releaseWait}
-                onActionsOpen={canRelease ? refreshDefaultProcessing : undefined}
+                onActionsOpen={refreshDefaultProcessing}
               />
               <div className='padding-0 col-xs-12' style={{width: isSplitView ? '100%' : (showSummary ? 'calc(100% - 272px)' : 'calc(100% - 12px)')}}>
                 <CommonTabs TABS={tabs} value={tab} onChange={onTabChange} />
