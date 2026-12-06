@@ -829,6 +829,7 @@
     "unresolved_repo_versions": "Unresolved Repo Versions",
     "resolved_repo_versions": "Resolved Repo Versions",
     "resolved_repo_updates_available": "Newer versions are available for some repositories this expansion uses",
+    "resolved_repo_updates_available_without_marks": "New releases are available for some resolved repo versions in this expansion:",
     "version": {
       "vectorized_for_mapper": "Concepts vectorization is enabled for this repository version",
       "semantic_search": {

@@ -65,9 +65,10 @@ import EntityAttributesDialog from '../common/EntityAttributesDialog';
 import ExpansionForm from './ExpansionForm';
 import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionRowList from './ExpansionRowList';
+import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import ExpansionHealthChip from './ExpansionHealthChip';
 import { getHealthChips, getVersionHealthStatus } from './expansionHealth';
-import { getDeletedLocks, getReleaseUpdates } from './releaseUpdates';
+import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
 import ExternalExportsDialog from './ExternalExportsDialog';
 import ClearProcessingDialog from './ClearProcessingDialog';
 import ProcessingFlag from './ProcessingFlag';
@@ -172,7 +173,9 @@ const CollectionVersionsTab = ({
   const { t } = useTranslation();
   const location = useLocation();
   const history = useHistory();
-  const { setAlert } = React.useContext(OperationsContext);
+  const { setAlert, toggles } = React.useContext(OperationsContext);
+  const showMarks = showsExpansionMarks(toggles);
+  const RowList = showMarks ? ExpansionRowList : ExpansionRowListWithoutMarks;
   const hasAccess = currentUserHasAccess();
   const baseRepoURL = dropVersion(repo?.version_url || repo?.url || '');
 
@@ -319,6 +322,7 @@ const CollectionVersionsTab = ({
   React.useEffect(() => {
     if (!refreshedVersionsRef.current) return;
     refreshedVersionsRef.current = false;
+    if (!showMarks) return;
     displayVersions.forEach(version => {
       if (expansionsByVersion[getVersionKey(version)]) fetchExpansions(version, true);
     });
@@ -368,16 +372,18 @@ const CollectionVersionsTab = ({
     displayVersions.forEach(version => {
       const defaultExpansion = getDefaultExpansion(version);
       if (!defaultExpansion) return;
-      const updates = repoUpdatesByExpansion[defaultExpansion.url];
-      const hasUpdates = hasAccess && (getReleaseUpdates(defaultExpansion, updates).length > 0 || Boolean(getDeletedLocks(defaultExpansion)));
-      if (hasUpdates || isStaleExpansion(defaultExpansion)) toExpand.push(getVersionKey(version));
+      const warning = getVersionWarning({
+        showMarks, hasAccess, expansion: defaultExpansion, repoUpdates: repoUpdatesByExpansion[defaultExpansion.url],
+        isStale: isStaleExpansion(defaultExpansion)
+      });
+      if (warning) toExpand.push(getVersionKey(version));
     });
     if (!toExpand.length) return;
     setExpandedVersionKeys(prev => {
       const next = new Set([...prev, ...toExpand]);
       return next.size === prev.size ? prev : next;
     });
-  }, [displayVersions, getDefaultExpansion, hasAccess, repoUpdatesByExpansion]);
+  }, [displayVersions, getDefaultExpansion, hasAccess, repoUpdatesByExpansion, showMarks]);
 
   // When a version's row is expanded, fetch resolved-repo-updates for every one of
   // its expansions (not just the default) so the inline list can show full detail.
@@ -438,9 +444,10 @@ const CollectionVersionsTab = ({
 
   // a rebuild keeps the expansion's URL, so what it was locked to is read again once it finishes
   const forgetRepoUpdates = React.useCallback(url => {
+    if (!showMarks) return;
     fetchedRepoUpdatesRef.current.delete(url);
     setRepoUpdatesByExpansion(prev => withoutExpansionState(prev, url));
-  }, []);
+  }, [showMarks]);
 
   const markExpansionProcessed = React.useCallback((url, onlyIfTracked = false) => {
     if (!url) return;
@@ -778,18 +785,16 @@ const CollectionVersionsTab = ({
     const isHead = isHeadVersion(version);
     const released = Boolean(version.released);
     const versionExpansions = expansionsByVersion[versionKey] || [];
-    // a refresh keeps showing what is cached rather than a spinner
-    const versionLoading = loadingByVersion[versionKey] && !versionExpansions.length;
+    // with the marks, a refresh keeps showing what is cached rather than a spinner
+    const versionLoading = loadingByVersion[versionKey] && !(showMarks && versionExpansions.length);
     const defaultExpansion = getDefaultExpansion(version);
     const expansionUpdates = defaultExpansion ? repoUpdatesByExpansion[defaultExpansion.url] : null;
-    const hasReleaseUpdates = hasAccess && getReleaseUpdates(defaultExpansion, expansionUpdates).length > 0;
-    const deletedLocks = hasAccess ? getDeletedLocks(defaultExpansion) : null;
-    const hasRepoUpdates = hasReleaseUpdates || Boolean(deletedLocks);
-    const stale = isStaleExpansion(defaultExpansion);
+    const warning = getVersionWarning({
+      showMarks, hasAccess, expansion: defaultExpansion, repoUpdates: expansionUpdates, isStale: isStaleExpansion(defaultExpansion)
+    });
     // only the version's own default expansion carries its health
     const healthExpansion = defaultExpansion?.url === version.expansion_url ? defaultExpansion : null;
-    const healthStatus = getVersionHealthStatus(version, healthExpansion);
-    const showWarning = hasRepoUpdates || stale;
+    const healthStatus = showMarks ? getVersionHealthStatus(version, healthExpansion) : null;
     const expanded = expandedVersionKeys.has(versionKey);
     const isRowMenuOpen = Boolean(rowMenu.anchorEl) && getVersionKey(rowMenu.version) === versionKey;
     const processingExpansionsCount = versionExpansions.filter(
@@ -868,13 +873,13 @@ const CollectionVersionsTab = ({
             <ProcessingProgress version={version} />
           </TableCell>
           <TableCell sx={{ ...bodyCellSx, width: '1%' }}>
-            {showWarning && (
-              <Tooltip title={deletedLocks ? t('repo.expansion_health.reason_locked_version_deleted', { count: deletedLocks.count }) : (stale ? t('repo.stale') : t('repo.resolved_repo_updates_available'))}>
+            {warning && (
+              <Tooltip title={t(warning.key, { count: warning.count })}>
                 <IconButton
                   size="small"
                   onClick={() => defaultExpansion && setRebuildExpansion({ ...defaultExpansion, __version: version })}
                 >
-                  {deletedLocks || stale ? <WarningIcon fontSize="small" color="warning" /> : <InfoIcon fontSize="small" color="info" />}
+                  {warning.icon === 'warning' ? <WarningIcon fontSize="small" color="warning" /> : <InfoIcon fontSize="small" color="info" />}
                 </IconButton>
               </Tooltip>
             )}
@@ -893,8 +898,8 @@ const CollectionVersionsTab = ({
             sx={[{ p: 0, borderColor: 'surface.nv80' }, expanded ? { borderBottom: '1px solid' } : { borderBottom: 0 }]}
           >
             <Collapse in={expanded} timeout="auto" unmountOnExit>
-              <Box sx={{ px: 2, py: 1, backgroundColor: 'surface.n96', position: 'sticky', left: 0, maxWidth: `var(${VISIBLE_WIDTH_VAR}, none)` }}>
-                <ExpansionRowList
+              <Box sx={{ px: 2, py: 1, backgroundColor: 'surface.n96', ...(showMarks ? { position: 'sticky', left: 0, maxWidth: `var(${VISIBLE_WIDTH_VAR}, none)` } : {}) }}>
+                <RowList
                   expansions={versionExpansions}
                   loading={versionLoading}
                   isStale={isStaleExpansion}
