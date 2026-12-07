@@ -16,6 +16,7 @@ import values from 'lodash/values'
 import isArray from 'lodash/isArray'
 import keys from 'lodash/keys'
 import get from 'lodash/get'
+import isEqual from 'lodash/isEqual'
 
 import APIService from '../../services/APIService'
 import GAService from '../../services/GAService'
@@ -53,6 +54,7 @@ const OrgCreate = () => {
   const baseModel = {publicAccess: 'View', extras: [{key: '', value: ''}]}
   const [model, setModel] = React.useState({...baseModel})
   const [org, setOrg] = React.useState(null)
+  const [savedModel, setSavedModel] = React.useState(null) // what the organization has, as the form holds it
   const [validationErrors, setValidationErrors] = React.useState({})
   const [saving, setSaving] = React.useState(false)
   const isEdit = Boolean(params.org)
@@ -78,7 +80,7 @@ const OrgCreate = () => {
     onChange('extras', newExtras)
   }
 
-  const extrasToAPIExtras = () => fromPairs(model.extras.filter(ex => ex?.key).map(({ key, value }) => [key, value]))
+  const extrasToAPIExtras = extras => fromPairs(extras.filter(ex => ex?.key).map(({ key, value }) => [key, value]))
 
   const apiExtrasToExtras = extras => map(extras, (value, key) => ({ key, value }))
 
@@ -103,27 +105,19 @@ const OrgCreate = () => {
       setAlert({duration: 5000, message: t('errors.mandatory_field'), severity: 'error'})
       return
     }
-    const payload = {}
-    forEach(model, (value, field) => {
-      if('externalID' === field)
-        field = 'external_id'
-      else if('extras' === field)
-        value = extrasToAPIExtras()
-      else if('auto' === field)
-        value = extrasToAPIExtras()
-      else
-        field = snakeCase(field)
-      if(value)
-        payload[field] = [true, false].includes(value) ? value : value || null
-    })
-    delete payload.logo
-    delete payload.banner
+    const sent = model
+    const payload = toPayload(sent)
     GAService.recordUpsertEvent('Organization', isEdit)
     let service = getService()
-    service = isEdit ? service.put(payload) : service.post(payload)
+    if(isEdit && savedModel && isEqual(payload, toPayload(savedModel)))
+      service = Promise.resolve({status: 200, data: org}) // only the logo or the banner changed
+    else
+      service = isEdit ? service.put(payload) : service.post(payload)
     setSaving(true)
     service.then(response => {
       if([200, 201].includes(response.status)) {
+        if(isEdit)
+          setSavedModel(sent) // saving again after a refused banner doesn't send it again
         const successCallback = () => {
           const onSuccess = () => {
             setAlert({duration: 2000, message: isEdit ? t('org.success_update') : t('org.success_create'), severity: 'success'})
@@ -149,6 +143,25 @@ const OrgCreate = () => {
         setAlert({duration: 10000, message: `${response.status || field || "Error"}: ${error || response.data?.error || response.data?.detail || (isEdit ? t("org.error_update") : t("org.error_create"))}`, severity: 'error'})
       }
     }).finally(() => setSaving(false))
+  }
+
+  const toPayload = values => {
+    const payload = {}
+    forEach(values, (value, field) => {
+      if('externalID' === field)
+        field = 'external_id'
+      else if('extras' === field)
+        value = extrasToAPIExtras(values.extras)
+      else if('auto' === field)
+        value = extrasToAPIExtras(values.extras)
+      else
+        field = snakeCase(field)
+      if(value)
+        payload[field] = [true, false].includes(value) ? value : value || null
+    })
+    delete payload.logo
+    delete payload.banner
+    return payload
   }
 
   const saveBanner = (orgURL, onSuccess) => {
@@ -186,7 +199,9 @@ const OrgCreate = () => {
   const setModelForEdit = data => {
     data = data || org
     setValidationErrors({})
-    setModel({id: data.id, name: data.name, description: data.description, website: data.website, company: data.company, location: data.location, text: data.text, extras: apiExtrasToExtras(data.extras)})
+    const loaded = {id: data.id, name: data.name, description: data.description, website: data.website, company: data.company, location: data.location, text: data.text, extras: apiExtrasToExtras(data.extras)}
+    setModel(loaded)
+    setSavedModel(loaded)
   }
 
   React.useEffect(() => {
@@ -206,7 +221,7 @@ const OrgCreate = () => {
           />
         }
       />
-      <>
+      <fieldset disabled={saving} style={{border: 0, padding: 0, margin: 0, minWidth: 0, width: '100%', clear: 'both'}}>
         <FormSection sx={{marginTop: '16px'}}>
           <OrgCreateNameAndDescription isEdit={isEdit} onChange={onChange} validationErrors={validationErrors} {...model} />
         </FormSection>
@@ -252,7 +267,7 @@ const OrgCreate = () => {
               {t('common.about_page')}
             </Typography>
           </div>
-          <RTEditor defaultValue={model.text || ''} onChange={value => onChange('text', value)} />
+          <RTEditor defaultValue={model.text || ''} onChange={value => onChange('text', value)} readOnly={saving} />
         </FormSection>
         <FormSection sx={{marginTop: '16px'}}>
           <div className='col-xs-12 padding-0'>
@@ -262,14 +277,14 @@ const OrgCreate = () => {
           </div>
           <CustomAttributesForm extras={model.extras || []} onChange={onChangeExtras} onAdd={onAddExtras} />
         </FormSection>
-        <Box
-          sx={{ flexGrow: 1, bgcolor: 'background.paper', display: 'flex', width: 900, maxWidth: '100%', borderRadius: '10px', backgroundColor: WHITE, margin: '0 auto', flexDirection: 'column' }}
-        >
-          <div className='col-xs-12 padding-0' style={{marginTop: '16px'}}>
-            <Button onClick={onSubmit} disabled={saving} color='primary' label={isEdit ? t('common.update') : t('common.create')}/>
-          </div>
-        </Box>
-      </>
+      </fieldset>
+      <Box
+        sx={{ flexGrow: 1, bgcolor: 'background.paper', display: 'flex', width: 900, maxWidth: '100%', borderRadius: '10px', backgroundColor: WHITE, margin: '0 auto', flexDirection: 'column' }}
+      >
+        <div className='col-xs-12 padding-0' style={{marginTop: '16px'}}>
+          <Button onClick={onSubmit} disabled={saving} color='primary' label={isEdit ? t('common.update') : t('common.create')}/>
+        </div>
+      </Box>
     </Paper>
   )
 }

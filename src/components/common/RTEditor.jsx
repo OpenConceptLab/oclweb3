@@ -23,7 +23,7 @@ class RTEditor extends React.Component {
 
   render() {
     const { value } = this.state;
-    const { label, placeholder } = this.props
+    const { label, placeholder, readOnly } = this.props
     return (
       <React.Fragment>
         {
@@ -39,6 +39,7 @@ class RTEditor extends React.Component {
             modules={RTEditor.modules}
             onChange={this.onChange}
             placeholder={placeholder}
+            readOnly={readOnly}
           />
         </div>
       </React.Fragment>

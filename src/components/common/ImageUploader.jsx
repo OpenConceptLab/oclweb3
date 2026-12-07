@@ -121,8 +121,12 @@ const ImageUploader = props => {
     const sourceWidth = crop.width * scaleX;
     const sourceHeight = crop.height * scaleY;
     const outputScale = props.maxOutputWidth ? Math.min(1, props.maxOutputWidth / sourceWidth) : null;
-    const outputWidth = outputScale ? Math.round(sourceWidth * outputScale) : crop.width * pixelRatio;
-    const outputHeight = outputScale ? Math.round(props.aspect ? outputWidth / props.aspect : sourceHeight * outputScale) : crop.height * pixelRatio;
+    let outputWidth = outputScale ? Math.round(sourceWidth * outputScale) : crop.width * pixelRatio;
+    let outputHeight = outputScale ? Math.round(sourceHeight * outputScale) : crop.height * pixelRatio;
+    if(outputScale && props.aspect) { // whole pixels in exactly the shape asked for
+      outputHeight = Math.floor(outputWidth / props.aspect);
+      outputWidth = Math.round(outputHeight * props.aspect);
+    }
     if(outputScale && (outputWidth < 1 || outputHeight < 1)) {
       setBase64(null);
       return;
