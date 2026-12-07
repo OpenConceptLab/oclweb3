@@ -27,6 +27,7 @@ import { hashString, URIToParentParams } from '../../common/utils'
 import ConceptIcon from '../concepts/ConceptIcon'
 import MappingIcon from '../mappings/MappingIcon'
 import RepoChip from '../repos/RepoChip'
+import { getCascadeMethodLabel } from '../common/cascadeRequest'
 
 const getReferenceId = reference => reference.version_url || reference.url || reference.id
 
@@ -125,12 +126,7 @@ const getCascadeLabel = (references, t) => {
   const value = values[0]
   if(!value)
     return {label: t('common.none'), mixed: false}
-  const normalized = value.toLowerCase()
-  if(normalized === 'sourcetoconcepts')
-    return {label: t('reference.source_to_concepts'), mixed: false}
-  if(normalized === 'sourcemappings')
-    return {label: t('reference.source_to_mappings'), mixed: false}
-  return {label: value, mixed: false}
+  return {label: getCascadeMethodLabel(value, t), mixed: false}
 }
 
 const getConceptLabel = reference => {

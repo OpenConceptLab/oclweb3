@@ -15,8 +15,8 @@ export const PRESETS = [
   },
   {
     id: 'sourcetoconcepts',
-    labelKey: 'reference.all_source_concepts_and_mappings',
-    helpKey: 'reference.all_source_concepts_and_mappings_help',
+    labelKey: 'reference.concepts_with_answers_and_set_members',
+    helpKey: 'reference.concepts_with_answers_and_set_members_help',
     params: { method: 'sourcetoconcepts', map_types: 'Q-AND-A,CONCEPT-SET', cascade_levels: '*', return_map_types: '*' },
   },
   {
@@ -32,6 +32,28 @@ export const DEFAULT_CUSTOM_PARAMS = {
   cascade_levels: '*',
   return_map_types: '*',
 }
+
+const METHOD_LABEL_KEYS = {
+  sourcetoconcepts: 'reference.concepts_with_answers_and_set_members',
+  sourcemappings: 'reference.source_mappings',
+}
+
+export const CASCADE_METHODS = Object.keys(METHOD_LABEL_KEYS)
+
+export const getCascadeMethodLabel = (method, t) => {
+  const key = METHOD_LABEL_KEYS[String(method || '').toLowerCase()]
+  return key ? t(key) : method
+}
+
+const PARAM_LABEL_KEYS = {
+  method: 'reference.cascade',
+  map_types: 'reference.map_types',
+  exclude_map_types: 'reference.exclude_map_types',
+  cascade_levels: 'reference.cascade_levels',
+  return_map_types: 'reference.return_map_types',
+}
+
+export const getCascadeParamLabel = (param, t) => PARAM_LABEL_KEYS[param] && t(PARAM_LABEL_KEYS[param])
 
 const MAP_TYPE_KEYS = ['map_types', 'exclude_map_types', 'return_map_types']
 
