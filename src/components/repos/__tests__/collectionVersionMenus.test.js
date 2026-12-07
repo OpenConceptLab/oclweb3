@@ -6,7 +6,7 @@ import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 globalThis.window = {location: {origin: 'http://localhost:4002', pathname: '/orgs/MyOrg/collections/Lab/versions'}}
 const { currentUserHasAccess } = loadModule('common/utils')
-const { getExpansionMenuItems, getVersionMenuItems } = loadModule('components/repos/collectionVersionMenus')
+const { getExpansionMenuItems, getVersionMenuItems } = loadModule('components/repos/RepoVersionRowMenu')
 
 const signIn = user => { globalThis.localStorage = user ? {token: 'Example', user: JSON.stringify(user)} : {} }
 const EDITOR = {username: 'editor', subscribed_orgs: [{id: 'MyOrg'}]}
