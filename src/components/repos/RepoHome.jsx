@@ -601,17 +601,19 @@ const RepoHome = () => {
   // Release waits for the version's default expansion to be built (getReleaseWait): on the page's menu, and in the
   // edit form, for the version it edits, which a Versions row may open for another version
   const canRelease = isCollection && isVersion && currentUserHasAccess()
-  const { processing: defaultProcessing, refresh: refreshDefaultProcessing } = useDefaultExpansionProcessing(canRelease ? currentRepo : null)
+  // a released version is never waited on (getReleaseWait), so its default expansion isn't read
+  const readsDefault = version => (version && !version.released ? version : null)
+  const { processing: defaultProcessing, refresh: refreshDefaultProcessing } = useDefaultExpansionProcessing(canRelease ? readsDefault(currentRepo) : null)
   const releaseWait = canRelease ? getReleaseWait(t, currentRepo, defaultProcessing) : null
   // the versions an open edit form and release confirmation act on (a Versions row may open either for another
   // version, and both can be open), each read when it opens
   const toLiveVersion = target => (isCollection && target) ?
     (target.version_url === currentRepo?.version_url ? currentRepo : target) : null
   const formVersion = toLiveVersion(versionForm?.edit ? versionForm.version : null)
-  const { processing: formDefaultProcessing } = useDefaultExpansionProcessing(formVersion)
+  const { processing: formDefaultProcessing } = useDefaultExpansionProcessing(readsDefault(formVersion))
   const formReleaseWait = formVersion ? getReleaseWait(t, formVersion, formDefaultProcessing) : null
   const confirmVersion = toLiveVersion(releaseTarget || null)
-  const { processing: confirmDefaultProcessing } = useDefaultExpansionProcessing(confirmVersion)
+  const { processing: confirmDefaultProcessing } = useDefaultExpansionProcessing(readsDefault(confirmVersion))
   const confirmReleaseWait = confirmVersion ? getReleaseWait(t, confirmVersion, confirmDefaultProcessing) : null
   // The repository's notices (OpenConceptLab/ocl_online#702), HEAD's and, on a version's page, that version's: a strip
   // at the top of the panel for the version shown while a state lasts, and locks on the edit actions they name

@@ -90,7 +90,8 @@ import VersionStatusIndicator from './VersionStatusIndicator';
 import GAService from '../../services/GAService';
 import { PROCESSING_POLL_INTERVAL_MS, useProcessingVersions } from '../../hooks/useProcessingState';
 import useQueuedTasks from '../../hooks/useQueuedTasks';
-import { PROCESSING_QUERY_PARAMS, areSeedStagesComplete, isExportAvailable, isProcessing as isExpansionProcessing, isVersionProcessing, parseProcessingValue } from './processingStages';
+import { PROCESSING_QUERY_PARAMS, areSeedStagesComplete, isExportAvailable, isProcessing as isExpansionProcessing, isVersionProcessing } from './processingStages';
+import { readProcessing } from '../../hooks/useDefaultExpansionProcessing';
 import {
   REPO_VERSIONS_PAGE_SIZE,
   bodyCellSx,
@@ -488,9 +489,8 @@ const CollectionVersionsTab = ({
 
   const pollExpansionProcessing = React.useCallback((version, expansion) => {
     if (!expansion?.url) return;
-    APIService.new().overrideURL(expansion.url + 'processing/').get(null, null, null, true).then(response => {
-      if (response?.status !== 200) return;
-      const isProcessing = parseProcessingValue(response?.data);
+    readProcessing(expansion.url).then(isProcessing => {
+      if (isProcessing === null) return;
       if (isProcessing) {
         markExpansionProcessing(expansion.url);
         return;
@@ -683,8 +683,8 @@ const CollectionVersionsTab = ({
     setRowMenu({ anchorEl: event.currentTarget, version });
     const url = version?.expansion_url;
     if (!url || processingStatusRef.current[url]?.state === 'processing') return;
-    APIService.new().overrideURL(url + 'processing/').get(null, null, null, true).then(response => {
-      if (!mountedRef.current || response?.status !== 200 || !parseProcessingValue(response.data)) return;
+    readProcessing(url).then(isProcessing => {
+      if (!mountedRef.current || !isProcessing) return;
       markExpansionProcessing(url);
       ensureProcessingPoll(version, { url });
       fetchExpansions(version, true, true);
