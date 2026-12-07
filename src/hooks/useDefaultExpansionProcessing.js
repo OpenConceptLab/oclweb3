@@ -3,9 +3,14 @@ import APIService from '../services/APIService';
 import { PROCESSING_POLL_INTERVAL_MS } from './useProcessingState';
 import { parseProcessingValue } from '../components/repos/processingStages';
 
-// Whether the expansion at `url` is processing, from its processing/; null when the read fails
+// Whether the expansion at `url` is processing, from its processing/: false when it's gone (404), as one that was
+// deleted is built no more, and null when the read fails otherwise
 export const readProcessing = url => APIService.new().overrideURL(`${url}processing/`).get(null, null, null, true)
-  .then(response => (response?.status === 200 ? parseProcessingValue(response.data) : null))
+  .then(response => {
+    const status = response?.status || response?.response?.status;
+    if(status === 200) return parseProcessingValue(response.data);
+    return status === 404 ? false : null;
+  })
   .catch(() => null);
 
 // Whether the default expansion a collection version names is processing, for what waits for its build
