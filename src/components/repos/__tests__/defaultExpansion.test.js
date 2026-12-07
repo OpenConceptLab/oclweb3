@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait } = await import('../defaultExpansion.js')
+
+const t = key => key
+const V1 = '/orgs/OCL/collections/Panel/v1/'
+const FIRST = {url: `${V1}expansions/first/`, mnemonic: 'first'}
+const SECOND = {url: `${V1}expansions/second/`, mnemonic: 'second'}
+const NONE = {version: 'v1', version_url: V1, autoexpand: false, expansion_url: null}
+const label = (version, expansions) => getDefaultExpansionLabel(t, version, expansions)
+
+test('the default expansion is the one the version names, wherever it is in the list', () => {
+  const version = {...NONE, expansion_url: SECOND.url}
+  assert.equal(findDefaultExpansion(version, [FIRST, SECOND]), SECOND)
+  assert.equal(label(version, [FIRST, SECOND]), 'second')
+})
+
+test('a version with expansions and no default says that it has none', () => {
+  for(const expansion_url of [null, '', undefined]) {
+    assert.equal(findDefaultExpansion({...NONE, expansion_url}, [FIRST, SECOND]), null)
+    assert.equal(label({...NONE, expansion_url}, [FIRST, SECOND]), 'common.none')
+  }
+  // autoexpand only says what was asked for when the version was made
+  assert.equal(label({...NONE, autoexpand: true}, [{...FIRST, auto: true}]), 'common.none')
+  // a rebuild or an export gives it no default
+  assert.equal(label({...NONE, autoexpand: true, is_processing: true}, [{...FIRST, is_processing: true}]), 'common.none')
+})
+
+test('the default is named by its URL until the expansions have loaded', () => {
+  assert.equal(label({...NONE, expansion_url: SECOND.url}, undefined), 'second')
+})
+
+test('a version that will get its expansion says so until it has one', () => {
+  const version = {...NONE, autoexpand: true}
+  assert.equal(label(version, []), 'repo.autoexpand')
+  assert.equal(label(version, undefined), 'repo.autoexpand')
+})
+
+test('a version without expansions or autoexpand has none', () => {
+  assert.equal(label(NONE, []), 'common.none')
+  assert.equal(label(NONE, undefined), 'common.none')
+})
+
+const WAIT = 'repo.release_waits_for_expansion'
+
+test('Release waits while the default expansion is processing, and not once it is built', () => {
+  const version = {...NONE, autoexpand: true, expansion_url: FIRST.url}
+  assert.equal(getReleaseWait(t, version, true), WAIT)
+  assert.equal(getReleaseWait(t, version, false), null)
+  // the version itself processing (an export) isn't its default expansion being built
+  assert.equal(getReleaseWait(t, {...version, is_processing: true}, false), null)
+})
+
+test('Release waits while a version that expands itself is processing with no default yet: its seed makes it', () => {
+  const seeding = {...NONE, autoexpand: true, is_processing: true}
+  assert.equal(getReleaseWait(t, seeding, false), WAIT)
+  // seeded, it releases
+  assert.equal(getReleaseWait(t, {...seeding, is_processing: false}, false), null)
+})
+
+test('a version with no expansion releases as before, processing or not', () => {
+  for(const is_processing of [false, true])
+    assert.equal(getReleaseWait(t, {...NONE, is_processing}, false), null)
+})
+
+test('Un-Release never waits, and no version is no wait', () => {
+  assert.equal(getReleaseWait(t, {...NONE, autoexpand: true, expansion_url: FIRST.url, released: true}, true), null)
+  assert.equal(getReleaseWait(t, null, true), null)
+  assert.equal(getReleaseWait(t, undefined, false), null)
+})

@@ -9,6 +9,7 @@ import GAService from '../../services/GAService';
 import FormComponent from '../common/FormComponent'
 import { OperationsContext } from '../app/LayoutContext';
 import { showRefusalNotice } from '../common/LimitNotice'
+import { LockTooltip } from '../common/NoticeLocks'
 import {
   required, matchPattern
 } from '../../common/validators';
@@ -19,7 +20,8 @@ import DialogTitle from '../common/DialogTitle'
 import { ID_REGEX } from '../../common/constants'
 import { isStaffUser } from '../../common/utils'
 import {
-  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload
+  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload,
+  getExpansionURLPayload, createWaitsForExpansion
 } from './versionExpansion'
 import { isSemanticVersion, withSemanticSearch } from './semanticSearch'
 
@@ -80,6 +82,29 @@ class VersionForm extends FormComponent {
     headExpansionURL: this.props.version?.expansion_url,
   })
 
+  // Why the Released box waits, or null: an edit's comes from the page (getReleaseWait); a new collection version that
+  // builds an expansion waits for it (createWaitsForExpansion)
+  getReleaseWait = () => {
+    if(this.props.edit)
+      return this.props.releaseWait || null
+    const args = {...this.getExpansionArgs(), autoexpand: this.state.fields.autoexpand.value, expansion: this.state.expansion}
+    return createWaitsForExpansion(args) ? this.props.t('repo.release_waits_for_expansion') : null
+  }
+
+  // The Released box, in the form and, with the lock toggle, beside the expansion choice, where "none" lets it be ticked
+  renderReleased = () => {
+    const releaseWait = this.getReleaseWait()
+    return (
+      <LockTooltip title={releaseWait} placement='top-start' display='inline-block'>
+        <FormControlLabel
+          control={<Checkbox checked={Boolean(this.state.fields.released.value) && !releaseWait} onChange={this.onCheckboxChange} name="released" />}
+          label={this.props.t('common.release')}
+          disabled={Boolean(releaseWait)}
+        />
+      </LockTooltip>
+    )
+  }
+
   onSubmit = event => {
     event.preventDefault();
     event.stopPropagation();
@@ -89,6 +114,12 @@ class VersionForm extends FormComponent {
       else
         this.submit()
     }
+  }
+
+  // Backing out of the expansion choice drops it, and with it a Released ticked beside "none"
+  onExpansionDialogClose = () => {
+    this.setFieldValue('released', false)
+    this.setState({expansionDialog: false, expansion: null})
   }
 
   onExpansionSubmit = () => {
@@ -103,7 +134,7 @@ class VersionForm extends FormComponent {
       const payload = this.getValues()
 
       if(isBoolean(this.state.fields.released.value))
-        payload.released = this.state.fields.released.value
+        payload.released = this.state.fields.released.value && !this.getReleaseWait()
       if(this.state.fields.revision_date.value)
         payload.revision_date = moment(payload.revision_date).utc().format('YYYY-MM-DD HH:mm:ss')
       else
@@ -111,7 +142,9 @@ class VersionForm extends FormComponent {
 
       if(isCollectionVersion) {
         payload.autoexpand = isBoolean(this.state.fields.autoexpand.value) ? this.state.fields.autoexpand.value : false
-        payload.expansion_url = this.state.fields.expansion_url.value || null
+        payload.expansion_url = getExpansionURLPayload({edit, value: this.state.fields.expansion_url.value, version})
+        if(payload.expansion_url === undefined)
+          delete payload.expansion_url
         Object.assign(payload, getExpansionPayload(expansion))
       } else {
         delete payload.autoexpand
@@ -239,10 +272,7 @@ class VersionForm extends FormComponent {
               </div>
             }
             <div className='col-xs-12' style={{width: '100%', marginTop: '15px'}}>
-              <FormControlLabel
-                control={<Checkbox checked={Boolean(fields.released.value)} onChange={this.onCheckboxChange} name="released" />}
-                label={t('common.release')}
-              />
+              {this.renderReleased()}
             </div>
             {
               this.canChooseSemanticSearch() &&
@@ -268,7 +298,7 @@ class VersionForm extends FormComponent {
             </div>
           </form>
         </div>
-        <Dialog open={this.state.expansionDialog} onClose={() => this.setState({expansionDialog: false})} fullWidth maxWidth='xs'>
+        <Dialog open={this.state.expansionDialog} onClose={this.onExpansionDialogClose} fullWidth maxWidth='xs'>
           <DialogTitle>{t('repo.version.expansion_dialog.title')}</DialogTitle>
           <DialogContent sx={{padding: '16px 0 0 0 !important'}}>
             <RadioGroup value={this.state.expansion || ''} onChange={event => this.setState({expansion: event.target.value})}>
@@ -289,7 +319,10 @@ class VersionForm extends FormComponent {
                 ))
               }
             </RadioGroup>
-            <Button sx={{marginTop: '16px'}} color='primary' label={t('common.submit')} onClick={this.onExpansionSubmit} />
+            {this.renderReleased()}
+            <div>
+              <Button sx={{marginTop: '16px'}} color='primary' label={t('common.submit')} onClick={this.onExpansionSubmit} />
+            </div>
           </DialogContent>
         </Dialog>
       </div>
