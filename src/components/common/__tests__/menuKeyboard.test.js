@@ -98,3 +98,10 @@ test("so can a reference's Delete, on a saved version too", () => {
   assert.deepEqual(items.map(item => item.reason), [undefined, undefined, 'Not in saved versions'])
   assert.equal(list.disabledItemsFocusable, true) // eslint-disable-line spellcheck/spell-checker
 })
+
+// On a version that isn't HEAD, someone who can edit the source is offered the way to HEAD instead of editing here
+test("on a version that isn't HEAD, the line to HEAD comes first, and a mapping's menu has only it", () => {
+  const headOf = REPO.url
+  assert.deepEqual(labelsOf(show('components/mappings/MappingManagementList', {mapping: {id: '7'}, headOf})), ['repo.switch_to_head_to_edit'])
+  assert.deepEqual(labelsOf(show('components/concepts/ConceptManagementList', {concept: {id: 'A1'}, canClone: true, hasAccess: false, headOf})), ['repo.switch_to_head_to_edit', 'cloneToSource.clone_to_source'])
+})

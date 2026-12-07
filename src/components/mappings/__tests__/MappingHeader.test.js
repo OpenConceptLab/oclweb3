@@ -4,7 +4,18 @@ import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { createRequire } from 'node:module'
+
 import { loadComponent, loadModule } from '../../../common/__tests__/loadComponent.js'
+
+// The menu opens on a click, which a server render can't make, so what the header gives it is kept instead
+let menuProps
+const require = createRequire(import.meta.url)
+const menu = require.resolve('../MappingManagementList')
+require.cache[menu] = {id: menu, filename: menu, loaded: true, exports: {__esModule: true, default: props => { // eslint-disable-line spellcheck/spell-checker
+  menuProps = props
+  return null
+}}}
 
 globalThis.window = {location: {pathname: '/orgs/WHO/sources/Labs/', href: '/'}}
 globalThis.localStorage = {token: 'a-token', user: JSON.stringify({username: 'owner', subscribed_orgs: [{id: 'WHO'}]})}
@@ -31,10 +42,13 @@ const hasActions = (version, isExactVersion) => {
 
 test('a version of a mapping opened from a release keeps the menu, for its way to HEAD', () => {
   assert.equal(hasActions('v1', true), true)
+  assert.equal(menuProps.headOf, SOURCE)
   assert.equal(hasActions('v1', false), true)
+  assert.equal(menuProps.headOf, SOURCE)
 })
 
 test('on HEAD, the menu is for the mapping itself, not for a version of it', () => {
   assert.equal(hasActions('HEAD', false), true)
+  assert.equal(menuProps.headOf, false)
   assert.equal(hasActions('HEAD', true), false)
 })
