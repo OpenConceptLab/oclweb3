@@ -27,7 +27,7 @@ import ChangeOwnRoleDialog from './ChangeOwnRoleDialog'
 import LeaveOrgDialog from './LeaveOrgDialog'
 import RemoveMemberDialog from './RemoveMemberDialog'
 import LimitNotice, { takeRefusalNotice } from '../common/LimitNotice'
-import PluginExtension from '../../common/plugins/PluginExtension'
+import PluginExtension from '../common/PluginExtension'
 import { loadOrgMembersExtension } from '../../common/plugins/loader'
 
 import { debounce } from 'lodash'
