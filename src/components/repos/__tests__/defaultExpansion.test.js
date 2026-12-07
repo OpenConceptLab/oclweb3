@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { findDefaultExpansion, getDefaultExpansionLabel } = await import('../defaultExpansion.js')
+const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait } = await import('../defaultExpansion.js')
 
 const t = key => key
 const V1 = '/orgs/OCL/collections/Panel/v1/'
@@ -40,4 +40,32 @@ test('a version that will get its expansion says so until it has one', () => {
 test('a version without expansions or autoexpand has none', () => {
   assert.equal(label(NONE, []), 'common.none')
   assert.equal(label(NONE, undefined), 'common.none')
+})
+
+const WAIT = 'repo.release_waits_for_expansion'
+
+test('Release waits while the default expansion is processing, and not once it is built', () => {
+  const version = {...NONE, autoexpand: true, expansion_url: FIRST.url}
+  assert.equal(getReleaseWait(t, version, true), WAIT)
+  assert.equal(getReleaseWait(t, version, false), null)
+  // the version itself processing (an export) isn't its default expansion being built
+  assert.equal(getReleaseWait(t, {...version, is_processing: true}, false), null)
+})
+
+test('Release waits while a version that expands itself is processing with no default yet: its seed makes it', () => {
+  const seeding = {...NONE, autoexpand: true, is_processing: true}
+  assert.equal(getReleaseWait(t, seeding, false), WAIT)
+  // seeded, it releases
+  assert.equal(getReleaseWait(t, {...seeding, is_processing: false}, false), null)
+})
+
+test('a version with no expansion releases as before, processing or not', () => {
+  for(const is_processing of [false, true])
+    assert.equal(getReleaseWait(t, {...NONE, is_processing}, false), null)
+})
+
+test('Un-Release never waits, and no version is no wait', () => {
+  assert.equal(getReleaseWait(t, {...NONE, autoexpand: true, expansion_url: FIRST.url, released: true}, true), null)
+  assert.equal(getReleaseWait(t, null, true), null)
+  assert.equal(getReleaseWait(t, undefined, false), null)
 })

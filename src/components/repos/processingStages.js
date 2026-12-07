@@ -43,6 +43,13 @@ export const getStageStatus = state => {
 
 export const isProcessing = entity => Boolean(entity?.is_processing);
 
+// What a processing/ read answers: a boolean, or its text
+export const parseProcessingValue = value => {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') return value.toLowerCase() === 'true';
+  return Boolean(value);
+};
+
 export const isVersionProcessing = isProcessing;
 
 export const getProcessingStages = version => {

@@ -947,6 +947,7 @@
     "view_processing_details": "Ver detalhes",
     "action_disabled_while_processing": "Indisponível enquanto esta versão está processando",
     "action_disabled_until_seeded": "Disponível quando conceitos e mapeamentos terminarem de semear",
+    "release_waits_for_expansion": "Disponível quando a expansão desta versão terminar de ser construída",
     "action_disabled_until_changelog_ready": "Disponível quando o changelog terminar de calcular",
     "clear_processing": "Limpar processamento",
     "clear_processing_title": "{{resourceType}}: {{resourceId}}",

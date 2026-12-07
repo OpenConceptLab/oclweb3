@@ -2,8 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 const {
-  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload
-} = await import('../versionExpansion.js')
+  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload, getExpansionURLPayload, createWaitsForExpansion } = await import('../versionExpansion.js')
 
 const create = {edit: false, isCollection: true}
 const head = '/orgs/MyOrg/collections/MyCollection/HEAD/expansions/autoexpand-HEAD/'
@@ -47,4 +46,30 @@ test('each choice maps to its expansion and autoexpand pair', () => {
   assert.deepEqual(getExpansionPayload('lock'), {expansion: 'lock', autoexpand: true})
   assert.deepEqual(getExpansionPayload('latest'), {expansion: 'latest', autoexpand: true})
   assert.deepEqual(getExpansionPayload('none'), {expansion: 'none', autoexpand: false})
+})
+
+test("an edit sends the default expansion only when it's changed, so one its seed made since the form opened is kept", () => {
+  const V2 = '/orgs/OCL/collections/C/v2/'
+  const SEEDED = `${V2}expansions/autoexpand-v2/`
+  // opened while seeding: no default then, and none chosen in the form
+  assert.equal(getExpansionURLPayload({edit: true, value: '', version: {expansion_url: null}}), undefined)
+  assert.equal(getExpansionURLPayload({edit: true, value: SEEDED, version: {expansion_url: SEEDED}}), undefined)
+  // changed in the form: another default, or none
+  assert.equal(getExpansionURLPayload({edit: true, value: `${V2}expansions/other/`, version: {expansion_url: SEEDED}}), `${V2}expansions/other/`)
+  assert.equal(getExpansionURLPayload({edit: true, value: '', version: {expansion_url: SEEDED}}), null)
+  // a new version sends it as before
+  assert.equal(getExpansionURLPayload({edit: false, value: '', version: {expansion_url: SEEDED}}), null)
+})
+
+test('a new collection version that builds an expansion is released once that is built, not as it is made', () => {
+  const waits = args => createWaitsForExpansion({edit: false, isCollection: true, lockToggle: false, autoexpand: true, ...args})
+  assert.equal(waits({}), true)
+  assert.equal(waits({autoexpand: false}), false)
+  // with the lock toggle, the expansion is chosen after Submit, and only "none" builds none
+  for(const expansion of [null, 'lock', 'latest'])
+    assert.equal(waits({lockToggle: true, autoexpand: false, expansion}), true)
+  assert.equal(waits({lockToggle: true, expansion: 'none'}), false)
+  // an edit (the page says when it waits), and a source version, don't wait here
+  assert.equal(waits({edit: true}), false)
+  assert.equal(waits({isCollection: false}), false)
 })

@@ -68,7 +68,7 @@ import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionRowList from './ExpansionRowList';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import ExpansionHealthChip from './ExpansionHealthChip';
-import { findDefaultExpansion, getDefaultExpansionLabel } from './defaultExpansion';
+import { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait } from './defaultExpansion';
 import { getHealthChips, getVersionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
 import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
 import ExternalExportsDialog from './ExternalExportsDialog';
@@ -91,6 +91,7 @@ import GAService from '../../services/GAService';
 import { PROCESSING_POLL_INTERVAL_MS, useProcessingVersions } from '../../hooks/useProcessingState';
 import useQueuedTasks from '../../hooks/useQueuedTasks';
 import { PROCESSING_QUERY_PARAMS, areSeedStagesComplete, isExportAvailable, isProcessing as isExpansionProcessing, isVersionProcessing } from './processingStages';
+import { readProcessing } from '../../hooks/useDefaultExpansionProcessing';
 import {
   REPO_VERSIONS_PAGE_SIZE,
   bodyCellSx,
@@ -154,12 +155,6 @@ const formatExpansions = (version, versionExpansions = []) => {
   }
 
   return expansions;
-};
-
-const parseProcessingValue = value => {
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'string') return value.toLowerCase() === 'true';
-  return Boolean(value);
 };
 
 const CollectionVersionsTab = ({
@@ -481,15 +476,21 @@ const CollectionVersionsTab = ({
     Object.keys(processedCleanupRef.current).forEach(clearProcessedCleanup);
   }, [clearProcessedCleanup, clearProcessingPoll]);
 
+  // false once the tab is gone, so an answer that comes back later starts no poll
+  const mountedRef = React.useRef(true);
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
   const refreshSelectedExpansions = React.useCallback(version => {
     if (version) fetchExpansions(version, true);
   }, [fetchExpansions]);
 
   const pollExpansionProcessing = React.useCallback((version, expansion) => {
     if (!expansion?.url) return;
-    APIService.new().overrideURL(expansion.url + 'processing/').get(null, null, null, true).then(response => {
-      if (response?.status !== 200) return;
-      const isProcessing = parseProcessingValue(response?.data);
+    readProcessing(expansion.url).then(isProcessing => {
+      if (isProcessing === null) return;
       if (isProcessing) {
         markExpansionProcessing(expansion.url);
         return;
@@ -675,7 +676,20 @@ const CollectionVersionsTab = ({
     });
   };
 
-  const openRowMenu = (event, version) => setRowMenu({ anchorEl: event.currentTarget, version });
+  // a rebuild can start elsewhere after the expansions were read (or before they're in), so whether the default the
+  // version names is being built is asked again when the menu opens; when it is, Release waits at once, its processing
+  // is polled from there, and the version's expansions are read again
+  const openRowMenu = (event, version) => {
+    setRowMenu({ anchorEl: event.currentTarget, version });
+    const url = version?.expansion_url;
+    if (!url || processingStatusRef.current[url]?.state === 'processing') return;
+    readProcessing(url).then(isProcessing => {
+      if (!mountedRef.current || !isProcessing) return;
+      markExpansionProcessing(url);
+      ensureProcessingPoll(version, { url });
+      fetchExpansions(version, true, true);
+    });
+  };
   const closeRowMenu = () => setRowMenu({ anchorEl: null, version: null });
   const openExpansionMenu = (event, version, expansion) => {
     setExpansionMenu({ anchorEl: event.currentTarget, version, expansion });
@@ -691,6 +705,10 @@ const CollectionVersionsTab = ({
     const canDeleteVersion = !isHead && !released && versionExpansions.length === 0;
     const processing = isVersionProcessing(version);
     const processingReason = t('repo.action_disabled_while_processing');
+    // by the URL the version names, so a status read before its expansions are in counts
+    const defaultExpansion = findDefaultExpansion(version, versionExpansions) || { url: version.expansion_url };
+    // HEAD is never released, so it waits for nothing
+    const releaseWait = isHead ? null : getReleaseWait(t, version, Boolean(version.expansion_url) && getExpansionProcessingState(defaultExpansion) === 'processing');
     const exportPending = processing && !isExportAvailable(version);
     // Compare reads the version's content, which isn't there until seeding ends.
     const seedPending = processing && !areSeedStagesComplete(version);
@@ -711,7 +729,7 @@ const CollectionVersionsTab = ({
       items.push(
         { divider: true },
         { key: 'edit', label: t('common.edit'), icon: <EditIcon />, disabled: !isHead && processing, tooltip: (!isHead && processing) ? processingReason : undefined, lock: lockFor(isHead ? 'editRepo' : 'editVersion'), onClick: () => editVersion(version) },
-        { key: 'release', label: released ? t('repo.unrelease_version') : t('repo.release_version'), icon: <ReleaseIcon />, disabled: isHead || processing, tooltip: processing ? processingReason : undefined, lock: isHead ? null : lockFor('releaseVersion'), onClick: () => onReleaseVersion?.(version) },
+        { key: 'release', label: released ? t('repo.unrelease_version') : t('repo.release_version'), icon: <ReleaseIcon />, disabled: isHead || processing || Boolean(releaseWait), tooltip: releaseWait || (processing ? processingReason : undefined), lock: isHead ? null : lockFor('releaseVersion'), onClick: () => onReleaseVersion?.(version) },
         { key: 'recompute-summary', label: t('repo.recompute_summary'), icon: <SummaryIcon />, disabled: processing, tooltip: processing ? processingReason : undefined, onClick: () => computeSummary(version) }
       );
     }
@@ -1041,7 +1059,7 @@ const CollectionVersionsTab = ({
         anchorEl={rowMenu.anchorEl}
         open={Boolean(rowMenu.anchorEl)}
         onClose={closeRowMenu}
-        items={rowMenu.version ? buildRowMenuItems(rowMenu.version) : []}
+        items={rowMenu.version ? buildRowMenuItems(find(displayVersions, item => getVersionKey(item) === getVersionKey(rowMenu.version)) || rowMenu.version) : []}
       />
 
       <RepoVersionRowMenu

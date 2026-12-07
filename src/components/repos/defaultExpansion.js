@@ -8,3 +8,16 @@ export const getDefaultExpansionLabel = (t, version, expansions) => {
   // until the expansion it's to get is there
   return version?.autoexpand && !expansions?.length ? t('repo.autoexpand') : t('common.none')
 }
+
+// A version is released only once its default expansion is built, as the API releases it. That expansion is being
+// built while it's processing (isDefaultProcessing: what its own read says), or, while the version names none, while
+// the version expands itself and is processing: its seed makes the expansion.
+const isDefaultExpansionBuilding = (version, isDefaultProcessing) => version?.expansion_url ?
+  Boolean(isDefaultProcessing) :
+  Boolean(version?.autoexpand && version?.is_processing)
+
+// Why Release waits on this version, or null when it doesn't. Un-Release never waits.
+export const getReleaseWait = (t, version, isDefaultProcessing) =>
+  (!version?.released && isDefaultExpansionBuilding(version, isDefaultProcessing)) ?
+    t('repo.release_waits_for_expansion') :
+    null
