@@ -9,10 +9,7 @@ import Dialog from '../common/Dialog'
 import DialogTitle from '../common/DialogTitle'
 import ImageUploader from '../common/ImageUploader'
 import LimitNotice from '../common/LimitNotice'
-import OrgBanner from './OrgBanner'
-
-const BANNER_WIDTH = 2400
-const BANNER_HEIGHT = 400
+import OrgBanner, { BANNER_WIDTH, BANNER_HEIGHT } from './OrgBanner'
 
 // The banner on the organization's edit form. With the notice that locks it (useResourceNoticeLookup), the banner can
 // still be removed, but not replaced.

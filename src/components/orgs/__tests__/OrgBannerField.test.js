@@ -28,7 +28,7 @@ test('with no banner, one can be uploaded', () => {
 test('a banner is shown as the page shows it, and can be replaced or removed', () => {
   const html = show({image: IMAGE})
   assert.deepEqual(shows(html), {image: true, size: true, upload: true, remove: true, notice: false})
-  assert.match(html, /height:200px;background-size:cover;background-position:center/)
+  assert.match(html, /width:100%;aspect-ratio:2400 \/ 400;background-size:cover;background-position:center/)
 })
 
 test('a locked banner can be removed but not replaced, and the notice says why', () => {
