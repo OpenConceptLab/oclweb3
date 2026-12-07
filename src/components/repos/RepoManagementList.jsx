@@ -43,7 +43,7 @@ const RepoManagementList = ({ anchorEl, open, onClose, onClick, repo, id, isVers
         hasAccess && (
           isVersion ?
             <LockTooltip title={releaseLock ? null : releaseWait}>
-              <LockableMenuItem lock={releaseLock} disabled={Boolean(releaseLock || releaseWait)} id='addConcept' onClick={() => onClick('release')} sx={{padding: '8px 12px'}}>
+              <LockableMenuItem lock={releaseLock} disabled={Boolean(releaseLock || releaseWait)} aria-description={releaseLock || releaseWait || undefined} id='addConcept' onClick={() => onClick('release')} sx={{padding: '8px 12px'}}>
                 <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
                   <ReleaseIcon color={repo.released ? 'gray' : 'primary'} />
                 </ListItemIcon>

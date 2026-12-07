@@ -18,7 +18,8 @@ const WAIT = "Available once this version's expansion is built"
 const theme = createTheme({components: {MuiModal: {defaultProps: {disablePortal: true}}}})
 const V1 = {version_url: '/orgs/OCL/collections/C/v1/', released: false}
 
-// The version page's Release item: [its label, whether it's disabled, the reason it gives on hover]
+// The version page's Release item: [its label, whether it's disabled, the reason it gives on hover, its description,
+// which a screen reader reads when the keyboard gives it the focus]
 const getReleaseItem = (props, notices) => {
   const menu = createElement(RepoManagementList, {
     open: true, anchorEl: null, onClose: () => {}, onClick: () => {}, isVersion: true, hasAccess: true, repo: V1, ...props
@@ -26,25 +27,27 @@ const getReleaseItem = (props, notices) => {
   const html = renderToStaticMarkup(createElement(ThemeProvider, {theme},
     notices ? createElement(NoticeLocksProvider, {notices, shownNotices: notices}, menu) : menu))
     .replace(/<style[^>]*>.*?<\/style>/g, '')
-  // each item, with the tooltip's span when it has one
-  const items = html.split(/(?=<span[^>]*><div[^>]*role="button")|(?<!<span[^>]*>)(?=<div[^>]*role="button")/)
+  // each item, in the span of each tooltip it has, the outer one first
+  const items = html.split(/(?<!<span[^>]*>)(?=(?:<span[^>]*>)*<li[^>]*role="menuitem")/)
   const item = items.find(part => part.replace(/<[^>]*>/g, '').includes('Release Version'))
   const label = item.replace(/<[^>]*>/g, '').match(/(Un-)?Release Version/)[0]
-  const disabled = /^(<span[^>]*>)?<div[^>]*aria-disabled="true"/.test(item)
+  const disabled = /^(<span[^>]*>)*<li[^>]*aria-disabled="true"/.test(item)
+  const unescape = text => text ? text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&') : null
   const reason = (item.match(/^<span[^>]*aria-label="([^"]*)"/) || [])[1]
-  return [label, disabled, reason ? reason.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&') : null]
+  const description = (item.match(/<li[^>]*aria-description="([^"]*)"/) || [])[1]
+  return [label, disabled, unescape(reason), unescape(description)]
 }
 
 test("Release is disabled, saying why, while the version's expansion is built", () => {
-  assert.deepEqual(getReleaseItem({releaseWait: WAIT}), ['Release Version', true, WAIT])
+  assert.deepEqual(getReleaseItem({releaseWait: WAIT}), ['Release Version', true, WAIT, WAIT])
 })
 
 test('Release is offered as before when nothing waits', () => {
-  assert.deepEqual(getReleaseItem({releaseWait: null}), ['Release Version', false, null])
-  assert.deepEqual(getReleaseItem({repo: {...V1, released: true}}), ['Un-Release Version', false, null])
+  assert.deepEqual(getReleaseItem({releaseWait: null}), ['Release Version', false, null, null])
+  assert.deepEqual(getReleaseItem({repo: {...V1, released: true}}), ['Un-Release Version', false, null, null])
 })
 
 test("a repository notice's lock says why first", () => {
   const notice = {locks: ['edit'], tooltip: 'This repository is read-only'}
-  assert.deepEqual(getReleaseItem({releaseWait: WAIT}, [notice]), ['Release Version', true, 'This repository is read-only'])
+  assert.deepEqual(getReleaseItem({releaseWait: WAIT}, [notice]), ['Release Version', true, 'This repository is read-only', 'This repository is read-only'])
 })
