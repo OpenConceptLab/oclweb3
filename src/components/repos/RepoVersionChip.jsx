@@ -106,14 +106,13 @@ const RepoVersionChip = ({ version, versions, versionsLoading, previewVersions, 
             style: {
               padding: 0,
               maxHeight: '320px',
-              minWidth: '650px',
             }
           },
           paper: {
             style: {
               padding: '12px',
               maxHeight: '320px',
-              minWidth: '650px',
+              minWidth: 'min(650px, calc(100vw - 32px))',
               borderRadius: '16px',
               boxShadow: 'none',
               border: '1px solid',
