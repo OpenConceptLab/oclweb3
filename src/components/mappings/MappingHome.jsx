@@ -7,6 +7,7 @@ import Fade from '@mui/material/Fade';
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import { toParentURI, dropVersion, getResourceIdFromUrl, sourceVersionOf } from '../../common/utils'
+import { getResourceURL } from '../../common/uri'
 
 import { OperationsContext } from '../app/LayoutContext';
 import { showRefusalNotice } from '../common/LimitNotice'
@@ -51,7 +52,9 @@ const MappingHome = props => {
     setMapping(props.mapping || {})
     setVersions([])
     const queryParams = isInCollection ? { includeReferences: true } : {}
-    getService().get(null, null, queryParams, true).then(response => {
+    if(props.sourceURI)
+      queryParams.uri = props.sourceURI
+    getService(props.version).get(null, null, queryParams, true).then(response => {
       const status = response?.status || response?.response?.status
       if(status && status !== 200) {
         setErrorStatus(status)
@@ -68,7 +71,7 @@ const MappingHome = props => {
       else
         setLoading(false)
     })
-  }, [props.mapping?.id, props.url])
+  }, [props.mapping?.id, props.url, props.version, props.sourceURI])
 
   const fetchRepo = _mapping => props?.repo?.id ? setRepo(props.repo) : APIService.new().overrideURL(getRepoURL(_mapping)).get().then(response => setRepo(response.data))
 
@@ -93,13 +96,13 @@ const MappingHome = props => {
                                 (props.expansionURL || props.repo?.version_url || props.repo?.url || '') :
                                 getRepoURL()
 
-  const getService = () => {
+  const getService = version => {
     let _mapping = props.mapping?.id ? props.mapping : mapping
-    let url = _mapping?.version_url || _mapping.url || props.url
+    const url = _mapping?.version_url || _mapping.url || props.url
     const parentURL = getFetchParentURL()
     const mappingId = getActiveMappingId()
     if(parentURL && mappingId)
-      url = `${parentURL}mappings/${encodeURIComponent(mappingId)}/`
+      return APIService.new().overrideURL(getResourceURL(parentURL, 'mappings', mappingId, version))
 
     return APIService.new().overrideURL(encodeURI(url))
   }
@@ -217,7 +220,7 @@ const MappingHome = props => {
       <Fade in={!edit && !createSimilar}>
         <div className='col-xs-12' style={{padding: '8px 16px 12px 16px'}}>
           <div className='col-xs-12 padding-0' style={{marginBottom: '12px'}}>
-            <MappingHeader mapping={mapping} detailsLoaded={detailsLoaded} onClose={props.onClose} repoURL={getRepoURL()} repo={repo} nested={props.nested} onEdit={() => setEdit(true)} onCreateSimilar={() => setCreateSimilar(true)} onRetire={() => setRetireDialog(true)} isInCollection={isInCollection} onRemoveFromCollection={() => setRemoveFromCollectionDialog(true)} />
+            <MappingHeader mapping={mapping} detailsLoaded={detailsLoaded} onClose={props.onClose} repoURL={getRepoURL()} repo={repo} nested={props.nested} onEdit={() => setEdit(true)} onCreateSimilar={() => setCreateSimilar(true)} onRetire={() => setRetireDialog(true)} isExactVersion={Boolean(props.version)} isInCollection={isInCollection} onRemoveFromCollection={() => setRemoveFromCollectionDialog(true)} />
           </div>
           <MappingTabs tab={tab} onTabChange={(event, newTab) => onTabChange(newTab)} />
           {

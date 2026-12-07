@@ -68,6 +68,13 @@ export const getExpansionRepoVersions = (expansion, lockingOn = false) => {
     .sort((a, b) => (b.explicit - a.explicit) || (Boolean(b.lock) - Boolean(a.lock)) || compareNames(a.version, b.version))
 }
 
+// The {version, lock} a reference to the repo resolves to when it names no version, or undefined when the expansion
+// holds no lock for it. What system-version names comes before what was evaluated
+export const getLockedRepoVersion = (expansion, repo, lockingOn = false) => {
+  const items = getExpansionRepoVersions(expansion, lockingOn).filter(item => item.lock && item.version.url === repo?.url)
+  return items.find(item => item.lock === 'kept') || items[0]
+}
+
 const compareNames = (a, b) =>
   String(a.short_code || a.id || '').localeCompare(String(b.short_code || b.id || '')) ||
   String(a.owner || '').localeCompare(String(b.owner || '')) ||

@@ -24,7 +24,7 @@ import { getEditableHead } from '../repos/switchToHead'
 import Retired from '../common/Retired'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 
-const ConceptHeader = ({concept, repo, onClose, repoURL, onEdit, onRetire, onCreateSimilar, nested, loading, isInCollection, detailsLoaded}) => {
+const ConceptHeader = ({concept, repo, onClose, repoURL, onEdit, onRetire, onCreateSimilar, nested, loading, isInCollection, isExactVersion, detailsLoaded}) => {
   const { t } = useTranslation()
   const [menu, setMenu] = React.useState(false)
   const [menuAnchorEl, setMenuAnchorEl] = React.useState(false)
@@ -34,7 +34,8 @@ const ConceptHeader = ({concept, repo, onClose, repoURL, onEdit, onRetire, onCre
   const createSimilarLock = useNoticeLocks()('createSimilar')
   const isSource = has(repo, 'source_type')
   const canClone = isLoggedIn() && isSource
-  const canManage = hasAccess && repo?.version === 'HEAD' && isSource
+  // editing an older version's content would put it over the latest
+  const canManage = hasAccess && !isExactVersion && repo?.version === 'HEAD' && isSource
   const getRepoVersion = () => {
     if(!isInCollection)
       return concept.latest_source_version

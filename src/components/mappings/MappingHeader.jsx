@@ -18,7 +18,7 @@ import MappingManagementList from './MappingManagementList'
 import { getEditableHead } from '../repos/switchToHead'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 
-const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onCreateSimilar, repo, isInCollection, detailsLoaded}) => {
+const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onCreateSimilar, repo, isInCollection, isExactVersion, detailsLoaded}) => {
   const { t } = useTranslation()
   const createSimilarLock = useNoticeLocks()('createSimilar')
   const [menu, setMenu] = React.useState(false)
@@ -118,7 +118,7 @@ const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onC
             </LockTooltip>
           )}
         </span>
-        {(headOf || (currentUserHasAccess() && repo?.version === 'HEAD' && has(repo, 'source_type'))) && (
+        {(headOf || (currentUserHasAccess() && !isExactVersion && repo?.version === 'HEAD' && has(repo, 'source_type'))) && (
           <span>
             <Button endIcon={<DownIcon fontSize='inherit' />} variant='text' sx={{textTransform: 'none', color: 'surface.contrastText'}} onClick={onMenuOpen} id='mapping-actions'>
               {t('common.actions')}
