@@ -11,14 +11,13 @@ import CopyIcon from '@mui/icons-material/ContentCopy';
 import GAService from '../../services/GAService';
 import PinIcon from '../common/PinIcon';
 import ActionMenuItem from '../common/ActionMenuItem';
-import { LockableMenuItem, LockTooltip, LOCKABLE_LIST, useNoticeLocks } from '../common/NoticeLocks';
+import { LockableMenuItem, LOCKABLE_LIST, useNoticeLocks } from '../common/NoticeLocks';
 
 // releaseWait: why Release waits on the version (getReleaseWait), or null
 const RepoManagementList = ({ anchorEl, open, onClose, onClick, repo, id, isVersion, hasAccess, createSimilarHref, pin, releaseWait }) => {
   const { t } = useTranslation()
   // An edit action the repository's notices lock is shown disabled, with the notice's reason (NoticeLocks)
   const lockFor = useNoticeLocks()
-  const releaseLock = lockFor('releaseVersion')
   const url = isVersion ? repo.version_url : repo.url
   let editParams = isVersion ? {onClick: () => onClick('editVersion')} : {href: `${url}edit`}
   return (
@@ -42,14 +41,12 @@ const RepoManagementList = ({ anchorEl, open, onClose, onClick, repo, id, isVers
       {
         hasAccess && (
           isVersion ?
-            <LockTooltip title={releaseLock ? null : releaseWait}>
-              <LockableMenuItem lock={releaseLock} disabled={Boolean(releaseLock || releaseWait)} aria-description={releaseLock || releaseWait || undefined} id='addConcept' onClick={() => onClick('release')} sx={{padding: '8px 12px'}}>
-                <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
-                  <ReleaseIcon color={repo.released ? 'gray' : 'primary'} />
-                </ListItemIcon>
-                <ListItemText primary={repo.released ? t('repo.unrelease_version') : t('repo.release_version')} />
-              </LockableMenuItem>
-            </LockTooltip> :
+            <LockableMenuItem lock={lockFor('releaseVersion')} reason={releaseWait} id='addConcept' onClick={() => onClick('release')} sx={{padding: '8px 12px'}}>
+              <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
+                <ReleaseIcon color={repo.released ? 'gray' : 'primary'} />
+              </ListItemIcon>
+              <ListItemText primary={repo.released ? t('repo.unrelease_version') : t('repo.release_version')} />
+            </LockableMenuItem> :
           <Box>
             <LockableMenuItem lock={lockFor('addConcept')} id='addConcept' onClick={() => onClick('addConcept')} sx={{padding: '8px 12px'}}>
               <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>

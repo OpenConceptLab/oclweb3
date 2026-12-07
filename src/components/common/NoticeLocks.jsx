@@ -44,12 +44,14 @@ export const LockMark = ({ sx }) => <LockIcon fontSize='small' sx={{ml: 'auto', 
 export const LOCKABLE_LIST = {disabledItemsFocusable: true} // eslint-disable-line spellcheck/spell-checker
 
 // A menu item that `lock` (lockFor's reason, or null) disables, with the reason on hover and on focus, for screen readers
-// as its description, and a lock after its content. Its Menu's list needs LOCKABLE_LIST. `as` is the item it renders.
-// It's in the tooltip's span without a lock too: a notice can lock it while it has the focus, which it keeps that way.
-export const LockableMenuItem = ({ lock, as: Item = ActionMenuItem, children, ...rest }) =>
-  <Tooltip title={lock || ''} placement='left'>
+// as its description, and a lock after its content. `reason` disables it for something else, such as a build to wait
+// for, said the same way without the lock; a lock says why first. Its Menu's list needs LOCKABLE_LIST. `as` is the item
+// it renders. It's in the tooltip's span when nothing disables it too: a notice can lock it, or a wait end, while it has
+// the focus, which it keeps that way.
+export const LockableMenuItem = ({ lock, reason, as: Item = ActionMenuItem, children, ...rest }) =>
+  <Tooltip title={lock || reason || ''} placement='left'>
     <span style={{display: 'block'}}>
-      <Item disabled={Boolean(lock)} aria-description={lock || undefined} {...rest}>
+      <Item disabled={Boolean(lock || reason)} aria-description={lock || reason || undefined} {...rest}>
         {children}
         {lock && <LockMark />}
       </Item>
