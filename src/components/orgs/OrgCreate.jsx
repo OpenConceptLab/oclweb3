@@ -17,6 +17,7 @@ import isArray from 'lodash/isArray'
 import keys from 'lodash/keys'
 import get from 'lodash/get'
 import isEqual from 'lodash/isEqual'
+import cloneDeep from 'lodash/cloneDeep'
 
 import APIService from '../../services/APIService'
 import GAService from '../../services/GAService'
@@ -76,7 +77,7 @@ const OrgCreate = () => {
 
   const onChangeExtras = (index, field, value) => {
     const newExtras = [...model.extras];
-    newExtras[index][field] = value;
+    newExtras[index] = {...newExtras[index], [field]: value};
     onChange('extras', newExtras)
   }
 
@@ -117,7 +118,7 @@ const OrgCreate = () => {
     service.then(response => {
       if([200, 201].includes(response.status)) {
         if(isEdit)
-          setSavedModel(sent) // saving again after a refused banner doesn't send it again
+          setSavedModel(cloneDeep(sent)) // saving again after a refused banner doesn't send it again
         const successCallback = () => {
           const onSuccess = () => {
             setAlert({duration: 2000, message: isEdit ? t('org.success_update') : t('org.success_create'), severity: 'success'})
@@ -201,7 +202,7 @@ const OrgCreate = () => {
     setValidationErrors({})
     const loaded = {id: data.id, name: data.name, description: data.description, website: data.website, company: data.company, location: data.location, text: data.text, extras: apiExtrasToExtras(data.extras)}
     setModel(loaded)
-    setSavedModel(loaded)
+    setSavedModel(cloneDeep(loaded))
   }
 
   React.useEffect(() => {

@@ -84,22 +84,21 @@ const ImageUploader = props => {
     }
   };
 
+  // Each image starts with its crop in the middle: all of it in the banner's shape, or 30% of it for a logo
   const onLoad = useCallback((img) => {
     imgRef.current = img;
-    if(!props.aspect)
-      return;
-
-    let width = img.width;
-    let height = width / props.aspect;
+    const aspect = startCrop.aspect;
+    let width = img.width * startCrop.width / 100;
+    let height = aspect ? width / aspect : img.height * startCrop.height / 100;
     if(height > img.height) {
       height = img.height;
-      width = height * props.aspect;
+      width = height * aspect;
     }
-    const initialCrop = { unit: "px", x: (img.width - width) / 2, y: (img.height - height) / 2, width, height, aspect: props.aspect };
+    const initialCrop = { unit: "px", x: (img.width - width) / 2, y: (img.height - height) / 2, width, height, aspect };
     setCrop(initialCrop);
     setCompletedCrop(initialCrop);
     return false;
-  }, [props.aspect]);
+  }, [props.aspect, props.isCircle]);
 
   const uploadImage = () => {
     props.onUpload(base64, fileName)
