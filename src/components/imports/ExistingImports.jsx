@@ -17,8 +17,7 @@ import { formatDate } from '../../common/utils';
 import ChipDatePicker from '../common/ChipDatePicker';
 import SearchInput from '../search/SearchInputText';
 import Tasks from './Tasks';
-import { getTaskIconDetails } from './utils';
-import { isImportMatch } from './importTasks';
+import { getTaskIconDetails, isImportMatch } from './utils';
 
 const STATUSES = ['pending', 'received', 'started', 'revoked', 'retry', 'failure', 'success']
 

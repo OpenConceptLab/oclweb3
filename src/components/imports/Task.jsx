@@ -10,7 +10,7 @@ import { get, includes, last, isEmpty, isObject, map } from 'lodash';
 import { formatDateTime } from '../../common/utils';
 import { WHITE, ERROR_COLORS } from '../../common/colors';
 import TaskIcon from './TaskIcon';
-import { getImportCounts } from './importTasks';
+import { getImportCounts } from './utils';
 
 const ExpiredResult = ({label}) => (
   <Chip

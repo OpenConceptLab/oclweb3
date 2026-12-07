@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
-const { getImportCounts, isImportMatch } = loadModule('components/imports/importTasks')
+const { getImportCounts, isImportMatch } = loadModule('components/imports/utils')
 
 test('the counts that are not zero show, what was imported first and what was not last', () => {
   const summary = {
