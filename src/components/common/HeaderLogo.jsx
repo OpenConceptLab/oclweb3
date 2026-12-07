@@ -11,7 +11,7 @@ import ImageUploader from './ImageUploader';
 import './HeaderLogo.scss';
 
 // title says what the button changes, in its tooltip and on the window it opens
-const HeaderLogo = ({ logoURL, onUpload, defaultIcon, isCircle, shrink, className, style, title, canEdit=currentUserHasAccess() }) => {
+const HeaderLogo = ({ logoURL, onUpload, defaultIcon, isCircle, shrink, className, style, title, canEdit=currentUserHasAccess(), disabled }) => {
   const { t } = useTranslation()
   const [base64, setBase64] = React.useState(null);
   const [open, setOpen] = React.useState(false);
@@ -49,6 +49,7 @@ const HeaderLogo = ({ logoURL, onUpload, defaultIcon, isCircle, shrink, classNam
           <Tooltip arrow describeChild title={title}>
             <Button
               onClick={() => setOpen(true)}
+              disabled={disabled}
               label={t('common.upload')}
               icon={<UploadIcon fontSize='small' />}
               variant='outlined'

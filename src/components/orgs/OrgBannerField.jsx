@@ -13,9 +13,11 @@ import OrgBanner, { BANNER_WIDTH, BANNER_HEIGHT } from './OrgBanner'
 
 // The banner on the organization's edit form. With the notice that locks it (useResourceNoticeLookup), the banner can
 // still be removed, but not replaced.
-const OrgBannerField = ({ image, lockedBy, onUpload, onRemove }) => {
+const OrgBannerField = ({ image, lockedBy, disabled, onUpload, onRemove }) => {
   const { t } = useTranslation()
   const [open, setOpen] = React.useState(false)
+
+  React.useEffect(() => { if(lockedBy) setOpen(false) }, [lockedBy]) // a lock that comes while the window is open closes it
 
   const onBannerUpload = base64 => {
     setOpen(false)
@@ -37,6 +39,7 @@ const OrgBannerField = ({ image, lockedBy, onUpload, onRemove }) => {
           !lockedBy &&
             <Button
               onClick={() => setOpen(true)}
+              disabled={disabled}
               label={t('common.upload')}
               icon={<UploadIcon fontSize='small' />}
               variant='outlined'
@@ -46,6 +49,7 @@ const OrgBannerField = ({ image, lockedBy, onUpload, onRemove }) => {
           image &&
             <Button
               onClick={onRemove}
+              disabled={disabled}
               label={t('common.remove')}
               icon={<DeleteIcon fontSize='small' />}
               variant='outlined'

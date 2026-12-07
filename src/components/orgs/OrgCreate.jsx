@@ -132,8 +132,13 @@ const OrgCreate = () => {
           isEdit ? onSuccess() : refreshCurrentUserCache(onSuccess)
         }
         const onLogoSaved = () => saveBanner(response.data.url, successCallback)
-        return model?.logo?.base64 && model?.logo?.name ?
-          APIService.new().overrideURL(response.data.url).appendToUrl('logo/').post(model.logo).then(onLogoSaved) :
+        const logo = model?.logo
+        return logo?.base64 && logo?.name ?
+          APIService.new().overrideURL(response.data.url).appendToUrl('logo/').post(logo).then(logoResponse => {
+            if(logoResponse?.status >= 200 && logoResponse?.status < 300)
+              setModel(prev => prev.logo === logo ? {...prev, logo: null} : prev) // saving again doesn't send it again
+            return onLogoSaved()
+          }) :
           onLogoSaved()
       }
       else {
@@ -217,6 +222,7 @@ const OrgCreate = () => {
               style={{background: '#bdbdbd', height: '100px', width: '100px', borderRadius: '50%'}}
               title={t('org.upload_logo')}
               canEdit={!isEdit || currentUserHasAccess()}
+              disabled={saving}
               logoURL={org?.logo_url}
               onUpload={(base64, name) => onChange('logo', {base64: base64, name: name})}
               defaultIcon={<OrgIcon noLink strict noTooltip sx={{color: WHITE}} logoClassName='user-img-medium' />}
@@ -234,6 +240,7 @@ const OrgCreate = () => {
               <OrgBannerField
                 image={banner ? banner.base64 : savedBanner}
                 lockedBy={bannerLockedBy}
+                disabled={saving}
                 onUpload={base64 => onChange('banner', {base64})}
                 onRemove={() => onChange('banner', savedBanner ? {removed: true} : null)}
               />

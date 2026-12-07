@@ -38,3 +38,9 @@ test('a locked banner can be removed but not replaced, and the notice says why',
 test('once a locked banner is removed, nothing else can be uploaded', () => {
   assert.deepEqual(shows(show({lockedBy})), {image: false, size: false, upload: false, remove: false, notice: true})
 })
+
+test('while the form saves, the banner can be neither replaced nor removed', () => {
+  const offButtons = html => html.match(/class="[^"]*MuiChip-root[^"]*Mui-disabled/g)?.length || 0
+  assert.equal(offButtons(show({image: IMAGE, disabled: true})), 2)
+  assert.equal(offButtons(show({image: IMAGE})), 0)
+})

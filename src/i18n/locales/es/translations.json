@@ -849,6 +849,7 @@
     "success_delete": "Organización eliminada correctamente"
   },
   "user": {
+    "update_avatar": "Actualizar tu avatar",
     "plan": {
       "heading": "Plan",
       "community": "Comunidad",
