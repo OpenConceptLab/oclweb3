@@ -20,8 +20,9 @@ import { areSeedStagesComplete, isExportAvailable, isVersionProcessing } from '.
 import { getPreviousVersionURL, isHeadVersion } from './versionsTab.styles';
 
 // What the menus of a collection's versions and of their expansions hold, as RepoVersionRowMenu's items. Everyone who
-// sees a version has its menu; what writes is in it only with hasAccess. `on` holds what each action does.
-export const getVersionMenuItems = ({ t, version, expansions, hasAccess, lockFor, on }) => {
+// sees a version has its menu; what writes is in it only with hasAccess. `on` holds what each action does. releaseWait:
+// why Release waits on the version (getReleaseWait), or null.
+export const getVersionMenuItems = ({ t, version, expansions, hasAccess, lockFor, releaseWait, on }) => {
   const isHead = isHeadVersion(version);
   const released = Boolean(version.released);
   const canDeleteVersion = !isHead && !released && expansions.length === 0;
@@ -50,7 +51,7 @@ export const getVersionMenuItems = ({ t, version, expansions, hasAccess, lockFor
     items.push(
       { divider: true },
       { key: 'edit', label: t('common.edit'), icon: <EditIcon />, disabled: !isHead && processing, tooltip: isHead ? undefined : processingReason, lock: lockFor(isHead ? 'editRepo' : 'editVersion'), onClick: () => on.edit(version) },
-      { key: 'release', label: released ? t('repo.unrelease_version') : t('repo.release_version'), icon: <ReleaseIcon />, disabled: isHead || processing, tooltip: processingReason, lock: isHead ? null : lockFor('releaseVersion'), onClick: () => on.release(version) },
+      { key: 'release', label: released ? t('repo.unrelease_version') : t('repo.release_version'), icon: <ReleaseIcon />, disabled: isHead || processing || Boolean(releaseWait), tooltip: releaseWait || processingReason, lock: isHead ? null : lockFor('releaseVersion'), onClick: () => on.release(version) },
       { key: 'recompute-summary', label: t('repo.recompute_summary'), icon: <SummaryIcon />, disabled: processing, tooltip: processingReason, onClick: () => on.recomputeSummary(version) }
     );
   }

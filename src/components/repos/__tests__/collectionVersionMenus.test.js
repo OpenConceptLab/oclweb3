@@ -75,3 +75,10 @@ test("only an editor has what writes in an expansion's menu", () => {
   signIn(STAFF)
   assert.deepEqual(keys(expansionItems({})), ['set-default', 'create-similar', 'rebuild', 'details', 'reindex-concepts', 'reindex-mappings', 'delete'])
 })
+
+test("Release waits, saying why, while the version's expansion is built", () => {
+  signIn(EDITOR)
+  const release = releaseWait => versionItems({releaseWait}).find(item => item.key === 'release')
+  assert.deepEqual([release('Example').disabled, release('Example').tooltip], [true, 'Example'])
+  assert.deepEqual([release(null).disabled, release(null).tooltip], [false, undefined])
+})

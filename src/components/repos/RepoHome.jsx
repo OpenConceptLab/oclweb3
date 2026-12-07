@@ -14,9 +14,11 @@ import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import ProcessingBanner from './ProcessingBanner';
 import { useProcessingVersions } from '../../hooks/useProcessingState';
+import useDefaultExpansionProcessing from '../../hooks/useDefaultExpansionProcessing';
 import { PROCESSING_QUERY_PARAMS, isVersionProcessing } from './processingStages';
 import { dropVersion, toOwnerURI, currentUserHasAccess } from '../../common/utils';
-import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, RESOURCE_TABS } from '../../common/repoRoute';
+import { getStoredId } from '../../common/uri';
+import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, RESOURCE_TABS } from '../../common/repoRoute';
 import { WHITE } from '../../common/colors';
 
 import { OperationsContext } from '../app/LayoutContext';
@@ -43,6 +45,7 @@ import { isPanelReady } from './panelReady';
 import ReferenceHome from '../references/ReferenceHome'
 import AddReferencesDialog from '../collections/AddReferencesDialog'
 import ExpansionDropDown from './ExpansionDropDown';
+import { getReleaseWait } from './defaultExpansion';
 import LimitNotice, { refreshNotices, showRefusalNotice } from '../common/LimitNotice';
 import { NoticeLocksProvider, LockTooltip, useNoticeLocks } from '../common/NoticeLocks';
 import { refreshNoticesWhenTaskEnds, useResourceNotices } from '../common/useNotices';
@@ -74,7 +77,8 @@ const RepoHome = () => {
   const { t } = useTranslation()
   const location = useLocation()
   const history = useHistory()
-  const route = React.useMemo(() => parseRepoPath(location.pathname), [location.pathname])
+  const pathname = React.useMemo(() => window.location.pathname, [location])
+  const route = React.useMemo(() => parseRepoPath(pathname), [pathname])
   const TABS = [
     {key: 'concepts', label: t('concept.concepts')},
     {key: 'mappings', label: t('mapping.mappings')},
@@ -145,9 +149,25 @@ const RepoHome = () => {
 
   const replacePath = overrides => {
     const nextPath = buildRepoPath(route, overrides)
-    if(nextPath !== location.pathname)
-      history.replace(nextPath + (location.search || ''))
+    const nextSearch = 'resource' in overrides ? withSourceURI(location.search, '') : (location.search || '')
+    if(nextPath !== pathname || nextSearch !== (location.search || '')) {
+      panelSourceRef.current = null
+      history.replace(toHistoryPath(nextPath) + nextSearch)
+    }
   }
+
+  // The list rewrites the query string for its own filters and pages, which must not change the item that is open
+  const panelSourceRef = React.useRef(null)
+  const searchSourceURI = getSourceURI(location.search)
+  if(searchSourceURI)
+    panelSourceRef.current = {pathname, uri: searchSourceURI}
+  else if(panelSourceRef.current?.pathname !== pathname)
+    panelSourceRef.current = null
+  const panelSourceURI = panelSourceRef.current?.uri || ''
+  React.useEffect(() => {
+    if(panelSourceURI && !searchSourceURI)
+      history.replace(toHistoryPath(pathname) + withSourceURI(location.search, panelSourceURI) + (location.hash || ''))
+  }, [pathname, location.search])
 
   const pickExpansion = (list, version) =>
     (route.expansion && find(list, {mnemonic: route.expansion})) ||
@@ -360,7 +380,7 @@ const RepoHome = () => {
     fetchRepo(sameRepoAsBefore)
     if(!sameRepoAsBefore)
       fetchVersions()
-  }, [location.pathname])
+  }, [pathname])
 
   React.useEffect(() => {
     if(!route.version || route.version === 'HEAD' || !isRepoForRoute || headVersion || versionsLoading)
@@ -390,7 +410,7 @@ const RepoHome = () => {
   const onVersionChange = (version, reload=true, targetTab=null) => {
     const next = getVersionChange(route, version, {reload, tab: targetTab})
     const nextPath = buildRepoPath(route, {version: next.version, expansion: '', tab: next.tab, resource: ''})
-    if(nextPath === location.pathname)
+    if(nextPath === pathname)
       return false
     if(next.reloads) {
       setExpansions([])
@@ -400,7 +420,7 @@ const RepoHome = () => {
     }
     if(next.tab !== tab)
       setTab(next.tab)
-    history.push(nextPath + (location.search || '') + (location.hash || ''))
+    history.push(nextPath + withSourceURI(location.search, '') + (location.hash || ''))
     return true
   }
 
@@ -425,7 +445,7 @@ const RepoHome = () => {
     setTab(fallbackTab)
     if(RESOURCE_TABS.includes(route.tab) || route.tab === 'about')
       replacePath({tab: fallbackTab, expansion: '', resource: ''})
-  }, [tabs, tab, repoRoute, location.pathname])
+  }, [tabs, tab, repoRoute, pathname])
 
   const onTabChange = (event, newTab) => {
     if(newTab) {
@@ -442,7 +462,7 @@ const RepoHome = () => {
     setConceptForm(false)
     setMappingForm(false)
     setSeedItem(item || false)
-    replacePath({tab, resource: item?.id || ''})
+    replacePath({tab, resource: (item?.id && getStoredId(item, tab)) || ''})
   }
 
   const closeItem = () => {
@@ -554,7 +574,8 @@ const RepoHome = () => {
       else if(response?.status === 202 || response?.detail === 'Already Queued' || response?.__all__ === 'Already Queued') {
         setAlert({severity: 'warning', message: t('errors.already_queued')})
       } else if(!showRefusalNotice(response)) {
-        setAlert({severity: 'error', message: response?.data?.detail || t('common.generic_error')})
+        // a refusal's body is the response here (not raw), as when a release waits for its expansion's build
+        setAlert({severity: 'error', message: response?.detail || response?.data?.detail || t('common.generic_error')})
       }
     })
   }
@@ -577,6 +598,23 @@ const RepoHome = () => {
   const processingTargets = React.useMemo(() => (repo?.url || repo?.version_url) ? [repo] : [], [repo])
   const { versions: [liveRepo] = [] } = useProcessingVersions(processingTargets)
   const currentRepo = liveRepo || repo
+  // Release waits for the version's default expansion to be built (getReleaseWait): on the page's menu, and in the
+  // edit form, for the version it edits, which a Versions row may open for another version
+  const canRelease = isCollection && isVersion && currentUserHasAccess()
+  // a released version is never waited on (getReleaseWait), so its default expansion isn't read
+  const readsDefault = version => (version && !version.released ? version : null)
+  const { processing: defaultProcessing, refresh: refreshDefaultProcessing } = useDefaultExpansionProcessing(canRelease ? readsDefault(currentRepo) : null)
+  const releaseWait = canRelease ? getReleaseWait(t, currentRepo, defaultProcessing) : null
+  // the versions an open edit form and release confirmation act on (a Versions row may open either for another
+  // version, and both can be open), each read when it opens
+  const toLiveVersion = target => (isCollection && target) ?
+    (target.version_url === currentRepo?.version_url ? currentRepo : target) : null
+  const formVersion = toLiveVersion(versionForm?.edit ? versionForm.version : null)
+  const { processing: formDefaultProcessing } = useDefaultExpansionProcessing(readsDefault(formVersion))
+  const formReleaseWait = formVersion ? getReleaseWait(t, formVersion, formDefaultProcessing) : null
+  const confirmVersion = toLiveVersion(releaseTarget || null)
+  const { processing: confirmDefaultProcessing } = useDefaultExpansionProcessing(readsDefault(confirmVersion))
+  const confirmReleaseWait = confirmVersion ? getReleaseWait(t, confirmVersion, confirmDefaultProcessing) : null
   // The repository's notices (OpenConceptLab/ocl_online#702), HEAD's and, on a version's page, that version's: a strip
   // at the top of the panel for the version shown while a state lasts, and locks on the edit actions they name
   // (NoticeLocks). The panel's contents are sized from --app-height, so inside it that is the page's height less the
@@ -604,7 +642,7 @@ const RepoHome = () => {
   const showConceptURL = (panelTab === 'concepts' && panelReady) ? resourceReadURL('concepts') : false
   const showMappingURL = (panelTab === 'mappings' && panelReady) ? resourceReadURL('mappings') : false
   const showReferenceURL = (panelTab === 'references' && panelReady) ? (getURL() + 'references/' + encodeURIComponent(route.resource) + '/') : false
-  const seed = (seedItem && String(seedItem.id) === String(route.resource)) ? seedItem : undefined
+  const seed = (seedItem && String(getStoredId(seedItem, panelTab)) === String(route.resource)) ? seedItem : undefined
   const isSplitView = conceptForm || mappingForm || showConceptURL || showMappingURL || showReferenceURL || versionForm
 
   const onVersionEditClick = () => isVersion && setVersionForm({edit: true, version: repo, expansions: []})
@@ -644,6 +682,8 @@ const RepoHome = () => {
                 onDeleteRepoClick={() => setDeleteTarget(repo)}
                 onVersionEditClick={() => onVersionEditClick()}
                 onReleaseVersionClick={() => onReleaseVersionClick()}
+                releaseWait={releaseWait}
+                onActionsOpen={refreshDefaultProcessing}
               />
               <div className='padding-0 col-xs-12' style={{width: isSplitView ? '100%' : (showSummary ? 'calc(100% - 272px)' : 'calc(100% - 12px)')}}>
                 <CommonTabs TABS={tabs} value={tab} onChange={onTabChange} />
@@ -772,11 +812,11 @@ const RepoHome = () => {
       <div className={'col-xs-5 padding-0' + (isSplitView ? ' split-appear' : '')} style={{marginLeft: '16px', width: isSplitView ? 'calc(41.66666667% - 16px)' : 0, backgroundColor: WHITE, borderRadius: '10px', height: isSplitView ? 'calc(var(--app-height) - 102px)' : 0, opacity: isSplitView ? 1 : 0, overflow: 'auto'}}>
         {
           Boolean(showConceptURL && !conceptForm) &&
-            <ConceptHome repoSummary={repoSummary} repo={repo} repoURL={getURL()} url={showConceptURL} expansionURL={expansionURL} concept={seed} onClose={closeItem} nested />
+            <ConceptHome repoSummary={repoSummary} repo={repo} repoURL={getURL()} url={showConceptURL} expansionURL={expansionURL} concept={seed} version={route.resourceVersion} sourceURI={panelSourceURI} onClose={closeItem} nested />
         }
         {
           Boolean(showMappingURL && !mappingForm) &&
-            <MappingHome repoSummary={repoSummary} repo={repo} repoURL={getURL()} url={showMappingURL} expansionURL={expansionURL} mapping={seed} onClose={closeItem} nested />
+            <MappingHome repoSummary={repoSummary} repo={repo} repoURL={getURL()} url={showMappingURL} expansionURL={expansionURL} mapping={seed} version={route.resourceVersion} sourceURI={panelSourceURI} onClose={closeItem} nested />
         }
         {
           showReferenceURL &&
@@ -798,6 +838,7 @@ const RepoHome = () => {
               resourceType={isCollection ? 'collection' : 'source'}
               version={versionForm?.version || repo}
               expansions={versionForm?.expansions || []}
+              releaseWait={formReleaseWait}
               onClose={(postUpsert) => onVersionFormClose(postUpsert)}
             />
         }
@@ -826,7 +867,7 @@ const RepoHome = () => {
         }
         {
           Boolean(releaseTarget) &&
-            <ReleaseVersion open={releaseTarget} onClose={() => setReleaseTarget(false)} repo={getTargetVersion(releaseTarget)} onSubmit={onReleaseVersion} />
+            <ReleaseVersion open={releaseTarget} onClose={() => setReleaseTarget(false)} repo={getTargetVersion(releaseTarget)} onSubmit={onReleaseVersion} releaseWait={confirmReleaseWait} />
         }
       </div>
     </div>
