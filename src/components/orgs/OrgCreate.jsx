@@ -64,7 +64,7 @@ const OrgCreate = () => {
   const bannerLockedBy = notices.find(notice => isEntryPointLocked(getLocks([notice]), 'uploadOrgBanner'))
   const savedBanner = org?.overview?.background?.image
   const banner = bannerLockedBy && model.banner?.base64 ? null : model.banner // a lock can come while the form is open
-  const canEditBanner = isEdit && Boolean(org) && (isAdminUser() || org.user_role === ROLE_ADMIN) && !noticesPending && Boolean(savedBanner || !bannerLockedBy)
+  const canEditBanner = Boolean(org) && (isAdminUser() || org.user_role === ROLE_ADMIN) && !noticesPending && Boolean(savedBanner || !bannerLockedBy)
 
   const { setAlert } = React.useContext(OperationsContext);
 
@@ -166,10 +166,8 @@ const OrgCreate = () => {
   }
 
   const saveBanner = (orgURL, onSuccess) => {
-    if(!banner) {
-      onSuccess()
-      return null
-    }
+    if(!banner)
+      return onSuccess()
     const service = APIService.new().overrideURL(orgURL).appendToUrl('banner/')
     const request = banner.base64 ? service.post(banner, null, {}, null, true) : service.delete(null, null, {}, null, true)
     return request.then(response => {
