@@ -8,9 +8,12 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import EntityIcon from './EntityIcon'
 import PinIcon from './PinIcon'
+import VerifiedVersionLabel from '../search/VerifiedVersionLabel'
+import { getVerifiedVersion } from '../search/verifiedResults'
 
 
 const Title = ({ bookmark }) => {
+  const verified = getVerifiedVersion(bookmark.resource)
   return (
     <div className='padding-0'>
       <div className='padding-0'>
@@ -25,6 +28,12 @@ const Title = ({ bookmark }) => {
           {bookmark.resource.name || bookmark.resource.id}
         </Typography>
       </div>
+      {
+        verified &&
+          <div className='padding-0' style={{fontSize: '12px', color: 'var(--mui-palette-secondary-main, #5e5c71)'}}>
+            <VerifiedVersionLabel version={verified.version} />
+          </div>
+      }
     </div>
   )
 }
