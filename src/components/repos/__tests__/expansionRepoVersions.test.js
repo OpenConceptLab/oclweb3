@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const { getExpansionRepoVersions, getRepoFromURL } = await import('../expansionRepoVersions.js')
+const { getExpansionRepoVersions, getLockedRepoVersion, getRepoFromURL } = await import('../expansionRepoVersions.js')
 
 const repoVersion = (type, shortCode, name, owner) => ({
   owner, short_code: shortCode, version: name, url: `/orgs/${owner}/${type}/${shortCode}/`,
@@ -94,6 +94,22 @@ test('of two evaluated versions of a value set, a lock-built expansion keeps the
     {...valueSet('VS', 'v1'), created_at: '2026-01-01T00:00:00Z'},
     {...valueSet('VS', 'v2'), created_at: '2026-02-01T00:00:00Z'},
   ]}), {'VS:v1': null, 'VS:v2': 'kept'})
+})
+
+test("a repo's lock is what system-version names, else the newest evaluated version", () => {
+  const CIEL = {url: '/orgs/OCL/sources/CIEL/'}
+  const expansion = {...HEAD_DEFAULT, evaluated_source_versions: [
+    {...version('CIEL', 'v1'), created_at: '2026-01-01T00:00:00Z'},
+    {...version('CIEL', 'v2'), created_at: '2026-02-01T00:00:00Z'},
+  ]}
+  const getVersion = (...args) => getLockedRepoVersion(...args)?.version.version
+  assert.equal(getVersion(expansion, CIEL, true), 'v2')
+  assert.equal(getVersion({...expansion, parameters: {'system-version': '/orgs/OCL/sources/CIEL/|v1'}}, CIEL, true), 'v1')
+  assert.equal(getVersion(expansion, CIEL, false), undefined)
+  assert.equal(getVersion(expansion, {url: '/orgs/OCL/sources/LOINC/'}, true), undefined)
+  // a version only a pinned reference names is no lock
+  assert.equal(getVersion({...HEAD_DEFAULT, explicit_source_versions: [version('CIEL', 'v1')]}, CIEL, true), undefined)
+  assert.equal(getVersion(undefined, CIEL, true), undefined)
 })
 
 test('an expansion with no versions gives an empty list', () => {

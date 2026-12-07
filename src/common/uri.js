@@ -19,6 +19,16 @@ export const dropVersion = uri => {
 
 export const toParentURI = uri => (uri || '').split('/').splice(0, 5).join('/') + '/';
 
+// The ID and version are the stored ones: each is encoded here, and only once
+export const getResourceURL = (parentURL, resourceType, id, version) =>
+  `${encodeURI(parentURL)}${resourceType}/${encodeURIComponent(id)}/` + (version ? `${encodeURIComponent(version)}/` : '')
+
+// The ID as the API stored it, from the item's own URL: its id field is decoded, so "a:b" is stored as a%3Ab
+export const getStoredId = (item, resourceType) => {
+  const parts = (item?.url || item?.version_url || '').split('/')
+  return (parts[5] === resourceType && parts[6]) || item?.id
+}
+
 // Extracts the trailing id from a `.../<resourceType>/<id>/` URL
 export const getResourceIdFromUrl = (url, resourceType) => {
   const match = (url || '').replace(/\/$/, '').match(new RegExp(`/${resourceType}/([^/]+)$`))
