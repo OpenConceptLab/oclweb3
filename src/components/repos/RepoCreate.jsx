@@ -44,8 +44,7 @@ import RepoCreatePublisher from './RepoCreatePublisher'
 import RepoCreateHierarchy from './RepoCreateHierarchy'
 import RepoCreateDisplay from './RepoCreateDisplay'
 import RepoCreateIDAutoAssignment from './RepoCreateIDAutoAssignment'
-import { isRepoSaved } from './repoSave'
-import { parseRepoURL } from './utils'
+import { isRepoSaved, parseRepoURL } from './utils'
 
 const TabPanel = props => {
   const { children, value, index, ...other } = props;

@@ -1,7 +1,12 @@
+/* global globalThis */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { isRepoSaved } = await import('../repoSave.js')
+import { loadModule } from '../../../common/__tests__/loadComponent.js'
+
+globalThis.window = {location: {origin: 'https://app.openconceptlab.org'}, API_URL: 'https://api.openconceptlab.org'}
+globalThis.localStorage = {getItem: () => null}
+const { isRepoSaved } = loadModule('components/repos/utils')
 
 const REPO = {id: 'Labs', url: '/orgs/OCL/sources/Labs/', public_access: 'None'}
 
