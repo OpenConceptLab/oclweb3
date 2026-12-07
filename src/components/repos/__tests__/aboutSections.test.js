@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 const {
-  getAboutSections, getCheckLineKey, getOverviewDescription, getSourceRows, getVerification, getVerificationChecks, getVerificationNotes,
+  getAboutSections, getCheckLineKey, getOverviewDescription, getProcessDocsURL, getSourceRows, getVerification, getVerificationChecks, getVerificationNotes,
   hasAboutContent, isVerified
 } = await import('../aboutSections.js')
 
@@ -123,4 +123,12 @@ test('"Differences listed" says none were found when there are no notes, and kee
   assert.equal(getCheckLineKey('differences-listed', ''), 'line_no_changes')
   assert.equal(getCheckLineKey('differences-listed', '- A navigational root concept, `Root`, groups the chapters.'), 'line')
   assert.equal(getCheckLineKey('complete', ''), 'line')
+})
+
+test('getProcessDocsURL links to the process section with a Sphinx-style slug', () => {
+  const base = 'https://docs.openconceptlab.org/en/latest/oclonline/verified-repositories.html'
+  assert.equal(getProcessDocsURL('ocl-verification-v1.icd11'), `${base}#ocl-verification-v1-icd11`)
+  assert.equal(getProcessDocsURL('ocl-verification-v1'), `${base}#ocl-verification-v1`)
+  assert.equal(getProcessDocsURL(''), `${base}#what-is-checked`)
+  assert.equal(getProcessDocsURL(null), `${base}#what-is-checked`)
 })
