@@ -8,6 +8,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import EntityIcon from './EntityIcon'
 import PinIcon from './PinIcon'
+import PrivateLock from './PrivateLock'
 
 
 const Title = ({ bookmark }) => {
@@ -20,10 +21,11 @@ const Title = ({ bookmark }) => {
           }
         </Typography>
       </div>
-      <div className='padding-0'>
+      <div className='padding-0' style={{display: 'flex', alignItems: 'center'}}>
         <Typography className='ellipsis-text-2' component='h2' sx={{fontWeight: 'bold', color: 'surface.dark'}}>
           {bookmark.resource.name || bookmark.resource.id}
         </Typography>
+        <PrivateLock public_access={bookmark.resource.public_access} sx={{color: 'surface.dark'}} />
       </div>
     </div>
   )

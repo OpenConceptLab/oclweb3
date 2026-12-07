@@ -5,6 +5,7 @@ import flatMap from 'lodash/flatMap';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemAvatar from '@mui/material/ListItemAvatar';
 import EntityIcon from '../common/EntityIcon';
+import PrivateLock from '../common/PrivateLock';
 import { BROWSE_CONFIG } from './browseConfig';
 
 const SectionHeader = ({ label }) => (
@@ -105,7 +106,7 @@ const EntityBrowseList = React.forwardRef(({ type, onNavigate }, ref) => {
                     </ListItemAvatar>
                     <div>
                       <div style={{fontSize: '11px', color: '#5e5c71'}}>{getSubtitle(config, item)}</div>
-                      <div style={{fontWeight: 'bold'}}>{item.name || item.username || item.id}</div>
+                      <div style={{fontWeight: 'bold'}}>{item.name || item.username || item.id}{type === 'repos' && <PrivateLock public_access={item.public_access} sx={{verticalAlign: 'text-bottom'}} />}</div>
                     </div>
                   </ListItemButton>
                 )

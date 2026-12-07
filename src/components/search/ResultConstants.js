@@ -9,6 +9,7 @@ import {
 } from '../../common/utils';
 import Retired from '../common/Retired';
 import OwnerIcon from '../common/OwnerIcon';
+import PrivateLock from '../common/PrivateLock';
 import RepoVersionButton from '../repos/RepoVersionButton';
 import RepoChip from '../repos/RepoChip';
 import RepoContentSummary from '../repos/RepoContentSummary';
@@ -87,7 +88,7 @@ export const ALL_COLUMNS = {
     {id: 'summary', labelKey: 'common.results', value: 'summary', sortable: false, renderer: reference => reference.last_resolved_at ? getReferenceSummary(reference) : '-'},
   ],
   repos: [
-    {id: 'id', labelKey: 'common.id', value: 'id', sortOn: 'id', className: 'searchable'},
+    {id: 'id', labelKey: 'common.id', value: 'id', sortOn: 'id', className: 'searchable', renderer: item => (<span style={{display: 'flex', alignItems: 'center'}}>{item.id}<PrivateLock public_access={item.public_access} /></span>)},
     {id: 'name', labelKey: 'common.name', value: 'name', sortOn: 'name', className: 'searchable'},
     {id: 'type', labelKey: 'repo.repo_type', value: 'repo_type', sortable: false},
     {id: 'owner', labelKey: 'common.owner', value: 'owner', sortOn: 'owner', renderer: item => (<span style={{display: 'flex', alignItems: 'center'}}><OwnerIcon noTooltip ownerType={item.owner_type} fontSize='small' sx={{marginRight: '4px'}}/>{item.owner}</span>)},
