@@ -31,6 +31,8 @@ const useDefaultExpansionProcessing = version => {
   }, []);
 
   React.useEffect(() => {
+    // an answer read before, on an earlier visit, is forgotten: until this read answers, it counts as processing
+    setRead({ url: null, processing: false });
     refresh();
   }, [url, refresh]);
 
