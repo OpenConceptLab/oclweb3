@@ -7,7 +7,7 @@ import { loadComponent, loadModule } from '../../common/__tests__/loadComponent.
 
 const axios = createRequire(import.meta.url)('axios')
 const APIService = loadComponent('services/APIService')
-const { fetchOwner } = loadModule('components/repos/owner')
+const { fetchOwner } = loadModule('components/repos/utils')
 const { fetchVersion } = loadModule('components/repos/CompareVersions')
 const { consumeOAuthReturnTo, refreshCurrentUserCache } = loadModule('common/utils')
 

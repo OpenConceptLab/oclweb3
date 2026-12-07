@@ -1,7 +1,12 @@
+/* global globalThis */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isVersionMissing } from '../versionMissing.js'
 import { parseRepoPath } from '../../../common/repoRoute.js'
+import { loadModule } from '../../../common/__tests__/loadComponent.js'
+
+globalThis.window = {location: {origin: 'https://app.openconceptlab.org'}, API_URL: 'https://api.openconceptlab.org'}
+globalThis.localStorage = {getItem: () => null}
+const { isVersionMissing } = loadModule('components/repos/utils')
 
 const version = parseRepoPath('/orgs/A/sources/B/v1/concepts/123/')
 const plain = parseRepoPath('/orgs/A/sources/B/concepts/123/')

@@ -18,7 +18,7 @@ import VersionMeta from './VersionMeta'
 import VersionResourcesComparison from './VersionResourcesComparison'
 import { getVersionURL, isSameVersion } from './versionsTab.styles'
 import { pickExpansion } from './releaseUpdates'
-import { fetchOwner } from './owner'
+import { fetchOwner } from './utils'
 
 const VERSIONS_PAGE_SIZE = 10
 

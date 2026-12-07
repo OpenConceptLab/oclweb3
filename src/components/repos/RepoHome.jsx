@@ -41,8 +41,7 @@ import CollectionVersionsTab from './CollectionVersionsTab';
 import SourceVersionsTab from './SourceVersionsTab';
 import { getVersionChange } from './versionChange';
 import { isPanelReady } from './panelReady';
-import { isVersionMissing } from './versionMissing';
-import { fetchOwner } from './owner';
+import { fetchOwner, isVersionMissing } from './utils';
 import ReferenceHome from '../references/ReferenceHome'
 import AddReferencesDialog from '../collections/AddReferencesDialog'
 import ExpansionDropDown from './ExpansionDropDown';
