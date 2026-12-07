@@ -1,11 +1,12 @@
 import {
-  isEmpty, compact, map, find, reject, orderBy, uniqBy, filter, get, keys, isEqual
+  isEmpty, compact, map, find, reject, orderBy, uniqBy, filter, get, keys, isEqual, has
 } from 'lodash';
 
 import {
-  getAPIURL, getCurrentUserUsername, isCurrentUserMemberOf, originOf, toAPIOrigin, toParentURI
+  getAPIURL, getCurrentUserUsername, hasAccessToURL, isCurrentUserMemberOf, originOf, toAPIOrigin, toParentURI
 } from '../../common/utils';
 import { OWNER_TYPES, REPO_TYPES } from '../../common/constants';
+import { toHeadPath } from '../../common/repoRoute';
 
 export const sortValuesBySourceSummary = (data, summary, summaryField, isLocale) => {
   if(isEmpty(compact(data)) || !summary)
@@ -48,6 +49,20 @@ export const sortValuesBySourceSummary = (data, summary, summaryField, isLocale)
   }
 
   return reject(values, value => isEqual(keys(value), ['resultType']))
+}
+
+// The source whose HEAD a version's concepts and mappings can be edited on. A collection's are edited in their source.
+// Access is to the source itself, as a search shows a concept on a page of its own. There, repo is still the last
+// concept's source until this one's has loaded.
+export const getEditableHead = (repo, resource) =>
+  has(repo, 'source_type') && Boolean(repo.version) && repo.version !== 'HEAD' &&
+  toParentURI(resource?.url) === repo.url && hasAccessToURL(repo.url) && repo.url
+
+// A version keeps a concept or mapping that has left HEAD since. HEAD's list is the way there then.
+export const findOnHead = (repoURL, tab, id, get) => {
+  const resource = {tab, resource: id}
+  return get(encodeURI(toHeadPath(repoURL, {...resource, version: ''}) + '/')) // the panel on HEAD asks for the same
+    .then(answer => toHeadPath(repoURL, answer?.response?.status === 404 ? {tab} : resource))
 }
 
 export const parseRepoURL = url => {

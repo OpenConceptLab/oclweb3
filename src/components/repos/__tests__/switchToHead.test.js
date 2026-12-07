@@ -10,7 +10,8 @@ const signIn = user => {
   globalThis.localStorage = user ? {token: 'a-token', user: JSON.stringify(user)} : {}
 }
 
-const { findOnHead, getEditableHead, toHeadPath } = loadModule('components/repos/switchToHead')
+const { toHeadPath } = loadModule('common/repoRoute')
+const { findOnHead, getEditableHead } = loadModule('components/repos/utils')
 
 const SOURCE = '/orgs/WHO/sources/Labs/'
 const CONCEPT = {id: 'A1', url: SOURCE + 'concepts/A1/'}

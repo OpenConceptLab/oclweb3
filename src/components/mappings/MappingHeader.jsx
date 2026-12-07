@@ -15,7 +15,7 @@ import GAService from '../../services/GAService'
 import { toOwnerURI, toFullURL, currentUserHasAccess, sourceVersionOf } from '../../common/utils';
 import Breadcrumbs from '../common/Breadcrumbs'
 import MappingManagementList from './MappingManagementList'
-import { getEditableHead } from '../repos/switchToHead'
+import { getEditableHead } from '../repos/utils'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 
 const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onCreateSimilar, repo, isInCollection, isExactVersion, detailsLoaded}) => {

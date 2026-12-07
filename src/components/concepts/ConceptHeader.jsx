@@ -20,7 +20,7 @@ import { BLACK } from '../../common/colors'
 import ConceptManagementList from './ConceptManagementList'
 import AddToCollectionDialog from '../common/AddToCollectionDialog'
 import CloneToSourceDialog from '../repos/CloneToSourceDialog'
-import { getEditableHead } from '../repos/switchToHead'
+import { getEditableHead } from '../repos/utils'
 import Retired from '../common/Retired'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 

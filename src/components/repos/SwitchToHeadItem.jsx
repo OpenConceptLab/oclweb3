@@ -4,7 +4,7 @@ import { ListItemIcon, ListItemText } from '@mui/material'
 import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
 import APIService from '../../services/APIService'
 import ActionMenuItem from '../common/ActionMenuItem'
-import { findOnHead } from './switchToHead'
+import { findOnHead } from './utils'
 
 // In an Actions menu on a version that isn't HEAD: the way to the same thing on HEAD, where it can be edited
 const SwitchToHeadItem = ({ href, onClick }) => {

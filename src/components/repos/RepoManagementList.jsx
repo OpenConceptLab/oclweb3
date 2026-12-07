@@ -13,7 +13,7 @@ import PinIcon from '../common/PinIcon';
 import ActionMenuItem from '../common/ActionMenuItem';
 import { LockableMenuItem, LOCKABLE_LIST, useNoticeLocks } from '../common/NoticeLocks';
 import SwitchToHeadItem from './SwitchToHeadItem';
-import { toHeadPath } from './switchToHead';
+import { toHeadPath } from '../../common/repoRoute';
 
 // releaseWait: why Release waits on the version (getReleaseWait), or null
 const RepoManagementList = ({ anchorEl, open, onClose, onClick, repo, id, isVersion, hasAccess, createSimilarHref, pin, releaseWait }) => {

@@ -91,6 +91,9 @@ export const buildRepoPath = (route, overrides = {}) => {
   return '/' + segments.filter(Boolean).join('/')
 }
 
+export const toHeadPath = (path, overrides) =>
+  buildRepoPath({...parseRepoPath(path), version: 'HEAD', expansion: '', resource: '', ...overrides})
+
 // The router decodes a path given to it once, which would change an encoded % in an ID
 export const toHistoryPath = pathname => pathname.replaceAll('%25', '%2525')
 
