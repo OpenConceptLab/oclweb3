@@ -11,6 +11,8 @@ import DialogTitle from "../common/DialogTitle";
 import { LockTooltip } from "../common/NoticeLocks";
 import { canSendRebuild } from "./rebuildExpansion";
 import { getLocksRecalculated, isReleasedCollectionVersion } from "./releaseUpdates";
+import { OperationsContext } from "../app/LayoutContext";
+import { showsExpansionMarks } from "./expansionMarks";
 
 // `lock` is the reason the expansion's version notices lock its rebuild (NoticeLocks): Rebuild is disabled and says
 // why, while Create Similar, which can write to another version, stays open. While those notices are `pending`,
@@ -26,8 +28,10 @@ const RebuildExpansionDialog = ({
   pending
 }) => {
   const { t } = useTranslation();
+  const { toggles } = React.useContext(OperationsContext);
   if (!expansion) return null;
-  const locksRecalculated = getLocksRecalculated(expansion);
+  const showMarks = showsExpansionMarks(toggles);
+  const locksRecalculated = showMarks ? getLocksRecalculated(expansion) : null;
   const canRebuild = canSendRebuild({ rebuilding, pending, lock });
 
   return (
@@ -38,7 +42,7 @@ const RebuildExpansionDialog = ({
         <br />
         <br />
         {t("repo.rebuild_expansion_compare_message")}
-        {isReleasedCollectionVersion(expansion.__version) && (
+        {showMarks && isReleasedCollectionVersion(expansion.__version) && (
           <>
             <br />
             <br />
