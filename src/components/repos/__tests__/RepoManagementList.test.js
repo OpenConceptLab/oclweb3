@@ -61,5 +61,5 @@ test("a repository notice's lock says why first", () => {
 test('Release is the same element, in one tooltip, waiting or not', () => {
   const elementsOf = releaseWait => getReleaseMarkup({releaseWait}).replace(/<svg.*?<\/svg>/g, '').match(/<\w+/g)
   assert.deepEqual(elementsOf(WAIT), elementsOf(null))
-  assert.equal(getReleaseMarkup({releaseWait: WAIT}).match(/data-mui-internal-clone-element/g).length, 1)
+  assert.equal(getReleaseMarkup({releaseWait: WAIT}).split('<li')[0].match(/<span/g).length, 1)
 })
