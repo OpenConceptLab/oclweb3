@@ -16,6 +16,7 @@ export const PRESETS = [
   {
     id: 'sourcetoconcepts',
     labelKey: 'reference.all_source_concepts_and_mappings',
+    helpKey: 'reference.all_source_concepts_and_mappings_help',
     params: { method: 'sourcetoconcepts', map_types: 'Q-AND-A,CONCEPT-SET', cascade_levels: '*', return_map_types: '*' },
   },
   {
