@@ -480,7 +480,7 @@ const SourceVersionsTab = ({
         <MenuItem onClick={() => withClose(version => onVersionChange(version))}><VisibilityIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.explore_version')}</MenuItem>
         <MenuItem onClick={() => withClose(version => setAttributesVersion(version))}><AttributesIcon fontSize="small" sx={{ mr: 1 }} />{t('common.view_attributes')}</MenuItem>
         <MenuItem onClick={() => withClose(version => copyVersionURL(version))}><CopyIcon fontSize="small" sx={{ mr: 1 }} />{t('common.copy_api_url')}</MenuItem>
-        <GatedMenuItem onClick={() => withClose(version => setExportVersion(version))} disabled={!isLoggedIn() || exportPending} reason={t('repo.export_not_ready_tooltip')}><ExportIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.export_version')}</GatedMenuItem>
+        <GatedMenuItem onClick={() => withClose(version => setExportVersion(version))} disabled={!(isHeadVersion(menuState.version) ? hasAccess : isLoggedIn()) || exportPending} reason={exportPending ? t('repo.export_not_ready_tooltip') : undefined}><ExportIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.export_version')}</GatedMenuItem>
         <MenuItem onClick={() => withClose(version => setExternalExportsVersion(version))} disabled={!isLoggedIn() || isHeadVersion(menuState.version)}><ExternalExportIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.external_exports')}</MenuItem>
         {
           Boolean(getPreviousVersionURL(menuState.version)) &&
@@ -490,7 +490,7 @@ const SourceVersionsTab = ({
                 version2: version.version_url || version.url
               });
               setChangelogVersion(version);
-            })} disabled={changelogPending} reason={changelogPendingReason}><ChangelogIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.changelog')}</GatedMenuItem>
+            })} disabled={!isLoggedIn() || changelogPending} reason={isLoggedIn() ? changelogPendingReason : t('errors.401')}><ChangelogIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.changelog')}</GatedMenuItem>
         }
         <GatedMenuItem onClick={() => withClose(compareVersion)} disabled={!getPreviousVersionURL(menuState.version) || seedPending} reason={seedPendingReason}><OpenInNewIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.compare_with_previous')}</GatedMenuItem>
         {hasAccess && <Divider />}

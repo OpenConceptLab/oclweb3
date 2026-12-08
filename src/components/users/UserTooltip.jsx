@@ -8,11 +8,12 @@ import Avatar from '@mui/material/Avatar'
 import Skeleton from '@mui/material/Skeleton'
 import has from 'lodash/has'
 import HTMLTooltip from '../common/HTMLTooltip'
+import { isLoggedIn } from '../../common/utils'
 import APIService from '../../services/APIService'
 
 const TooltipTitle = ({ user }) => {
   const [entity, setEntity] = React.useState(user || {})
-  const shouldRefetch = () => Boolean(user?.url && !has(entity, 'public_sources'))
+  const shouldRefetch = () => Boolean(user?.url && !has(entity, 'public_sources') && isLoggedIn())
   const fetchUser = () => {
     if(shouldRefetch())
       APIService.new().overrideURL(user.url).get().then(response => setEntity(response.data))
@@ -58,14 +59,14 @@ const TooltipTitle = ({ user }) => {
             <span style={{fontSize: '12px', display: 'flex', alignItems: 'center'}} className='ellipsis-text-3'>
               <OrgIcon noLink strict sx={{marginRight: '4px', fontSize: '14px'}} size='small' noTooltip /> {entity.orgs} {t('org.orgs').toLowerCase()}
             </span> :
-          <Skeleton variant="text" sx={{ fontSize: '1rem', width: '33%' }} />
+          isLoggedIn() && <Skeleton variant="text" sx={{ fontSize: '1rem', width: '33%' }} />
         }
         {
           entity?.public_sources >= 0 ?
             <span style={{fontSize: '12px', display: 'flex', alignItems: 'center', marginLeft: entity.orgs >= 0 ? '8px' : 0}} className='ellipsis-text-3'>
               <RepoIcon sx={{marginRight: '4px', fontSize: '14px'}} size='small' noTooltip /> {entity.public_sources + entity.public_collections} {t('repo.repos').toLowerCase()}
             </span> :
-          <Skeleton variant="text" sx={{ fontSize: '1rem', width: '33%', marginLeft: '8px' }} />
+          isLoggedIn() && <Skeleton variant="text" sx={{ fontSize: '1rem', width: '33%', marginLeft: '8px' }} />
         }
       </div>
     </React.Fragment>
@@ -74,13 +75,11 @@ const TooltipTitle = ({ user }) => {
 
 
 const UserTooltip = ({ user, children, spanStyle  }) => {
+  // The API shows a person's record to signed-in people only. A visitor sees what the page has, if that's more than a username.
+  const hasMoreToShow = isLoggedIn() || Boolean(user?.name)
   return (
     <HTMLTooltip
-      title={
-        <React.Fragment>
-          <TooltipTitle user={user} />
-        </React.Fragment>
-      }
+      title={hasMoreToShow ? <TooltipTitle user={user} /> : ''}
     >
       <span style={{display: 'flex', ...spanStyle}}>
         {children}
