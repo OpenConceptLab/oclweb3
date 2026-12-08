@@ -11,28 +11,45 @@ const ReferenceDetails = loadComponent('components/references/ReferenceDetails')
 const ReferenceFilters = loadComponent('components/repos/ReferenceFilters')
 
 const render = (component, props) => renderToStaticMarkup(createElement(component, props)).replace(/&amp;/g, '&')
+const details = cascade => render(ReferenceDetails, {reference: {reference_type: 'concepts', created_at: '2026-12-07T00:00:00Z', cascade}})
+const cell = text => `>${text}<`
 
-const reference = {
-  reference_type: 'concepts',
-  created_at: '2026-12-07T00:00:00Z',
-  cascade: {method: 'sourcetoconcepts', map_types: 'Q-AND-A,CONCEPT-SET', cascade_levels: '*', return_map_types: '*'},
-}
+const preset = {method: 'sourcetoconcepts', map_types: 'Q-AND-A,CONCEPT-SET', cascade_levels: '*', return_map_types: '*'}
+const custom = {method: 'sourcetoconcepts', map_types: 'SAME-AS', exclude_map_types: 'Q-AND-A,CONCEPT-SET', cascade_levels: '*'}
 
 for(const language of ['en', 'es', 'pt-BR', 'zh']) {
-  test(`the answers and set members cascade has one name in the form, details and filters (${language})`, async () => {
+  test(`only the preset is called answers and set members; custom cascades and the filter use the method's name (${language})`, async () => {
     await i18n.changeLanguage(language)
     const { reference: labels } = loadModule(`i18n/locales/${language}/translations.json`)
-    const name = labels.concepts_with_answers_and_set_members
-    const form = render(CascadePresetSelect, {value: 'sourcetoconcepts', onChange: () => {}})
-    const details = render(ReferenceDetails, {reference})
+    const presetName = labels.concepts_with_answers_and_set_members
+    const methodName = labels.mappings_and_target_concepts
     const filters = render(ReferenceFilters, {})
 
-    assert.ok(form.includes(name))
-    assert.ok(details.includes(`>${name}<`))
-    assert.ok(filters.includes(`>${name}<`))
-    assert.ok(details.includes(`>${labels.cascade_levels}<`))
-    for(const html of [details, filters]) {
+    assert.ok(render(CascadePresetSelect, {value: 'sourcetoconcepts', onChange: () => {}}).includes(presetName))
+    assert.ok(details(preset).includes(cell(presetName)))
+    assert.ok(details({...preset, cascade_levels: '*', method: 'SourceToConcepts'}).includes(cell(presetName)))
+    for(const cascade of [custom, 'sourcetoconcepts', {...preset, cascade_hierarchy: false}]) {
+      const html = details(cascade)
+      assert.ok(html.includes(cell(methodName)))
+      assert.ok(!html.includes(presetName))
+    }
+    assert.ok(details('sourcemappings').includes(cell(labels.source_mappings)))
+    assert.ok(filters.includes(cell(methodName)))
+    assert.ok(!filters.includes(presetName))
+    assert.ok(details(preset).includes(cell(labels.cascade_levels)))
+    for(const html of [details(preset), details(custom), filters]) {
       assert.ok(!/sourcetoconcepts|sourcemappings|cascade_levels|Cascade Cascade/.test(html.replace(/value="[^"]*"/g, '')))
     }
   })
 }
+
+test('* reads All only where the API takes it as a wildcard', async () => {
+  await i18n.changeLanguage('en')
+  const html = details({method: 'sourcetoconcepts', map_types: '*', exclude_map_types: '*', cascade_levels: '*', return_map_types: '*'})
+  const row = label => html.split(cell(label))[1].match(/<td[^>]*>([^<]*)</)[1]
+
+  assert.equal(row('Map Types'), '*')
+  assert.equal(row('Exclude Map Types'), '*')
+  assert.equal(row('Levels'), 'All')
+  assert.equal(row('Return Map Types'), 'All')
+})

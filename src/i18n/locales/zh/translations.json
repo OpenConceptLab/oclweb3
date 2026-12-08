@@ -850,6 +850,7 @@
     "concepts_with_answers_and_set_members": "概念及其答案和集合成员",
     "concepts_with_answers_and_set_members_help": "还涵盖每个概念的映射、答案、集合成员和子概念，包括所有层级。",
     "method": "方法",
+    "mappings_and_target_concepts": "映射和目标概念",
     "map_types": "映射类型",
     "exclude_map_types": "排除的映射类型",
     "cascade_levels": "层级",

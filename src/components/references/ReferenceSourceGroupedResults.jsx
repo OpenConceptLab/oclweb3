@@ -27,7 +27,7 @@ import { hashString, URIToParentParams } from '../../common/utils'
 import ConceptIcon from '../concepts/ConceptIcon'
 import MappingIcon from '../mappings/MappingIcon'
 import RepoChip from '../repos/RepoChip'
-import { getCascadeMethodLabel } from '../common/cascadeRequest'
+import { getCascadeLabel } from '../common/cascadeRequest'
 
 const getReferenceId = reference => reference.version_url || reference.url || reference.id
 
@@ -109,24 +109,17 @@ export const getReferenceSourceGroups = references => {
   return orderBy(map(grouped, (items, key) => ({key, source: getSource(items[0]), references: items})), group => (group.source?.short_code || group.source?.id || '').toLowerCase())
 }
 
-const getCascadeValue = reference => {
+const getCascadeValue = (reference, t) => {
   if(!reference?.cascade)
     return ''
-  if(typeof reference.cascade === 'string')
-    return reference.cascade
-  if(reference.cascade?.method)
-    return reference.cascade.method
-  return JSON.stringify(reference.cascade)
+  return getCascadeLabel(reference.cascade, t) || JSON.stringify(reference.cascade)
 }
 
-const getCascadeLabel = (references, t) => {
-  const values = uniq(references.map(getCascadeValue))
+const getCascadeSummary = (references, t) => {
+  const values = uniq(references.map(reference => getCascadeValue(reference, t)))
   if(values.length > 1)
     return {label: t('reference.mixed'), mixed: true}
-  const value = values[0]
-  if(!value)
-    return {label: t('common.none'), mixed: false}
-  return {label: getCascadeMethodLabel(value, t), mixed: false}
+  return {label: values[0] || t('common.none'), mixed: false}
 }
 
 const getConceptLabel = reference => {
@@ -148,7 +141,7 @@ const SourceGroup = ({ group, selected, onSelectedChange, onReferenceClick, isIt
   const ids = group.references.map(getReferenceId).filter(Boolean)
   const allSelected = ids.length > 0 && ids.every(id => selected.includes(id))
   const someSelected = ids.some(id => selected.includes(id))
-  const cascade = getCascadeLabel(group.references, t)
+  const cascade = getCascadeSummary(group.references, t)
   const sourceColor = SOURCE_COLORS[hashString(getSourceColorKey(group.source) || group.key) % SOURCE_COLORS.length]
 
   const onGroupSelect = event => {

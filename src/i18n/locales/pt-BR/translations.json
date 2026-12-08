@@ -452,6 +452,7 @@
     "concepts_with_answers_and_set_members": "Conceitos com suas respostas e membros de conjunto",
     "concepts_with_answers_and_set_members_help": "Também abrange os mapeamentos, as respostas, os membros de conjunto e os conceitos filhos de cada conceito, em todos os níveis.",
     "method": "Método",
+    "mappings_and_target_concepts": "Mapeamentos e conceitos de destino",
     "map_types": "Tipos de mapeamento",
     "exclude_map_types": "Excluir tipos de mapeamento",
     "cascade_levels": "Níveis",

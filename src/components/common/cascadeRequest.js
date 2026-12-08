@@ -34,7 +34,7 @@ export const DEFAULT_CUSTOM_PARAMS = {
 }
 
 const METHOD_LABEL_KEYS = {
-  sourcetoconcepts: 'reference.concepts_with_answers_and_set_members',
+  sourcetoconcepts: 'reference.mappings_and_target_concepts',
   sourcemappings: 'reference.source_mappings',
 }
 
@@ -44,6 +44,10 @@ export const getCascadeMethodLabel = (method, t) => {
   const key = METHOD_LABEL_KEYS[String(method || '').toLowerCase()]
   return key ? t(key) : method
 }
+
+const WILDCARD_PARAMS = ['cascade_levels', 'return_map_types']
+
+export const isCascadeWildcard = (param, value) => value === '*' && WILDCARD_PARAMS.includes(param)
 
 const PARAM_LABEL_KEYS = {
   method: 'reference.cascade',
@@ -80,3 +84,30 @@ export const getCascadeRequest = (presetId, customParams, transform) => ({
   cascade: toCascade(presetId === 'custom' ? customParams : PRESETS.find(preset => preset.id === presetId)?.params),
   queryParams: transform ? {transformReferences: 'extensional'} : undefined,
 })
+
+const normalizeCascade = cascade => {
+  const params = typeof cascade === 'string' ? {method: cascade} : {...cascade}
+  if(!params.method)
+    return undefined
+  const known = toCascade({...params, method: String(params.method).toLowerCase()})
+  ;['method', 'cascade_levels', ...MAP_TYPE_KEYS].forEach(key => delete params[key])
+  return {...params, ...known}
+}
+
+const sortedEntries = cascade => JSON.stringify(Object.entries(cascade).sort(([a], [b]) => a.localeCompare(b)))
+
+export const getCascadePresetId = cascade => {
+  const normalized = normalizeCascade(cascade)
+  if(!normalized)
+    return 'none'
+  const preset = PRESETS.find(preset => preset.params?.method && sortedEntries(toCascade(preset.params)) === sortedEntries(normalized))
+  return preset?.id || 'custom'
+}
+
+export const getCascadeLabel = (cascade, t) => {
+  const normalized = normalizeCascade(cascade)
+  if(!normalized)
+    return undefined
+  const preset = PRESETS.find(preset => preset.id === getCascadePresetId(cascade))
+  return preset?.params ? t(preset.labelKey) : getCascadeMethodLabel(normalized.method, t)
+}

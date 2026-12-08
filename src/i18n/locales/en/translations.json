@@ -461,6 +461,7 @@
     "concepts_with_answers_and_set_members": "Concepts with their answers & set members",
     "concepts_with_answers_and_set_members_help": "Also covers each concept's mappings, answers, set members and child concepts, at every level.",
     "method": "Method",
+    "mappings_and_target_concepts": "Mappings and target concepts",
     "map_types": "Map Types",
     "exclude_map_types": "Exclude Map Types",
     "cascade_levels": "Levels",
