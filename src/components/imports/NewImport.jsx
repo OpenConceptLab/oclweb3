@@ -56,7 +56,7 @@ export class NewImport extends React.Component {
     })
   }
 
-  reset = () => this.setState(cloneDeep({...this.defaultState, type: this.state.type}))
+  reset = () => this.setState(cloneDeep({...this.defaultState, type: this.state.type, update_if_exists: this.state.update_if_exists}))
 
   canUseAdvanced = () => isStaffUser() || includes(this.state.permissions, 'users.bulk_import_advanced')
 
