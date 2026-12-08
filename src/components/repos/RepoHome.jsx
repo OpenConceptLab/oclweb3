@@ -16,7 +16,7 @@ import ProcessingBanner from './ProcessingBanner';
 import { useProcessingVersions } from '../../hooks/useProcessingState';
 import useDefaultExpansionProcessing from '../../hooks/useDefaultExpansionProcessing';
 import { PROCESSING_QUERY_PARAMS, isVersionProcessing } from './processingStages';
-import { dropVersion, toOwnerURI, currentUserHasAccess } from '../../common/utils';
+import { dropVersion, currentUserHasAccess } from '../../common/utils';
 import { getStoredId } from '../../common/uri';
 import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, RESOURCE_TABS } from '../../common/repoRoute';
 import { WHITE } from '../../common/colors';
@@ -42,6 +42,7 @@ import CollectionVersionsTab from './CollectionVersionsTab';
 import SourceVersionsTab from './SourceVersionsTab';
 import { getVersionChange } from './versionChange';
 import { isPanelReady } from './panelReady';
+import { fetchOwner, isVersionMissing } from './utils';
 import ReferenceHome from '../references/ReferenceHome'
 import AddReferencesDialog from '../collections/AddReferencesDialog'
 import ExpansionDropDown from './ExpansionDropDown';
@@ -213,18 +214,14 @@ const RepoHome = () => {
   const applyRepoData = (_repo, newStatus, sameRepoAsBefore, hasReleasedVersion) => {
     if(!aliveRef.current || hasLeftVersion())
       return
-    if(route.version && (newStatus !== 200 || !_repo?.url)) {
-      history.replace(buildRepoPath(route, {version: '', expansion: '', tab: '', resource: ''}))
-      return
-    }
-
     setStatus(newStatus)
     setLoading(false)
-    setRepoState({repo: _repo, repoRoute: route})
+    // without a repository there's nothing to choose a tab by, so the address keeps its own
+    setRepoState({repo: _repo, repoRoute: _repo?.url ? route : null})
     if(!isCollection)
       setContextRepo(_repo)
-    if(!sameRepoAsBefore)
-      fetchOwner()
+    if((!sameRepoAsBefore || !owner) && _repo?.owner_url)
+      fetchOwner(_repo).then(setOwner)
     const resolvingLatestVersion = !route.version && !route.resource
     if(!resolvingLatestVersion)
       fetchRepoSummary()
@@ -266,6 +263,11 @@ const RepoHome = () => {
     setExpansions([])
     setSelectedExpansion(false)
     APIService.new().overrideURL(getRepoFetchURL()).get(null, null, {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}, true).then(response => {
+      if(isVersionMissing(route, response)) {
+        if(aliveRef.current && !hasLeftVersion())
+          history.replace(buildRepoPath(route, {version: '', expansion: '', tab: '', resource: ''}))
+        return
+      }
       const newStatus = response?.status || response?.response?.status
       const _repo = response?.data || response?.response?.data || {}
       if(newStatus === 200)
@@ -329,12 +331,6 @@ const RepoHome = () => {
         setHeadVersion(_head)
         cacheVersion(_head)
       }
-    })
-  }
-
-  const fetchOwner = () => {
-    APIService.new().overrideURL(toOwnerURI(getURL())).get().then(response => {
-      setOwner(response?.data || {})
     })
   }
 

@@ -57,7 +57,7 @@ const usePins = owner => {
     const service = getService({type: ownerType, id: ownerId})
     if(!service)
       return setPins(false)
-    // the API refuses others' user pins, and a 401 would send an anonymous visitor to sign in
+    // the API refuses others' user pins
     if(!canUserViewPinsOf(getCurrentUser(), {type: ownerType, id: ownerId}))
       return setPins([])
     service.get().then(response => setPins(response?.data?.length ? response.data : []))
