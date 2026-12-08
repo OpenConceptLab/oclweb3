@@ -15,11 +15,11 @@ const getDescription = value => {
   return id && html.split(`id="${id}"`)[1].match(/>([^<]*)</)[1].replace('&#x27;', "'")
 }
 
-test('All Source Concepts & Mappings says what it covers, in each language', async () => {
+test('Concepts with their answers & set members says what it covers, in each language', async () => {
   const texts = new Set()
   for(const language of ['en', 'es', 'pt-BR', 'zh']) {
     await i18n.changeLanguage(language)
-    const { all_source_concepts_and_mappings_help: help } = loadModule(`i18n/locales/${language}/translations.json`).reference
+    const { concepts_with_answers_and_set_members_help: help } = loadModule(`i18n/locales/${language}/translations.json`).reference
     assert.equal(getDescription('sourcetoconcepts'), help)
     assert.equal(getDescription('none'), undefined)
     texts.add(help)

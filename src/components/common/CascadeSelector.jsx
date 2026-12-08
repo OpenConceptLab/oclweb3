@@ -15,7 +15,7 @@ import Tooltip from '@mui/material/Tooltip'
 import IconButton from '@mui/material/IconButton'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
 import CodeIcon from '@mui/icons-material/CodeOutlined'
-import { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest } from './cascadeRequest'
+import { PRESETS, DEFAULT_CUSTOM_PARAMS, CASCADE_METHODS, getCascadeRequest, getCascadeMethodLabel, getCascadeParamLabel } from './cascadeRequest'
 
 export const CascadePresetSelect = ({ value, onChange }) => {
   const { t } = useTranslation()
@@ -26,10 +26,10 @@ export const CascadePresetSelect = ({ value, onChange }) => {
     <React.Fragment>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <FormControl size="small" sx={{ minWidth: 220 }}>
-          <InputLabel>Cascade</InputLabel>
+          <InputLabel>{t('reference.cascade')}</InputLabel>
           <Select
             value={value}
-            label="Cascade"
+            label={t('reference.cascade')}
             aria-describedby={helpKey ? helpId : undefined}
             onChange={e => onChange(e.target.value)}
           >
@@ -87,20 +87,21 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
           }}
         >
           <FormControl size="small" fullWidth>
-            <InputLabel>Method</InputLabel>
+            <InputLabel>{t('reference.method')}</InputLabel>
             <Select
               value={customParams.method}
-              label="Method"
+              label={t('reference.method')}
               onChange={handleCustomParamChange('method')}
             >
-              <MenuItem value="sourcetoconcepts">sourcetoconcepts — traverse to target concepts</MenuItem>
-              <MenuItem value="sourcemappings">sourcemappings — mappings only</MenuItem>
+              {CASCADE_METHODS.map(method => (
+                <MenuItem key={method} value={method}>{getCascadeMethodLabel(method, t)}</MenuItem>
+              ))}
             </Select>
           </FormControl>
 
           <TextField
             size="small"
-            label="Map Types"
+            label={getCascadeParamLabel('map_types', t)}
             placeholder="e.g. Q-AND-A,CONCEPT-SET"
             value={customParams.map_types}
             onChange={handleCustomParamChange('map_types')}
@@ -110,7 +111,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
 
           <TextField
             size="small"
-            label="Exclude Map Types"
+            label={getCascadeParamLabel('exclude_map_types', t)}
             placeholder="e.g. SAME-AS"
             value={customParams.exclude_map_types}
             onChange={handleCustomParamChange('exclude_map_types')}
@@ -120,7 +121,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
 
           <TextField
             size="small"
-            label="Cascade Levels"
+            label={getCascadeParamLabel('cascade_levels', t)}
             placeholder="* or a number"
             value={customParams.cascade_levels}
             onChange={handleCustomParamChange('cascade_levels')}
@@ -130,7 +131,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
 
           <TextField
             size="small"
-            label="Return Map Types"
+            label={getCascadeParamLabel('return_map_types', t)}
             placeholder="* or specific types"
             value={customParams.return_map_types}
             onChange={handleCustomParamChange('return_map_types')}

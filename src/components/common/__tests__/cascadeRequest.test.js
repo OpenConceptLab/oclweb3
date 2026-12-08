@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest } = await import('../cascadeRequest.js')
+const { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest, getCascadePresetId } = await import('../cascadeRequest.js')
 
 // The cascade each preset sends in the request body. The references API reads the cascade only there,
 // and a bare method name cascades one level along every map type.
@@ -38,4 +38,18 @@ test('custom levels go as a number and map types as a list without spaces; blank
     getCascadeRequest('custom', params, false).cascade,
     {method: 'sourcemappings', map_types: 'Q-AND-A,CONCEPT-SET', exclude_map_types: 'SAME-AS', cascade_levels: 2}
   )
+})
+
+test('a saved cascade is the preset only when it says exactly what the preset sends', () => {
+  assert.equal(getCascadePresetId(undefined), 'none')
+  assert.equal(getCascadePresetId('sourcemappings'), 'sourcemappings')
+  assert.equal(getCascadePresetId(SENT.sourcetoconcepts), 'sourcetoconcepts')
+  assert.equal(getCascadePresetId({return_map_types: '*', cascade_levels: '*', map_types: 'Q-AND-A,CONCEPT-SET,', method: 'SourceToConcepts'}), 'sourcetoconcepts')
+  assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, map_types: 'Q-AND-A, CONCEPT-SET'}), 'custom')
+  assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, return_map_types: '*,'}), 'custom')
+  assert.equal(getCascadePresetId('sourcetoconcepts'), 'custom')
+  assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, map_types: 'SAME-AS'}), 'custom')
+  assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, exclude_map_types: 'SAME-AS'}), 'custom')
+  assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, cascade_hierarchy: false}), 'custom')
+  assert.equal(getCascadePresetId({method: 'sourcemappings', map_types: 'SAME-AS'}), 'custom')
 })
