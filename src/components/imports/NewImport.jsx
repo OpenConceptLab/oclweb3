@@ -241,24 +241,21 @@ export class NewImport extends React.Component {
                 {t('import.queue_id_helper_text')}
               </FormHelperText>
             </div>
-            {
-              !isNPM &&
-                <div className='col-xs-6 padding-0'>
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={update_if_exists}
-                        onChange={event => this.setFieldValue('update_if_exists', event.target.checked)}
-                        name='update_if_exists'
-                      />
-                    }
-                    label={t('import.update_if_exists_label')}
+            <div className='col-xs-6 padding-0'>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={update_if_exists}
+                    onChange={event => this.setFieldValue('update_if_exists', event.target.checked)}
+                    name='update_if_exists'
                   />
-                  <FormHelperText style={{marginTop: '-5px', marginLeft: '2px'}}>
-                    {t('import.update_if_exists_helper_text')}
-                  </FormHelperText>
-                </div>
-            }
+                }
+                label={t('import.update_if_exists_label')}
+              />
+              <FormHelperText style={{marginTop: '-5px', marginLeft: '2px'}}>
+                {t('import.update_if_exists_helper_text')}
+              </FormHelperText>
+            </div>
             {
               !isNPM &&
                 <div className='col-xs-6 padding-0'>
