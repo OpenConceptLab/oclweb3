@@ -14,6 +14,7 @@ import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import ProcessingBanner from './ProcessingBanner';
 import { useProcessingVersions } from '../../hooks/useProcessingState';
+import useDefaultExpansionProcessing from '../../hooks/useDefaultExpansionProcessing';
 import { PROCESSING_QUERY_PARAMS, isVersionProcessing } from './processingStages';
 import { dropVersion, currentUserHasAccess } from '../../common/utils';
 import { getStoredId } from '../../common/uri';
@@ -45,6 +46,7 @@ import { fetchOwner, isVersionMissing } from './utils';
 import ReferenceHome from '../references/ReferenceHome'
 import AddReferencesDialog from '../collections/AddReferencesDialog'
 import ExpansionDropDown from './ExpansionDropDown';
+import { getReleaseWait } from './defaultExpansion';
 import LimitNotice, { refreshNotices, showRefusalNotice } from '../common/LimitNotice';
 import { NoticeLocksProvider, LockTooltip, useNoticeLocks } from '../common/NoticeLocks';
 import { refreshNoticesWhenTaskEnds, useResourceNotices } from '../common/useNotices';
@@ -568,7 +570,8 @@ const RepoHome = () => {
       else if(response?.status === 202 || response?.detail === 'Already Queued' || response?.__all__ === 'Already Queued') {
         setAlert({severity: 'warning', message: t('errors.already_queued')})
       } else if(!showRefusalNotice(response)) {
-        setAlert({severity: 'error', message: response?.data?.detail || t('common.generic_error')})
+        // a refusal's body is the response here (not raw), as when a release waits for its expansion's build
+        setAlert({severity: 'error', message: response?.detail || response?.data?.detail || t('common.generic_error')})
       }
     })
   }
@@ -591,6 +594,23 @@ const RepoHome = () => {
   const processingTargets = React.useMemo(() => (repo?.url || repo?.version_url) ? [repo] : [], [repo])
   const { versions: [liveRepo] = [] } = useProcessingVersions(processingTargets)
   const currentRepo = liveRepo || repo
+  // Release waits for the version's default expansion to be built (getReleaseWait): on the page's menu, and in the
+  // edit form, for the version it edits, which a Versions row may open for another version
+  const canRelease = isCollection && isVersion && currentUserHasAccess()
+  // a released version is never waited on (getReleaseWait), so its default expansion isn't read
+  const readsDefault = version => (version && !version.released ? version : null)
+  const { processing: defaultProcessing, refresh: refreshDefaultProcessing } = useDefaultExpansionProcessing(canRelease ? readsDefault(currentRepo) : null)
+  const releaseWait = canRelease ? getReleaseWait(t, currentRepo, defaultProcessing) : null
+  // the versions an open edit form and release confirmation act on (a Versions row may open either for another
+  // version, and both can be open), each read when it opens
+  const toLiveVersion = target => (isCollection && target) ?
+    (target.version_url === currentRepo?.version_url ? currentRepo : target) : null
+  const formVersion = toLiveVersion(versionForm?.edit ? versionForm.version : null)
+  const { processing: formDefaultProcessing } = useDefaultExpansionProcessing(readsDefault(formVersion))
+  const formReleaseWait = formVersion ? getReleaseWait(t, formVersion, formDefaultProcessing) : null
+  const confirmVersion = toLiveVersion(releaseTarget || null)
+  const { processing: confirmDefaultProcessing } = useDefaultExpansionProcessing(readsDefault(confirmVersion))
+  const confirmReleaseWait = confirmVersion ? getReleaseWait(t, confirmVersion, confirmDefaultProcessing) : null
   // The repository's notices (OpenConceptLab/ocl_online#702), HEAD's and, on a version's page, that version's: a strip
   // at the top of the panel for the version shown while a state lasts, and locks on the edit actions they name
   // (NoticeLocks). The panel's contents are sized from --app-height, so inside it that is the page's height less the
@@ -658,6 +678,8 @@ const RepoHome = () => {
                 onDeleteRepoClick={() => setDeleteTarget(repo)}
                 onVersionEditClick={() => onVersionEditClick()}
                 onReleaseVersionClick={() => onReleaseVersionClick()}
+                releaseWait={releaseWait}
+                onActionsOpen={refreshDefaultProcessing}
               />
               <div className='padding-0 col-xs-12' style={{width: isSplitView ? '100%' : (showSummary ? 'calc(100% - 272px)' : 'calc(100% - 12px)')}}>
                 <CommonTabs TABS={tabs} value={tab} onChange={onTabChange} />
@@ -812,6 +834,7 @@ const RepoHome = () => {
               resourceType={isCollection ? 'collection' : 'source'}
               version={versionForm?.version || repo}
               expansions={versionForm?.expansions || []}
+              releaseWait={formReleaseWait}
               onClose={(postUpsert) => onVersionFormClose(postUpsert)}
             />
         }
@@ -840,7 +863,7 @@ const RepoHome = () => {
         }
         {
           Boolean(releaseTarget) &&
-            <ReleaseVersion open={releaseTarget} onClose={() => setReleaseTarget(false)} repo={getTargetVersion(releaseTarget)} onSubmit={onReleaseVersion} />
+            <ReleaseVersion open={releaseTarget} onClose={() => setReleaseTarget(false)} repo={getTargetVersion(releaseTarget)} onSubmit={onReleaseVersion} releaseWait={confirmReleaseWait} />
         }
       </div>
     </div>
