@@ -142,6 +142,14 @@ const Search = props => {
       didMount.current = true
   }, [decodeURIComponent(location.search)])
 
+  const lastRefreshKey = React.useRef(props.refreshKey)
+  React.useEffect(() => {
+    if(lastRefreshKey.current === props.refreshKey)
+      return
+    lastRefreshKey.current = props.refreshKey
+    fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
+  }, [props.refreshKey])
+
   React.useEffect(() => {
     highlight()
   }, [result])

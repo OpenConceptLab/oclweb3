@@ -32,6 +32,7 @@ import ConceptForm from '../concepts/ConceptForm';
 import MappingForm from '../mappings/MappingForm';
 import Error40X from '../errors/Error40X';
 import RepoSummary from './RepoSummary'
+import { hasCountedNewItem } from './summaryCounts'
 import RepoAbout from './RepoAbout'
 import { hasAboutContent } from './aboutSections'
 import { getFallbackTab } from './tabFallback'
@@ -53,6 +54,7 @@ import { refreshNoticesWhenTaskEnds, useResourceNotices } from '../common/useNot
 import usePublishedHeight from '../common/usePublishedHeight';
 
 const DEFAULT_VERSIONS_PAGE_SIZE = 10
+const SUMMARY_RECOUNT_DELAYS = [1000, 2000, 4000, 8000]
 
 const AddReferencesButton = ({ onClick }) => {
   const { t } = useTranslation()
@@ -499,11 +501,32 @@ const RepoHome = () => {
     }
   }
 
-  const onResourceFormClose = (setForm, saved) => {
+  const refreshSummaryAfterSave = resource => {
+    const before = repoSummary
+    const request = ++summaryRequestRef.current
+    const attempt = retry => {
+      if(!aliveRef.current || request !== summaryRequestRef.current)
+        return
+      APIService.new().overrideURL(getURL()).appendToUrl('summary/').get(null, null, {verbose: true}, true).then(response => {
+        if(!aliveRef.current || hasLeftVersion() || request !== summaryRequestRef.current)
+          return
+        const summary = response?.data
+        if(summary) {
+          setRepoSummary(summary)
+          setRepoSummaryFailed(false)
+        }
+        if(retry < SUMMARY_RECOUNT_DELAYS.length && !hasCountedNewItem(before, summary, resource))
+          setTimeout(() => attempt(retry + 1), SUMMARY_RECOUNT_DELAYS[retry])
+      })
+    }
+    attempt(0)
+  }
+
+  const onResourceFormClose = (setForm, resource, saved) => {
     setForm(false)
     if(saved?.url) {
       setSearchReloadKey(key => key + 1)
-      fetchRepoSummary()
+      refreshSummaryAfterSave(resource)
     }
   }
 
@@ -709,7 +732,8 @@ const RepoHome = () => {
                 {
                   _canRenderSearch &&
                     <Search
-                      key={`${getSearchURL()}-${searchReloadKey}`}
+                      key={getSearchURL()}
+                      refreshKey={searchReloadKey}
                       loading={loading}
                       summary={repoSummary || repo?.summary}
                       resource={tab}
@@ -828,11 +852,11 @@ const RepoHome = () => {
         }
         {
           conceptForm &&
-            <ConceptForm t={t} repoSummary={repoSummary} copyFrom={conceptForm?.copyFrom} source={repo} repo={repo} onClose={saved => onResourceFormClose(setConceptForm, saved)} />
+            <ConceptForm t={t} repoSummary={repoSummary} copyFrom={conceptForm?.copyFrom} source={repo} repo={repo} onClose={saved => onResourceFormClose(setConceptForm, 'concepts', saved)} />
         }
         {
           mappingForm &&
-            <MappingForm t={t} repoSummary={repoSummary} copyFrom={mappingForm?.copyFrom} selectedConcepts={mappingForm?.selectedConcepts} source={repo} repo={repo} onClose={saved => onResourceFormClose(setMappingForm, saved)} />
+            <MappingForm t={t} repoSummary={repoSummary} copyFrom={mappingForm?.copyFrom} selectedConcepts={mappingForm?.selectedConcepts} source={repo} repo={repo} onClose={saved => onResourceFormClose(setMappingForm, 'mappings', saved)} />
         }
         {
           versionForm &&
