@@ -7,14 +7,18 @@ const APIService = loadModule('services/APIService').default
 const { NewImport } = loadModule('components/imports/NewImport')
 
 // A NewImport whose state changes at once, and the request its uploads send: {url, query}
-const getComponent = () => {
+const getComponent = response => {
   const request = {}
   const service = {
     overrideURL: url => { request.url = url; return service },
     appendToUrl: () => service,
-    post: (data, token, headers, query) => { request.query = query; return new Promise(() => {}) },
+    post: (data, token, headers, query) => {
+      request.query = query
+      request.done = response ? Promise.resolve(response) : new Promise(() => {})
+      return request.done
+    },
   }
-  const component = new NewImport({t: key => key})
+  const component = new NewImport({t: key => key, onUploadSuccess: () => {}})
   component.context = {setAlert: () => {}}
   component.setState = (state, callback) => { component.state = {...component.state, ...state}; callback?.() }
   component.upload = () => {
@@ -26,6 +30,12 @@ const getComponent = () => {
       APIService.new = originalNew
     }
     return [request.url, request.query]
+  }
+  component.uploadAndWait = async () => {
+    const sent = component.upload()
+    await request.done
+    await Promise.resolve()
+    return sent
   }
   return component
 }
@@ -72,6 +82,26 @@ test('a package import shows Update Existing, and sends what it is set to', () =
 
     assert.equal(findByName(component.render(), 'update_if_exists').props.checked, false)
     assert.deepEqual(component.upload(), ['/importers/bulk-import/', {update_if_exists: 'false'}])
+  } finally {
+    delete globalThis.localStorage
+  }
+})
+
+test('Update Existing stays off for the next import', async t => {
+  t.mock.method(globalThis, 'setTimeout', () => {})
+  globalThis.localStorage = {user: JSON.stringify({is_staff: true})}
+  try {
+    const component = getComponent({status: 202})
+    component.onFileSelected({name: 'concepts.json', size: 1})
+    findByName(component.render(), 'update_if_exists').props.onChange({target: {checked: false}})
+
+    assert.deepEqual(await component.uploadAndWait(), ['/importers/bulk-import-parallel-inline/', {update_if_exists: 'false'}])
+    assert.equal(component.state.file, null)
+    assert.equal(findByName(component.render(), 'update_if_exists').props.checked, false)
+
+    component.onFileSelected({name: 'more-concepts.json', size: 1})
+    assert.deepEqual(await component.uploadAndWait(), ['/importers/bulk-import-parallel-inline/', {update_if_exists: 'false'}])
+    assert.equal(findByName(component.render(), 'update_if_exists').props.checked, false)
   } finally {
     delete globalThis.localStorage
   }
