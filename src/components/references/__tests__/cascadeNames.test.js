@@ -28,7 +28,7 @@ for(const language of ['en', 'es', 'pt-BR', 'zh']) {
     assert.ok(render(CascadePresetSelect, {value: 'sourcetoconcepts', onChange: () => {}}).includes(presetName))
     assert.ok(details(preset).includes(cell(presetName)))
     assert.ok(details({...preset, cascade_levels: '*', method: 'SourceToConcepts'}).includes(cell(presetName)))
-    for(const cascade of [custom, 'sourcetoconcepts', {...preset, cascade_hierarchy: false}]) {
+    for(const cascade of [custom, 'sourcetoconcepts', {...preset, cascade_hierarchy: false}, {...preset, map_types: 'Q-AND-A, CONCEPT-SET'}]) {
       const html = details(cascade)
       assert.ok(html.includes(cell(methodName)))
       assert.ok(!html.includes(presetName))

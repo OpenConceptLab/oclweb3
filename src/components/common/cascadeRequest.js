@@ -89,9 +89,15 @@ const normalizeCascade = cascade => {
   const params = typeof cascade === 'string' ? {method: cascade} : {...cascade}
   if(!params.method)
     return undefined
-  const known = toCascade({...params, method: String(params.method).toLowerCase()})
-  ;['method', 'cascade_levels', ...MAP_TYPE_KEYS].forEach(key => delete params[key])
-  return {...params, ...known}
+  params.method = String(params.method).toLowerCase()
+  MAP_TYPE_KEYS.forEach(key => {
+    const mapTypes = String(params[key] ?? '').split(',').filter(Boolean).join(',')
+    if(mapTypes)
+      params[key] = mapTypes
+    else
+      delete params[key]
+  })
+  return params
 }
 
 const sortedEntries = cascade => JSON.stringify(Object.entries(cascade).sort(([a], [b]) => a.localeCompare(b)))
