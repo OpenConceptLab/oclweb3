@@ -87,7 +87,7 @@ test('unknown kinds, tones and scope types are dropped', () => {
 })
 
 test('locks keep only oclapi2 write actions, once each', () => {
-  assert.deepEqual(WRITE_ACTIONS, ['edit', 'publish', 'delete', 'make_private'])
+  assert.deepEqual(WRITE_ACTIONS, ['edit', 'publish', 'delete', 'make_private', 'set_banner'])
   assert.deepEqual(normalizeNotice({...NOTICE, locks: ['edit', 'edit', 'export', 'delete']}).locks, ['edit', 'delete'])
   assert.equal(normalizeNotice({...NOTICE, locks: 'edit'}).locks, undefined)
 })
@@ -172,6 +172,8 @@ test('an entry point is locked only when every action it can take is locked', ()
   assert.equal(isEntryPointLocked(['delete'], 'cloneToSource'), false)
   // converting references is an edit (its preview isn't asked about, so it has no entry)
   assert.equal(isEntryPointLocked(['edit'], 'convertReferences'), true)
+  assert.equal(isEntryPointLocked(['set_banner'], 'uploadOrgBanner'), true)
+  assert.equal(isEntryPointLocked(['edit'], 'uploadOrgBanner'), false)
   Object.values(ENTRY_POINT_ACTIONS).forEach(actions => actions.forEach(action => assert.ok(WRITE_ACTIONS.includes(action), action)))
 })
 

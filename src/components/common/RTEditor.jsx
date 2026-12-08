@@ -17,11 +17,13 @@ class RTEditor extends React.Component {
       this.setState({value: sanitizeForEditor(this.props.defaultValue)})
   }
 
-  onChange = value => this.setState({value: value}, () => this.props.onChange(value))
+  // The editor also rewrites the HTML it's given as its own. Only what's edited is a change, so text that's left alone
+  // is saved as it was.
+  onChange = (value, delta, source) => this.setState({value: value}, () => source === 'user' && this.props.onChange(value))
 
   render() {
     const { value } = this.state;
-    const { label, placeholder } = this.props
+    const { label, placeholder, readOnly } = this.props
     return (
       <React.Fragment>
         {
@@ -37,6 +39,7 @@ class RTEditor extends React.Component {
             modules={RTEditor.modules}
             onChange={this.onChange}
             placeholder={placeholder}
+            readOnly={readOnly}
           />
         </div>
       </React.Fragment>
