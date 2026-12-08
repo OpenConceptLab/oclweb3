@@ -23,7 +23,7 @@ import NamespaceDropdown from '../url-registry/NamespaceDropdown'
 // The API counts import sizes in KB of 1024 bytes: 500 -> '500 KB', 51200 -> '50 MB'
 const formatSizeKB = kb => kb >= 1024 ? `${round(kb / 1024, 1)} MB` : `${kb} KB`
 
-class NewImport extends React.Component {
+export class NewImport extends React.Component {
   static contextType = OperationsContext;
 
   constructor(props) {
@@ -164,6 +164,9 @@ class NewImport extends React.Component {
     return service
   }
 
+  // Every way to import sends the choice: the API updates what exists unless told not to
+  getQuery = () => ({update_if_exists: this.state.update_if_exists ? 'true' : 'false'})
+
   getHeaders() {
     const { type } = this.state
     if(type !== 'json')
@@ -176,7 +179,7 @@ class NewImport extends React.Component {
     const { setAlert } = this.context;
     const { t } = this.props
     this.setState({isUploading: true}, () => {
-      this.getService().post(this.getPayload(), null, this.getHeaders()).then(res => {
+      this.getService().post(this.getPayload(), null, this.getHeaders(), this.getQuery()).then(res => {
         const quotaError = getQuotaError(res)
         this.setState({isUploading: false, quotaError}, () => {
           setTimeout(this.props.onUploadSuccess, 2500)
@@ -241,24 +244,21 @@ class NewImport extends React.Component {
                 {t('import.queue_id_helper_text')}
               </FormHelperText>
             </div>
-            {
-              !isNPM &&
-                <div className='col-xs-6 padding-0'>
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={update_if_exists}
-                        onChange={event => this.setFieldValue('update_if_exists', event.target.checked)}
-                        name='update_if_exists'
-                      />
-                    }
-                    label={t('import.update_if_exists_label')}
+            <div className='col-xs-6 padding-0'>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={update_if_exists}
+                    onChange={event => this.setFieldValue('update_if_exists', event.target.checked)}
+                    name='update_if_exists'
                   />
-                  <FormHelperText style={{marginTop: '-5px', marginLeft: '2px'}}>
-                    {t('import.update_if_exists_helper_text')}
-                  </FormHelperText>
-                </div>
-            }
+                }
+                label={t('import.update_if_exists_label')}
+              />
+              <FormHelperText style={{marginTop: '-5px', marginLeft: '2px'}}>
+                {t('import.update_if_exists_helper_text')}
+              </FormHelperText>
+            </div>
             {
               !isNPM &&
                 <div className='col-xs-6 padding-0'>
