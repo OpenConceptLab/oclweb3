@@ -11,3 +11,16 @@ export const getResourceCounts = (repo, summary, resource) => {
   const isCollection = (repo?.type || '').startsWith('Collection')
   return {active: isCollection ? false : toCount(repo?.summary?.[`active_${resource}`]), retired: false, total: false}
 }
+
+const getStoredTotal = (summary, resource) => {
+  const counts = summary?.[resource]
+  if(!counts || !Number.isInteger(counts.active))
+    return false
+  return counts.active + (counts.retired || 0)
+}
+
+export const hasCountedNewItem = (before, after, resource) => {
+  const previous = getStoredTotal(before, resource)
+  const current = getStoredTotal(after, resource)
+  return previous !== false && current !== false && current > previous
+}

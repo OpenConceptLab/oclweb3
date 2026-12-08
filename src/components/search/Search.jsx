@@ -135,12 +135,15 @@ const Search = props => {
       setQueryParamsInState(true, true)
   }, [props.url, props.loading])
 
+  const lastRefreshKey = React.useRef(props.refreshKey)
   React.useEffect(() => {
+    const refreshed = lastRefreshKey.current !== props.refreshKey
+    lastRefreshKey.current = props.refreshKey
     if(didMount.current)
-      setQueryParamsInState()
+      setQueryParamsInState(refreshed)
     else
       didMount.current = true
-  }, [decodeURIComponent(location.search)])
+  }, [decodeURIComponent(location.search), props.refreshKey])
 
   React.useEffect(() => {
     highlight()

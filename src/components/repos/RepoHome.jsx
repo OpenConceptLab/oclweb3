@@ -18,7 +18,7 @@ import useDefaultExpansionProcessing from '../../hooks/useDefaultExpansionProces
 import { PROCESSING_QUERY_PARAMS, isVersionProcessing } from './processingStages';
 import { dropVersion, currentUserHasAccess } from '../../common/utils';
 import { getStoredId } from '../../common/uri';
-import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, RESOURCE_TABS } from '../../common/repoRoute';
+import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, toScopedItemPath, RESOURCE_TABS } from '../../common/repoRoute';
 import { WHITE } from '../../common/colors';
 
 import { OperationsContext } from '../app/LayoutContext';
@@ -32,6 +32,7 @@ import ConceptForm from '../concepts/ConceptForm';
 import MappingForm from '../mappings/MappingForm';
 import Error40X from '../errors/Error40X';
 import RepoSummary from './RepoSummary'
+import { hasCountedNewItem } from './summaryCounts'
 import RepoAbout from './RepoAbout'
 import { hasAboutContent } from './aboutSections'
 import { getFallbackTab } from './tabFallback'
@@ -53,6 +54,7 @@ import { refreshNoticesWhenTaskEnds, useResourceNotices } from '../common/useNot
 import usePublishedHeight from '../common/usePublishedHeight';
 
 const DEFAULT_VERSIONS_PAGE_SIZE = 10
+const SUMMARY_RECOUNT_DELAYS = [1000, 2000, 4000, 8000]
 
 const AddReferencesButton = ({ onClick }) => {
   const { t } = useTranslation()
@@ -499,6 +501,40 @@ const RepoHome = () => {
     }
   }
 
+  const refreshSummaryAfterSave = resource => {
+    const before = repoSummary
+    let shown = repoSummary
+    const request = ++summaryRequestRef.current
+    const attempt = retry => {
+      if(!aliveRef.current || request !== summaryRequestRef.current)
+        return
+      APIService.new().overrideURL(getURL()).appendToUrl('summary/').get(null, null, {verbose: true}, true).then(response => {
+        if(!aliveRef.current || hasLeftVersion() || request !== summaryRequestRef.current)
+          return
+        const summary = response?.data
+        if(summary) {
+          shown = summary
+          setRepoSummary(summary)
+          setRepoSummaryFailed(false)
+        } else if(!shown)
+          setRepoSummaryFailed(true)
+        if(retry < SUMMARY_RECOUNT_DELAYS.length && !hasCountedNewItem(before, summary, resource))
+          setTimeout(() => attempt(retry + 1), SUMMARY_RECOUNT_DELAYS[retry])
+      })
+    }
+    attempt(0)
+  }
+
+  const getSavedItemPath = saved => toScopedItemPath(saved?.url, route)
+
+  const onResourceFormClose = (setForm, resource, saved) => {
+    setForm(false)
+    if(saved?.url) {
+      setSearchReloadKey(key => key + 1)
+      refreshSummaryAfterSave(resource)
+    }
+  }
+
   const onCreateVersionClick = () => {
     closeItem()
     setConceptForm(false)
@@ -701,7 +737,8 @@ const RepoHome = () => {
                 {
                   _canRenderSearch &&
                     <Search
-                      key={`${getSearchURL()}-${searchReloadKey}`}
+                      key={getSearchURL()}
+                      refreshKey={searchReloadKey}
                       loading={loading}
                       summary={repoSummary || repo?.summary}
                       resource={tab}
@@ -820,11 +857,11 @@ const RepoHome = () => {
         }
         {
           conceptForm &&
-            <ConceptForm t={t} repoSummary={repoSummary} copyFrom={conceptForm?.copyFrom} source={repo} repo={repo} onClose={() => setConceptForm(false)} />
+            <ConceptForm t={t} repoSummary={repoSummary} copyFrom={conceptForm?.copyFrom} source={repo} repo={repo} onClose={saved => onResourceFormClose(setConceptForm, 'concepts', saved)} getSavedItemPath={getSavedItemPath} />
         }
         {
           mappingForm &&
-            <MappingForm t={t} repoSummary={repoSummary} copyFrom={mappingForm?.copyFrom} selectedConcepts={mappingForm?.selectedConcepts} source={repo} repo={repo} onClose={() => setMappingForm(false)} />
+            <MappingForm t={t} repoSummary={repoSummary} copyFrom={mappingForm?.copyFrom} selectedConcepts={mappingForm?.selectedConcepts} source={repo} repo={repo} onClose={saved => onResourceFormClose(setMappingForm, 'mappings', saved)} getSavedItemPath={getSavedItemPath} />
         }
         {
           versionForm &&

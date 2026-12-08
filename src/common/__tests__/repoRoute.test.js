@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { REPO_ROUTE_PATHS, parseRepoPath, buildRepoPath, getSourceURI, withSourceURI } = await import('../repoRoute.js')
+const { REPO_ROUTE_PATHS, parseRepoPath, buildRepoPath, getSourceURI, withSourceURI, toScopedItemPath } = await import('../repoRoute.js')
 const { default: { matchPath } } = await import('react-router-dom')
 
 const matches = path => Boolean(matchPath(path, {path: REPO_ROUTE_PATHS, exact: true}))
@@ -45,4 +45,17 @@ test('the source of the open item is read from the address and kept or left in i
   assert.equal(withSourceURI('', '/orgs/O/sources/B/'), '?uri=/orgs/O/sources/B/')
   assert.equal(withSourceURI('?uri=/orgs/O/sources/B/&q=a%20b', ''), '?q=a%20b')
   assert.equal(withSourceURI('?uri=/orgs/O/sources/B/', ''), '')
+})
+
+test('a saved item opens under HEAD when the page is on HEAD', () => {
+  const route = parseRepoPath('/orgs/CIEL/sources/CIEL/HEAD/concepts/')
+  assert.equal(toScopedItemPath('/orgs/CIEL/sources/CIEL/concepts/123/', route), '/orgs/CIEL/sources/CIEL/HEAD/concepts/123/')
+  assert.equal(toScopedItemPath('/users/me/sources/S/mappings/9/', parseRepoPath('/users/me/sources/S/HEAD/mappings/')), '/users/me/sources/S/HEAD/mappings/9/')
+  assert.ok(matches(toScopedItemPath('/orgs/CIEL/sources/CIEL/concepts/123/', route)))
+})
+
+test('a saved item keeps its own URL off HEAD or when it already names HEAD', () => {
+  assert.equal(toScopedItemPath('/orgs/CIEL/sources/CIEL/concepts/123/', parseRepoPath('/orgs/CIEL/sources/CIEL/concepts/')), '/orgs/CIEL/sources/CIEL/concepts/123/')
+  assert.equal(toScopedItemPath('/orgs/CIEL/sources/CIEL/concepts/123/', parseRepoPath('/orgs/CIEL/sources/CIEL/v1/concepts/')), '/orgs/CIEL/sources/CIEL/concepts/123/')
+  assert.equal(toScopedItemPath('/orgs/CIEL/sources/CIEL/HEAD/concepts/123/', parseRepoPath('/orgs/CIEL/sources/CIEL/HEAD/')), '/orgs/CIEL/sources/CIEL/HEAD/concepts/123/')
 })
