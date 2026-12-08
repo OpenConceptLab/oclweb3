@@ -970,6 +970,7 @@
     "view_processing_details": "View details",
     "action_disabled_while_processing": "Unavailable while this version is processing",
     "action_disabled_until_seeded": "Available once concepts and mappings finish seeding",
+    "release_waits_for_expansion": "Available once this version's expansion is built",
     "action_disabled_until_changelog_ready": "Available once the changelog finishes computing",
     "clear_processing": "Clear Processing",
     "clear_processing_title": "{{resourceType}}: {{resourceId}}",

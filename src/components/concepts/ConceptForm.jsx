@@ -791,6 +791,7 @@ class ConceptForm extends FormComponent  {
           open={Boolean(quotaError)}
           onClose={() => this.setState({quotaError: null})}
           errorCode={quotaError?.errorCode}
+          limit={quotaError?.limit}
           meter={quotaError?.meter}
           notice={quotaError?.notice}
           surface='tbv3_change_comment'
