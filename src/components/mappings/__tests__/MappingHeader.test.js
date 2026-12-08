@@ -26,29 +26,29 @@ await i18n.changeLanguage('en')
 const SOURCE = '/orgs/WHO/sources/Labs/'
 const MAPPING = {id: '7', url: `${SOURCE}mappings/7/`}
 
-// Whether the header offers its Actions menu, to someone who can edit the mapping's source
-const hasActions = (version, isExactVersion) => {
+// What the header shows someone who can edit the mapping's source: [whether it offers its Actions menu, and the way to
+// HEAD it gives that menu, or undefined when it renders no menu]
+const actionsOf = (version, isExactVersion) => {
   const warn = console.error
   // the server render React's tests use can't run MUI's layout effects, and says so
   console.error = (message, ...rest) => String(message).includes('useLayoutEffect') || warn(message, ...rest)
+  menuProps = undefined
   try {
-    return renderToStaticMarkup(createElement(MappingHeader, {
+    const html = renderToStaticMarkup(createElement(MappingHeader, {
       mapping: MAPPING, repo: {source_type: 'Dictionary', version, url: SOURCE}, isExactVersion, detailsLoaded: true
-    })).includes('id="mapping-actions"')
+    }))
+    return [html.includes('id="mapping-actions"'), menuProps?.headOf]
   } finally {
     console.error = warn
   }
 }
 
 test('a version of a mapping opened from a release keeps the menu, for its way to HEAD', () => {
-  assert.equal(hasActions('v1', true), true)
-  assert.equal(menuProps.headOf, SOURCE)
-  assert.equal(hasActions('v1', false), true)
-  assert.equal(menuProps.headOf, SOURCE)
+  assert.deepEqual(actionsOf('v1', true), [true, SOURCE])
+  assert.deepEqual(actionsOf('v1', false), [true, SOURCE])
 })
 
 test('on HEAD, the menu is for the mapping itself, not for a version of it', () => {
-  assert.equal(hasActions('HEAD', false), true)
-  assert.equal(menuProps.headOf, false)
-  assert.equal(hasActions('HEAD', true), false)
+  assert.deepEqual(actionsOf('HEAD', false), [true, false])
+  assert.deepEqual(actionsOf('HEAD', true), [false, undefined])
 })
