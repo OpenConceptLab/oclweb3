@@ -1,9 +1,9 @@
-import { getResourceIdFromUrl, toParentURI } from '../../common/uri.js'
+import { getResourceIdFromUrl, getStoredId, toParentURI } from '../../common/uri.js'
 
 // A panel builds its request while its state still holds the concept it showed before, so the new selection comes first.
-// Its id also comes before the URL's, which a version URL or a concept with the id "concepts" can't give correctly.
+// Its stored ID also comes before the URL's, which a version URL or a concept with the id "concepts" can't give correctly.
 export const getRequestedConceptId = (url, selected, loaded) =>
-  selected?.id || getResourceIdFromUrl(url, 'concepts') || loaded?.id
+  (selected?.id && getStoredId(selected, 'concepts')) || getResourceIdFromUrl(url, 'concepts') || (loaded?.id && getStoredId(loaded, 'concepts'))
 
 // The repo version to read from, when the requested concept belongs to the repo at parentURL
 export const getRequestedRepoVersion = (parentURL, selected, loaded) => {
