@@ -686,10 +686,11 @@ const CollectionVersionsTab = ({
     const expansions = expansionsByVersion[getVersionKey(version)] || [];
     // by the URL the version names, so a status read before its expansions are in counts
     const defaultExpansion = findDefaultExpansion(version, expansions) || { url: version.expansion_url };
+    const defaultProcessing = Boolean(version.expansion_url) && getExpansionProcessingState(defaultExpansion) === 'processing';
     return getVersionMenuItems({
       t, version, expansions, hasAccess, lockFor,
       // HEAD is never released, so it waits for nothing
-      releaseWait: isHeadVersion(version) ? null : getReleaseWait(t, version, Boolean(version.expansion_url) && getExpansionProcessingState(defaultExpansion) === 'processing'),
+      releaseWait: isHeadVersion(version) ? null : getReleaseWait(t, version, defaultProcessing, Boolean(defaultExpansion.build_failed_at)),
       on: {
         explore: onVersionChange,
         viewAttributes: setAttributesVersion,

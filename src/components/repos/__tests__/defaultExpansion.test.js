@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait } = await import('../defaultExpansion.js')
+const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseError, getReleaseWait } = await import('../defaultExpansion.js')
 
 const t = key => key
 const V1 = '/orgs/OCL/collections/Panel/v1/'
@@ -68,4 +68,26 @@ test('Un-Release never waits, and no version is no wait', () => {
   assert.equal(getReleaseWait(t, {...NONE, autoexpand: true, expansion_url: FIRST.url, released: true}, true), null)
   assert.equal(getReleaseWait(t, null, true), null)
   assert.equal(getReleaseWait(t, undefined, false), null)
+})
+
+const REBUILD = 'repo.release_waits_for_rebuild'
+
+test('Release waits for a rebuild while the default expansion failed its last build, and not once a rebuild succeeds', () => {
+  const version = {...NONE, autoexpand: true, expansion_url: FIRST.url}
+  assert.equal(getReleaseWait(t, version, false, true), REBUILD)
+  assert.equal(getReleaseWait(t, version, false, false), null)
+  // the rebuild itself is the build Release waits for
+  assert.equal(getReleaseWait(t, version, true, true), WAIT)
+})
+
+test('a failed build never holds Un-Release, nor a version that names no default', () => {
+  assert.equal(getReleaseWait(t, {...NONE, expansion_url: FIRST.url, released: true}, false, true), null)
+  assert.equal(getReleaseWait(t, NONE, false, true), null)
+})
+
+test("a refused release says the API's reason, and a generic error only without one", () => {
+  const reason = "This version's expansion failed to build. Rebuild it, then release the version."
+  assert.equal(getReleaseError(t, {detail: reason}), reason)
+  assert.equal(getReleaseError(t, {data: {detail: reason}}), reason)
+  assert.equal(getReleaseError(t, 'Network Error'), 'common.generic_error')
 })

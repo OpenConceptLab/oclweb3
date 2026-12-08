@@ -562,6 +562,7 @@
     "action_disabled_while_processing": "版本处理期间不可用",
     "action_disabled_until_seeded": "概念和映射填充完成后可用",
     "release_waits_for_expansion": "此版本的扩展构建完成后可用",
+    "release_waits_for_rebuild": "此版本的扩展构建失败。请先重建，然后发布该版本。",
     "action_disabled_until_changelog_ready": "变更日志计算完成后可用",
     "clear_processing": "清除处理状态",
     "clear_processing_title": "{{resourceType}}：{{resourceId}}",

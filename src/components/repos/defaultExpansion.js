@@ -16,8 +16,13 @@ const isDefaultExpansionBuilding = (version, isDefaultProcessing) => version?.ex
   Boolean(isDefaultProcessing) :
   Boolean(version?.autoexpand && version?.is_processing)
 
-// Why Release waits on this version, or null when it doesn't. Un-Release never waits.
-export const getReleaseWait = (t, version, isDefaultProcessing) =>
-  (!version?.released && isDefaultExpansionBuilding(version, isDefaultProcessing)) ?
-    t('repo.release_waits_for_expansion') :
-    null
+// Why Release waits on this version, or null when it doesn't. Un-Release never waits. Once built, a default whose
+// last build failed (isDefaultBuildFailed: its build_failed_at) waits for a rebuild.
+export const getReleaseWait = (t, version, isDefaultProcessing, isDefaultBuildFailed = false) => {
+  if(version?.released) return null
+  if(isDefaultExpansionBuilding(version, isDefaultProcessing)) return t('repo.release_waits_for_expansion')
+  return (version?.expansion_url && isDefaultBuildFailed) ? t('repo.release_waits_for_rebuild') : null
+}
+
+// What a refused release says: the API's reason (its body is the response here), or a generic error
+export const getReleaseError = (t, response) => response?.detail || response?.data?.detail || t('common.generic_error')

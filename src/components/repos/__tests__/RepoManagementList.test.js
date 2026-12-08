@@ -14,6 +14,7 @@ globalThis.window = {location: {pathname: '/orgs/OCL/collections/C/v1/', href: '
 const i18n = loadModule('i18n/config').default
 const { NoticeLocksProvider } = loadModule('components/common/NoticeLocks')
 const RepoManagementList = loadComponent('components/repos/RepoManagementList')
+const { getReleaseWait } = loadModule('components/repos/defaultExpansion')
 await i18n.changeLanguage('en')
 
 const WAIT = "Available once this version's expansion is built"
@@ -65,4 +66,11 @@ test('Release is the same element, in one tooltip, waiting or not', () => {
   const elementsOf = releaseWait => getReleaseMarkup({releaseWait}).replace(/<svg.*?<\/svg>/g, '').match(/<\w+/g)
   assert.deepEqual(elementsOf(WAIT), elementsOf(null))
   assert.equal(getReleaseMarkup({releaseWait: WAIT}).split('<li')[0].match(/<span/g).length, 1)
+})
+
+test("Release is disabled, with the API's reason, while the version's expansion failed its last build", () => {
+  const version = {...V1, expansion_url: `${V1.version_url}expansions/e1/`}
+  const REBUILD = "This version's expansion failed to build. Rebuild it, then release the version."
+  assert.deepEqual(getReleaseItem({repo: version, releaseWait: getReleaseWait(i18n.t, version, false, true)}), ['Release Version', true, REBUILD, REBUILD])
+  assert.deepEqual(getReleaseItem({repo: version, releaseWait: getReleaseWait(i18n.t, version, false, false)}), ['Release Version', false, null, null])
 })

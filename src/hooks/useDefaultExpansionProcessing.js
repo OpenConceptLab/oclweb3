@@ -8,6 +8,29 @@ export const readProcessing = url => APIService.new().overrideURL(`${url}process
   .then(response => (response?.status === 200 ? parseProcessingValue(response.data) : null))
   .catch(() => null);
 
+// Whether the expansion at `url` last failed to build, from its build_failed_at; null when the read fails
+export const readBuildFailed = url => APIService.new().overrideURL(url).get(null, null, null, true)
+  .then(response => (response?.status === 200 ? Boolean(response.data?.build_failed_at) : null))
+  .catch(() => null);
+
+// processing/ has no build_failed_at, so the expansion itself is read once it isn't processing
+export const readBuildState = url => readProcessing(url).then(processing => (
+  processing === false ?
+    readBuildFailed(url).then(buildFailed => ({ processing, buildFailed })) :
+    { processing, buildFailed: null }
+));
+
+// what failed to read keeps the last answer; with none yet it counts as built, so nothing waits on a failed request
+export const nextBuildState = (prev, url, { processing, buildFailed }) => {
+  const last = prev.url === url ? prev : { processing: false, buildFailed: false };
+  return {
+    url,
+    processing: processing === null ? last.processing : processing,
+    buildFailed: buildFailed === null ? last.buildFailed : buildFailed,
+    confirmed: true,
+  };
+};
+
 // Whether the default expansion a collection version names is processing, for what waits for its build
 // (getReleaseWait). It's read whenever the version it's given names one, and until that read answers it counts as
 // processing; again on refresh(), as when a menu opens, since a rebuild can start elsewhere meanwhile; and then on the
@@ -18,20 +41,14 @@ const useDefaultExpansionProcessing = version => {
   const urlRef = React.useRef(url);
   urlRef.current = url;
   // the last answer read, and whether it's been answered since this visit to its version began
-  const [read, setRead] = React.useState({ url: null, processing: false, confirmed: false });
+  const [read, setRead] = React.useState({ url: null, processing: false, buildFailed: false, confirmed: false });
 
   const refresh = React.useCallback(() => {
     const target = urlRef.current;
     if(!target) return;
-    readProcessing(target).then(processing => {
+    readBuildState(target).then(state => {
       if(urlRef.current !== target) return;
-      // a failed read keeps the last answer, and polling goes on; with none yet, it counts as built, so nothing waits on
-      // a request that failed
-      setRead(prev => {
-        if(processing !== null) return { url: target, processing, confirmed: true };
-        return prev.url === target ? { ...prev, confirmed: true } :
-          { url: target, processing: false, confirmed: true };
-      });
+      setRead(prev => nextBuildState(prev, target, state));
     });
   }, []);
 
@@ -41,14 +58,16 @@ const useDefaultExpansionProcessing = version => {
     refresh();
   }, [url, refresh]);
 
-  const processing = Boolean(url) && (read.url !== url || !read.confirmed || read.processing);
+  const current = Boolean(url) && read.url === url && read.confirmed;
+  const processing = Boolean(url) && (!current || read.processing);
+  const buildFailed = current && !read.processing && read.buildFailed;
   React.useEffect(() => {
     if(!processing) return undefined;
     const timer = window.setInterval(refresh, PROCESSING_POLL_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [processing, refresh]);
 
-  return { processing, refresh };
+  return { processing, buildFailed, refresh };
 };
 
 export default useDefaultExpansionProcessing;
