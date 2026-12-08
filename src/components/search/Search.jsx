@@ -42,7 +42,7 @@ import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlined'
 import GAService from '../../services/GAService'
 import QuotaDialog from '../common/QuotaDialog'
 import { showRefusalNotice, takeRefusalNotice } from '../common/LimitNotice'
-import { LockableMenuItem, LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
+import { LockableMenuItem, LOCKABLE_LIST, LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 import LockIcon from '@mui/icons-material/LockOutlined'
 import { getQuotaError } from '../common/quotaErrors'
 
@@ -918,6 +918,7 @@ const Search = props => {
         anchorEl={referenceActionsAnchor}
         open={Boolean(referenceActionsAnchor)}
         onClose={closeReferenceActions}
+        slotProps={{list: LOCKABLE_LIST}}
       >
         <LockableMenuItem
           as={MenuItem}
