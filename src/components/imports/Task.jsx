@@ -6,10 +6,11 @@ import { ExpandMore as ExpandIcon } from '@mui/icons-material';
 import {
   Accordion, AccordionDetails, AccordionSummary, Tooltip, Divider, Button, Chip,
 } from '@mui/material';
-import { get, includes, last, isObject } from 'lodash';
+import { get, includes, last, isEmpty, isObject, map } from 'lodash';
 import { formatDateTime } from '../../common/utils';
 import { WHITE, ERROR_COLORS } from '../../common/colors';
 import TaskIcon from './TaskIcon';
+import { getImportCounts } from './utils';
 
 const ExpiredResult = ({label}) => (
   <Chip
@@ -21,6 +22,23 @@ const ExpiredResult = ({label}) => (
       "--ERROR_COLORS-main": ERROR_COLORS.main
     }} />
 );
+const ImportCounts = ({summary}) => {
+  const { t } = useTranslation()
+  return (
+    <div className='col-xs-12 padding-0' style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px', marginTop: '4px'}}>
+      <span className='sub-text italic'>
+        {t('import.processed')}: <b>{summary.processed || 0}/{summary.total || 0}</b>
+      </span>
+      {
+        map(getImportCounts(summary), ({id, number, isLeftOut}) => (
+          <Tooltip arrow key={id} title={isLeftOut ? t(`import.result_${id}_tooltip`) : ''}>
+            <Chip size='small' variant='outlined' color={isLeftOut ? 'error' : 'default'} label={t(`import.result_${id}`, {number})} />
+          </Tooltip>
+        ))
+      }
+    </div>
+  )
+}
 const TASK_RESULT_EXPIRY_HOURS = 72;
 const Task = ({task, open, onOpen, onClose, onRevoke, onDownload}) => {
   const { t } = useTranslation()
@@ -77,66 +95,63 @@ const Task = ({task, open, onOpen, onClose, onRevoke, onDownload}) => {
   return (
     <Accordion expanded={open} onChange={onChange} sx={open ? {} : {margin: '6px 0'}}>
       <AccordionSummary expandIcon={<ExpandIcon />} id={id} className={status}>
-        <Tooltip arrow title={state}>
-          <div className='col-xs-12 padding-0 task-summary flex-vertical-center'>
-            <div className='col-xs-1 padding-left-0'>
-              <TaskIcon status={status} />
-            </div>
-            <div className='col-xs-11 padding-0'>
-              <div className='col-xs-12 padding-0'><b>{id}</b></div>
-              <div className='col-xs-12 padding-0 flex-vertical-center'>
-                <div className='col-xs-8 padding-left-0'>
-                  <div className='col-xs-12 padding-0 sub-text italic'>
-                    {t('import.received')}: <b>{formatDateTime(details.created_at || (details.received * 1000))}</b>
-                  </div>
-                  <div className='col-xs-12 padding-0 sub-text italic'>
-                    {t('import.queue')}: <b>{task.queue || last(task.task.split('~'))}</b>
-                  </div>
+        <div className='col-xs-12 padding-0 task-summary flex-vertical-center'>
+          <div className='col-xs-1 padding-left-0'>
+            <Tooltip arrow title={state}>
+              <span><TaskIcon status={status} /></span>
+            </Tooltip>
+          </div>
+          <div className='col-xs-11 padding-0'>
+            <div className='col-xs-12 padding-0' style={{overflowWrap: 'anywhere'}}><b>{task.file_name || id}</b></div>
+            <div className='col-xs-12 padding-0 flex-vertical-center'>
+              <div className='col-xs-8 padding-left-0'>
+                <div className='col-xs-12 padding-0 sub-text italic'>
+                  {t('import.received')}: <b>{formatDateTime(details.created_at || (details.received * 1000))}</b>
                 </div>
-                <div className='col-xs-4 padding-0'>
-                  {
-                    includes(['started', 'received', 'pending'], status) &&
-                      <Button
-                        size='small'
-                        variant='contained'
-                        onClick={onCancelTaskClick}
-                        style={{backgroundColor: ERROR_COLORS.main, color: WHITE, padding: '0 5px', fontSize: '0.7125rem', marginLeft: '10px', marginTop: '3px'}}
-                      >
-                        {t('common.cancel')}
-                      </Button>
-                  }
-                  {
-                    status === 'success' && !hasResultExpired &&
-                      <Button
-                        size='small'
-                        variant='contained'
-                        onClick={onDownloadTaskClick}
-                        sx={{backgroundColor: 'success.main', color: WHITE, padding: '0 5px', fontSize: '0.7125rem', marginLeft: '10px', marginTop: '3px'}}
-                      >
-                        {t('import.download_report')}
-                      </Button>
-                  }
-                  {
-                    hasResultExpired &&
-                      <ExpiredResult label={t('import.result_expired')} />
-                  }
+                <div className='col-xs-12 padding-0 sub-text italic'>
+                  {t('import.queue')}: <b>{task.queue || last(task.task.split('~'))}</b>
                 </div>
               </div>
-              {
-                isObject(task?.summary) &&
-                  <div className='col-xs-12 padding-0 sub-text italic'>
-                    { JSON.stringify(task.summary, undefined, 2) }
-                  </div>
-              }
-              {
-                get(result, 'summary') &&
-                  <div className='col-xs-12 padding-0 sub-text italic'>
-                    { result.summary }
-                  </div>
-              }
+              <div className='col-xs-4 padding-0'>
+                {
+                  includes(['started', 'received', 'pending'], status) &&
+                    <Button
+                      size='small'
+                      variant='contained'
+                      onClick={onCancelTaskClick}
+                      style={{backgroundColor: ERROR_COLORS.main, color: WHITE, padding: '0 5px', fontSize: '0.7125rem', marginLeft: '10px', marginTop: '3px'}}
+                    >
+                      {t('common.cancel')}
+                    </Button>
+                }
+                {
+                  status === 'success' && !hasResultExpired &&
+                    <Button
+                      size='small'
+                      variant='contained'
+                      onClick={onDownloadTaskClick}
+                      sx={{backgroundColor: 'success.main', color: WHITE, padding: '0 5px', fontSize: '0.7125rem', marginLeft: '10px', marginTop: '3px'}}
+                    >
+                      {t('import.download_report')}
+                    </Button>
+                }
+                {
+                  hasResultExpired &&
+                    <ExpiredResult label={t('import.result_expired')} />
+                }
+              </div>
             </div>
+            {
+              isObject(task?.summary) && <ImportCounts summary={task.summary} />
+            }
+            {
+              get(result, 'summary') &&
+                <div className='col-xs-12 padding-0 sub-text italic'>
+                  { result.summary }
+                </div>
+            }
           </div>
-        </Tooltip>
+        </div>
       </AccordionSummary>
       <AccordionDetails>
         <div className='col-xs-12 padding-0'>
@@ -152,6 +167,7 @@ const Task = ({task, open, onOpen, onClose, onRevoke, onDownload}) => {
           { status === 'success' && getTemplate(t('import.result'), details.result) }
           { details.args && getTemplate(t('import.args'), details.args) }
           { details.children && getTemplate(t('import.sub_tasks'), details.children, 'list') }
+          { !isEmpty(task.summary?.dependencies) && getTemplate(t('import.dependencies'), task.summary.dependencies, 'list') }
         </div>
       </AccordionDetails>
     </Accordion>

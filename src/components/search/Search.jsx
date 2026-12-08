@@ -45,6 +45,7 @@ import { showRefusalNotice, takeRefusalNotice } from '../common/LimitNotice'
 import { LockableMenuItem, LOCKABLE_LIST, LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 import LockIcon from '@mui/icons-material/LockOutlined'
 import { getQuotaError } from '../common/quotaErrors'
+import Error401 from '../errors/Error401'
 
 const DEFAULT_LIMIT = 25;
 const FILTERS_WIDTH = 250
@@ -244,6 +245,11 @@ const Search = props => {
     const queryParams = new URLSearchParams(window.location.search)
     const value = queryParams.get('q') || ''
     const isMatch = queryParams.get('$match') === 'true'
+    // The API finds Matched Candidates for signed-in people only, so a visitor is asked to sign in
+    if(isMatch && !isLoggedIn()) {
+      setIsMatchOp(true)
+      return
+    }
     const isDiffFromPrevInput = value !== input
     const _page = parseInt(queryParams.get('page') || 1)
     const _pageSize = parseInt(queryParams.get('limit') || 25)
@@ -803,6 +809,13 @@ const Search = props => {
     if(!props.nested)
       setShowItem(false)
   }, [location.search])
+
+  if(isMatchOp && !isLoggedIn())
+    return (
+      <div className='col-xs-12 padding-0' style={props.resultContainerStyle}>
+        <Error401 />
+      </div>
+    )
 
   return (
     <div className='col-xs-12 padding-0'>

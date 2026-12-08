@@ -28,7 +28,9 @@ import without from 'lodash/without'
 import APIService from '../../services/APIService'
 import GAService from '../../services/GAService'
 import { COLORS } from '../../common/colors'
+import { isLoggedIn } from '../../common/utils'
 
+import Error401 from '../errors/Error401';
 import DiffFilterList from './DiffFilterList';
 import { getBaseURLs, getViewURL, getCompareURL, getSourceLabel } from './comparisonLinks'
 import { Repo } from '../mappings/FromAndTargetSource'
@@ -95,7 +97,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
   const fetchedKeyRef = React.useRef(null)
 
   const fetchChangelog = () => {
-    if(loading || selectionIncomplete)
+    if(loading || selectionIncomplete || !isLoggedIn())
       return
     GAService.recordActionEvent('Version Changelog', 'changelog', `${version1?.id || version1?.version} -> ${version2?.id || version2?.version}`, {
       version1: version1?.version_url,
@@ -277,6 +279,14 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
       </React.Fragment>
     )
   }
+
+  // The API compares contents for signed-in people only
+  if(!isLoggedIn())
+    return (
+      <div className='col-xs-12 padding-0' style={{height: 'calc(var(--app-height) - 270px)', overflow: 'auto'}}>
+        <Error401 />
+      </div>
+    )
 
   if(versionsMissing) {
     return (
