@@ -394,7 +394,7 @@ class MappingForm extends FormComponent {
     if(response.status === 201 || response.status === 200) { // success
       setAlert({duration: 2000, message: edit ? t('mapping.success_update') : t('mapping.success_create'), severity: 'success'})
       onClose(response.data);
-      navigate(response.data.url)
+      navigate(this.props.getSavedItemPath ? this.props.getSavedItemPath(response.data) : response.data.url)
     } else if (response?.status === 208) {
       let error = get(response?.data, '__all__.0') || t('common.already_exists')
       setAlert({duration: 10000, message: `${response.status}: ${error}`, severity: 'error'})

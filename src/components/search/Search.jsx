@@ -135,20 +135,15 @@ const Search = props => {
       setQueryParamsInState(true, true)
   }, [props.url, props.loading])
 
-  React.useEffect(() => {
-    if(didMount.current)
-      setQueryParamsInState()
-    else
-      didMount.current = true
-  }, [decodeURIComponent(location.search)])
-
   const lastRefreshKey = React.useRef(props.refreshKey)
   React.useEffect(() => {
-    if(lastRefreshKey.current === props.refreshKey)
-      return
+    const refreshed = lastRefreshKey.current !== props.refreshKey
     lastRefreshKey.current = props.refreshKey
-    fetchResults(getQueryParams(input, page, pageSize, filters, orderBy, order))
-  }, [props.refreshKey])
+    if(didMount.current)
+      setQueryParamsInState(refreshed)
+    else
+      didMount.current = true
+  }, [decodeURIComponent(location.search), props.refreshKey])
 
   React.useEffect(() => {
     highlight()

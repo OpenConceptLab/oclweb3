@@ -18,7 +18,7 @@ import useDefaultExpansionProcessing from '../../hooks/useDefaultExpansionProces
 import { PROCESSING_QUERY_PARAMS, isVersionProcessing } from './processingStages';
 import { dropVersion, currentUserHasAccess } from '../../common/utils';
 import { getStoredId } from '../../common/uri';
-import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, RESOURCE_TABS } from '../../common/repoRoute';
+import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, toScopedItemPath, RESOURCE_TABS } from '../../common/repoRoute';
 import { WHITE } from '../../common/colors';
 
 import { OperationsContext } from '../app/LayoutContext';
@@ -522,6 +522,8 @@ const RepoHome = () => {
     attempt(0)
   }
 
+  const getSavedItemPath = saved => toScopedItemPath(saved?.url, route)
+
   const onResourceFormClose = (setForm, resource, saved) => {
     setForm(false)
     if(saved?.url) {
@@ -852,11 +854,11 @@ const RepoHome = () => {
         }
         {
           conceptForm &&
-            <ConceptForm t={t} repoSummary={repoSummary} copyFrom={conceptForm?.copyFrom} source={repo} repo={repo} onClose={saved => onResourceFormClose(setConceptForm, 'concepts', saved)} />
+            <ConceptForm t={t} repoSummary={repoSummary} copyFrom={conceptForm?.copyFrom} source={repo} repo={repo} onClose={saved => onResourceFormClose(setConceptForm, 'concepts', saved)} getSavedItemPath={getSavedItemPath} />
         }
         {
           mappingForm &&
-            <MappingForm t={t} repoSummary={repoSummary} copyFrom={mappingForm?.copyFrom} selectedConcepts={mappingForm?.selectedConcepts} source={repo} repo={repo} onClose={saved => onResourceFormClose(setMappingForm, 'mappings', saved)} />
+            <MappingForm t={t} repoSummary={repoSummary} copyFrom={mappingForm?.copyFrom} selectedConcepts={mappingForm?.selectedConcepts} source={repo} repo={repo} onClose={saved => onResourceFormClose(setMappingForm, 'mappings', saved)} getSavedItemPath={getSavedItemPath} />
         }
         {
           versionForm &&

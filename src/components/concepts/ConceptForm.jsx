@@ -544,7 +544,7 @@ class ConceptForm extends FormComponent  {
         if([200, 201].includes(response?.status)) {
           setAlert({duration: 2000, message: this.props.edit ? this.props.t('concept.success_update') : this.props.t('concept.success_create'), severity: 'success'})
           this.props.onClose(response.data)
-          navigate(response.data.url)
+          navigate(this.props.getSavedItemPath ? this.props.getSavedItemPath(response.data) : response.data.url)
         } else if (response?.status === 208) {
           let error = get(response?.data, '__all__.0') || this.props.t('common.already_exists')
           setAlert({duration: 10000, message: `${response.status}: ${error}`, severity: 'error'})

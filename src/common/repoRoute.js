@@ -94,6 +94,15 @@ export const buildRepoPath = (route, overrides = {}) => {
 export const toHeadPath = (path, overrides) =>
   buildRepoPath({...parseRepoPath(path), version: 'HEAD', expansion: '', resource: '', ...overrides})
 
+export const toScopedItemPath = (url, route) => {
+  if(route?.version !== 'HEAD' || !url)
+    return url
+  const parts = url.split('/')
+  if(parts.length < 7 || parts[5] === 'HEAD')
+    return url
+  return [...parts.slice(0, 5), 'HEAD', ...parts.slice(5)].join('/')
+}
+
 // The router decodes a path given to it once, which would change an encoded % in an ID
 export const toHistoryPath = pathname => pathname.replaceAll('%25', '%2525')
 
