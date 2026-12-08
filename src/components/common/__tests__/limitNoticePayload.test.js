@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
-  watchReturns, createResourceNoticeLookup,
+  watchReturns, createResourceNoticeLookup, isCacheFresh,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
 
@@ -113,6 +113,16 @@ test('the notices route answer keeps usable notices only', () => {
   assert.deepEqual(getNotices({notices: []}), [])
   assert.deepEqual(getNotices({detail: 'Not found.'}), [])
   assert.deepEqual(getNotices(undefined), [])
+})
+
+test('a stored answer with notices is shown at once; one with none saves asking for an hour', () => {
+  const now = Date.parse('2030-01-01T12:00:00Z')
+  const minutes = count => now - count * 60 * 1000
+  assert.equal(isCacheFresh({notices: [NOTICE], at: minutes(600)}, now), true)
+  assert.equal(isCacheFresh({notices: [], at: minutes(59)}, now), true)
+  assert.equal(isCacheFresh({notices: [], at: minutes(61)}, now), false)
+  assert.equal(isCacheFresh({notices: []}, now), false)
+  assert.equal(isCacheFresh(null, now), false)
 })
 
 test('the way out leads: first in a strip or an inline notice, rightmost in a dialog', () => {
