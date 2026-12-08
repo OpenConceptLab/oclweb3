@@ -17,7 +17,7 @@ import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import CopyIcon from '@mui/icons-material/ContentCopy';
-import { Menu, ListItemButton, ListItemText, ListItemIcon } from '@mui/material'
+import { Menu, ListItemText, ListItemIcon } from '@mui/material'
 import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
 import MoreIcon from '@mui/icons-material/MoreVert';
 import DiffIcon from '@mui/icons-material/Difference';
@@ -27,11 +27,12 @@ import orderBy from 'lodash/orderBy'
 
 import { copyURL, toFullAPIURL } from '../../common/utils';
 import GAService from '../../services/GAService'
+import ActionMenuItem from '../common/ActionMenuItem'
 import UserChip from '../users/UserChip'
 import RepoChip from '../repos/RepoChip'
 import { createdOn, groupVersionsByRepoVersion, toRepoVersion } from './historyGroups'
 
-const VersionMenu = ({version, repoVersion, onClose, anchorEl, resource, icon}) => {
+export const VersionMenu = ({version, repoVersion, onClose, anchorEl, resource, icon}) => {
   const url = repoVersion.version_url + resource + '/' + version.id + '/'
   const { t } = useTranslation()
   const onClick = callback => {
@@ -46,35 +47,35 @@ const VersionMenu = ({version, repoVersion, onClose, anchorEl, resource, icon}) 
       onClose={onClose}
       sx={{'.MuiPaper-root': {backgroundColor: 'surface.n94'}}}
     >
-      <ListItemButton id='view_resource_version' href={url} sx={{padding: '4px 10px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}} onClick={onClick}>
+      <ActionMenuItem id='view_resource_version' href={url} sx={{padding: '4px 10px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}} onClick={() => onClick()}>
         <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
           {icon}
         </ListItemIcon>
         <ListItemText primary={t('common.view_resource_version')} />
-      </ListItemButton>
-      <ListItemButton id='copy_api_url' onClick={() => onClick(() => copyURL(toFullAPIURL(url)))} sx={{padding: '4px 10px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
+      </ActionMenuItem>
+      <ActionMenuItem id='copy_api_url' onClick={() => onClick(() => copyURL(toFullAPIURL(url)))} sx={{padding: '4px 10px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
         <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
           <CopyIcon fontSize='small' />
         </ListItemIcon>
         <ListItemText primary={t('common.copy_api_url')} />
-      </ListItemButton>
+      </ActionMenuItem>
       {
         version.checksums?.standard &&
-          <ListItemButton id='copy_standard_checksum' onClick={() => onClick(copyURL(version.checksums.standard))} sx={{padding: '4px 10px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
+          <ActionMenuItem id='copy_standard_checksum' onClick={() => onClick(copyURL(version.checksums.standard))} sx={{padding: '4px 10px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
             <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
               <CopyIcon fontSize='small' />
             </ListItemIcon>
             <ListItemText primary={t('common.copy_standard_checksum')} secondary={version.checksums.standard.slice(0, 8)} />
-          </ListItemButton>
+          </ActionMenuItem>
       }
       {
         version.checksums?.smart &&
-          <ListItemButton id='copy_smart_checksum' onClick={() => onClick(copyURL(version.checksums.smart))} sx={{padding: '4px 10px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
+          <ActionMenuItem id='copy_smart_checksum' onClick={() => onClick(copyURL(version.checksums.smart))} sx={{padding: '4px 10px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
             <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
               <CopyIcon fontSize='small' />
             </ListItemIcon>
             <ListItemText primary={t('common.copy_smart_checksum')} secondary={version.checksums.smart.slice(0, 8)} />
-          </ListItemButton>
+          </ActionMenuItem>
       }
     </Menu>
   )
@@ -119,11 +120,8 @@ const History = ({ versions, repoVersions, loading, icon, resource }) => {
     setAnchorEl(event.currentTarget)
     return false
   }
-  const onMenuClose = () => {
-    setAnchorEl(false)
-    setSelectedVersion(false)
-    setSelectedRepoVersion(false)
-  }
+  // the version stays, as its link is followed after the menu closes
+  const onMenuClose = () => setAnchorEl(false)
   const mergedVersions = groupVersionsByRepoVersion(versions, repoVersions)
 
 
