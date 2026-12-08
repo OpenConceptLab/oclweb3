@@ -490,7 +490,7 @@ const SourceVersionsTab = ({
                 version2: version.version_url || version.url
               });
               setChangelogVersion(version);
-            })} disabled={changelogPending} reason={changelogPendingReason}><ChangelogIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.changelog')}</GatedMenuItem>
+            })} disabled={!isLoggedIn() || changelogPending} reason={isLoggedIn() ? changelogPendingReason : t('errors.401')}><ChangelogIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.changelog')}</GatedMenuItem>
         }
         <GatedMenuItem onClick={() => withClose(compareVersion)} disabled={!getPreviousVersionURL(menuState.version) || seedPending} reason={seedPendingReason}><OpenInNewIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.compare_with_previous')}</GatedMenuItem>
         {hasAccess && <Divider />}

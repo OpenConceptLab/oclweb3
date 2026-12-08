@@ -85,13 +85,20 @@ const getIdentifierItems = identifier => {
 
 const linkItem = value => (isHttpURL(value) ? {text: value, href: value} : {text: value})
 
+// HEAD has none: it's a draft, whatever its revision_date.
+// Midnight UTC stands for a day, so it loses its time: as a date alone, formatDate shows that day in every time zone.
+// Any other time stays in the reader's time zone, as the version form stores what people type in theirs.
+export const getReleaseDate = version => (
+  (version?.version || version?.id) === 'HEAD' ? '' : asText(version?.revision_date).replace(/T00:00:00(\.0+)?(Z|\+00:00)$/, '')
+)
+
 // Rows of the "Source and license" section: only fields with a value, written out rather than raw JSON.
 // `release` carries the raw date; the component formats it.
 export const getSourceRows = repo => {
   if(!repo)
     return []
   const version = asText(repo.version || repo.id)
-  const releaseDate = asText(repo.revision_date)
+  const releaseDate = getReleaseDate(repo)
   const rows = [
     {key: 'publisher', items: asText(repo.publisher) ? [{text: asText(repo.publisher)}] : []},
     {key: 'formal_name', items: asText(repo.full_name) && asText(repo.full_name) !== asText(repo.name) ? [{text: asText(repo.full_name)}] : []},
@@ -99,7 +106,7 @@ export const getSourceRows = repo => {
     {key: 'website', items: asText(repo.website) ? [linkItem(asText(repo.website))] : []},
     {key: 'canonical_url', items: asText(repo.canonical_url) ? [linkItem(asText(repo.canonical_url))] : []},
     {key: 'oid', items: getIdentifierItems(repo.identifier)},
-    {key: 'release', items: (version && version !== 'HEAD') || releaseDate ? [{release: true, text: version === 'HEAD' ? '' : version, date: releaseDate}] : []},
+    {key: 'release', items: version !== 'HEAD' && (version || releaseDate) ? [{release: true, text: version, date: releaseDate}] : []},
     {key: 'copyright', items: asText(repo.copyright) ? [{text: asText(repo.copyright)}] : []},
     {key: 'hierarchy', items: asText(repo.hierarchy_meaning) ? [{text: asText(repo.hierarchy_meaning), code: true}] : []},
   ]

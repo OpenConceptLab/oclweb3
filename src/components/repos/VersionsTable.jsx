@@ -12,8 +12,8 @@ import Checkbox from '@mui/material/Checkbox';
 import Tooltip from '@mui/material/Tooltip';
 import Skeleton from '@mui/material/Skeleton';
 import MuiButton from '@mui/material/Button';
-import ReleaseIcon from '@mui/icons-material/VerifiedOutlined';
-import DraftIcon from '@mui/icons-material/EditOutlined';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
 import isNumber from 'lodash/isNumber'
 import without from 'lodash/without'
 import find from 'lodash/find'
@@ -25,7 +25,12 @@ import { SURFACE_COLORS, BLACK } from '../../common/colors'
 import Button from '../common/Button';
 import ProcessingFlag from './ProcessingFlag';
 import VerifiedChip from './VerifiedChip';
+import VersionStatusIndicator from './VersionStatusIndicator';
+import { getReleaseDate } from './aboutSections';
 import { isSameVersion, hasMultipleExpansions, isCollectionURL } from './versionsTab.styles';
+
+// A phone has room for the version and its release status. The Versions tab has the rest.
+const WIDE_CELL = {display: {xs: 'none', sm: 'table-cell'}}
 
 const normalizeVersions = versions => {
   if (Array.isArray(versions))
@@ -54,7 +59,7 @@ const Row = ({ version, disabled, checkbox, bodyCellStyle, onCheck, checked, onV
             </TableCell>
         }
         <TableCell sx={[{
-          ...bodyCellStyle
+          ...bodyCellStyle, overflowWrap: {xs: 'anywhere', sm: 'normal'}
         }, (checkbox ? {} : {borderTopLeftRadius: '50px', borderBottomLeftRadius: '50px'})]} onClick={isDisabled ? undefined : () => onVersionChange(version)}>
           {version.id}
           <ProcessingFlag entity={version} showLabel={false} sx={{ ml: 1 }} />
@@ -66,10 +71,10 @@ const Row = ({ version, disabled, checkbox, bodyCellStyle, onCheck, checked, onV
               </Tooltip>
           }
         </TableCell>
-        <TableCell sx={{...bodyCellStyle}} onClick={isDisabled ? undefined : () => onVersionChange(version)}>
+        <TableCell sx={{...bodyCellStyle, ...WIDE_CELL}} onClick={isDisabled ? undefined : () => onVersionChange(version)}>
         {moment(version.created_on).fromNow()}
       </TableCell>
-        <TableCell sx={{...bodyCellStyle}} onClick={isDisabled ? undefined : () => onVersionChange(version)}>
+        <TableCell sx={{...bodyCellStyle, ...WIDE_CELL}} onClick={isDisabled ? undefined : () => onVersionChange(version)}>
         <span style={{display: 'flex', alignItems: 'center'}}>
           {
             isNumber(version?.summary?.active_concepts) &&
@@ -87,27 +92,19 @@ const Row = ({ version, disabled, checkbox, bodyCellStyle, onCheck, checked, onV
           }
         </span>
       </TableCell>
-        <TableCell sx={{...bodyCellStyle}} onClick={isDisabled ? undefined : () => onVersionChange(version)}>
+        <TableCell sx={{...bodyCellStyle, ...WIDE_CELL}} onClick={isDisabled ? undefined : () => onVersionChange(version)}>
           <span style={{display: 'flex', alignItems: 'center'}}>
             <AccessIcon sx={{width: '17px', height: '17px', marginRight: '4px'}} public_access={version.public_access} /> {isPublic ? t('common.public') : t('common.private')}
             </span>
       </TableCell>
         <TableCell sx={{...bodyCellStyle, borderTopRightRadius: '50px', borderBottomRightRadius: '50px'}} onClick={isDisabled ? undefined : () => onVersionChange(version)}>
-          {
-            version.id === 'HEAD' &&
-              <span style={{display: 'flex', alignItems: 'center'}}>
-                <DraftIcon  sx={{width: '17px', height: '17px', marginRight: '4px'}} />
-                {t('common.draft')}
-              </span>
-          }
-        {
-          version.released && version.id !== 'HEAD' ?
-            <span style={{display: 'flex', alignItems: 'center'}}>
-              <ReleaseIcon  sx={{width: '17px', height: '17px', marginRight: '4px'}} />
-              {formatDate(version.updated_on)}
-            </span> :
-          ''
-        }
+          <Box sx={{display: {xs: 'block', sm: 'flex'}, flexWrap: 'wrap', columnGap: 1}}>
+            <div><VersionStatusIndicator isHead={version.id === 'HEAD'} released={version.released} retired={version.retired} /></div>
+            {
+              version.released && getReleaseDate(version) &&
+                <Typography variant='body2'>{formatDate(getReleaseDate(version))}</Typography>
+            }
+          </Box>
       </TableCell>
     </TableRow>
     </Tooltip>
@@ -123,9 +120,9 @@ const SkeletonRow = ({ checkbox, bgColor }) => (
         </TableCell>
     }
     <TableCell sx={{background: bgColor}}><Skeleton variant="text" width={50} /></TableCell>
-    <TableCell sx={{background: bgColor}}><Skeleton variant="text" width={80} /></TableCell>
-    <TableCell sx={{background: bgColor}}><Skeleton variant="text" width={70} /></TableCell>
-    <TableCell sx={{background: bgColor}}><Skeleton variant="text" width={60} /></TableCell>
+    <TableCell sx={{background: bgColor, ...WIDE_CELL}}><Skeleton variant="text" width={80} /></TableCell>
+    <TableCell sx={{background: bgColor, ...WIDE_CELL}}><Skeleton variant="text" width={70} /></TableCell>
+    <TableCell sx={{background: bgColor, ...WIDE_CELL}}><Skeleton variant="text" width={60} /></TableCell>
     <TableCell sx={{background: bgColor}}><Skeleton variant="text" width={90} /></TableCell>
   </TableRow>
 )
@@ -174,7 +171,7 @@ const VersionsTable = ({ selected, versions, onChange, bgColor, checkbox, disabl
       <TableContainer sx={{height: '220px'}}>
         <Table
           stickyHeader
-          sx={{ minWidth: 650 }}
+          sx={{ minWidth: {xs: 0, sm: 650} }}
           size='small'
         >
           <TableHead>
@@ -186,13 +183,13 @@ const VersionsTable = ({ selected, versions, onChange, bgColor, checkbox, disabl
               <TableCell sx={{fontSize: '12px', fontWeight: 'bold', background: bgColor}}>
                 {t('common.version')}
               </TableCell>
-              <TableCell sx={{fontSize: '12px', fontWeight: 'bold', background: bgColor}}>
+              <TableCell sx={{fontSize: '12px', fontWeight: 'bold', background: bgColor, ...WIDE_CELL}}>
                 {t('common.created')}
               </TableCell>
-              <TableCell sx={{fontSize: '12px', fontWeight: 'bold', background: bgColor}}>
+              <TableCell sx={{fontSize: '12px', fontWeight: 'bold', background: bgColor, ...WIDE_CELL}}>
                 {t('common.content_summary')}
               </TableCell>
-              <TableCell sx={{fontSize: '12px', fontWeight: 'bold', background: bgColor}}>
+              <TableCell sx={{fontSize: '12px', fontWeight: 'bold', background: bgColor, ...WIDE_CELL}}>
                 {t('repo.visibility')}
               </TableCell>
               <TableCell sx={{fontSize: '12px', fontWeight: 'bold', background: bgColor}}>
