@@ -46,6 +46,7 @@ test('a saved cascade is the preset only when it says exactly what the preset se
   assert.equal(getCascadePresetId(SENT.sourcetoconcepts), 'sourcetoconcepts')
   assert.equal(getCascadePresetId({return_map_types: '*', cascade_levels: '*', map_types: 'Q-AND-A,CONCEPT-SET,', method: 'SourceToConcepts'}), 'sourcetoconcepts')
   assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, map_types: 'Q-AND-A, CONCEPT-SET'}), 'custom')
+  assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, return_map_types: '*,'}), 'custom')
   assert.equal(getCascadePresetId('sourcetoconcepts'), 'custom')
   assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, map_types: 'SAME-AS'}), 'custom')
   assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, exclude_map_types: 'SAME-AS'}), 'custom')

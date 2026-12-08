@@ -85,12 +85,14 @@ export const getCascadeRequest = (presetId, customParams, transform) => ({
   queryParams: transform ? {transformReferences: 'extensional'} : undefined,
 })
 
+const FOLLOWED_MAP_TYPE_KEYS = ['map_types', 'exclude_map_types']
+
 const normalizeCascade = cascade => {
   const params = typeof cascade === 'string' ? {method: cascade} : {...cascade}
   if(!params.method)
     return undefined
   params.method = String(params.method).toLowerCase()
-  MAP_TYPE_KEYS.forEach(key => {
+  FOLLOWED_MAP_TYPE_KEYS.forEach(key => {
     const mapTypes = String(params[key] ?? '').split(',').filter(Boolean).join(',')
     if(mapTypes)
       params[key] = mapTypes
