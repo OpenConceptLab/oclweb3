@@ -589,6 +589,7 @@
     "source_type": "Tipo de Source",
     "collection_type": "Tipo de coleção",
     "edit_version": "Editar versão",
+    "switch_to_head_to_edit": "Mudar para HEAD para editar",
     "repo_id": "ID do repositório",
     "repo_version": "Versão do Repo",
     "latest_version": "Última versão",

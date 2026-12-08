@@ -440,6 +440,7 @@
     "repo_type": "Tipo de Repositorio",
     "filters": "Filtros",
     "edit_version": "Editar versión",
+    "switch_to_head_to_edit": "Cambiar a HEAD para editar",
     "visibility": "Visibilidad",
     "release_version": "Publicar versión",
     "unrelease_version": "Despublicar versión",

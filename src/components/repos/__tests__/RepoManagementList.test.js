@@ -1,3 +1,4 @@
+/* global globalThis */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement } from 'react'
@@ -8,6 +9,8 @@ import { loadComponent, loadModule } from '../../../common/__tests__/loadCompone
 
 // the build the components get, so they read this theme
 const { ThemeProvider, createTheme } = createRequire(import.meta.url)('@mui/material/styles')
+// a version's menu leads from the page it's on to HEAD
+globalThis.window = {location: {pathname: '/orgs/OCL/collections/C/v1/', href: '/'}}
 const i18n = loadModule('i18n/config').default
 const { NoticeLocksProvider } = loadModule('components/common/NoticeLocks')
 const RepoManagementList = loadComponent('components/repos/RepoManagementList')

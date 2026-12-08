@@ -12,6 +12,8 @@ import GAService from '../../services/GAService';
 import PinIcon from '../common/PinIcon';
 import ActionMenuItem from '../common/ActionMenuItem';
 import { LockableMenuItem, LOCKABLE_LIST, useNoticeLocks } from '../common/NoticeLocks';
+import SwitchToHeadItem from './SwitchToHeadItem';
+import { toHeadPath } from '../../common/repoRoute';
 
 // releaseWait: why Release waits on the version (getReleaseWait), or null
 const RepoManagementList = ({ anchorEl, open, onClose, onClick, repo, id, isVersion, hasAccess, createSimilarHref, pin, releaseWait }) => {
@@ -29,6 +31,10 @@ const RepoManagementList = ({ anchorEl, open, onClose, onClick, repo, id, isVers
       slotProps={{list: LOCKABLE_LIST}}
       sx={{'.MuiPaper-root': {backgroundColor: 'surface.n94'}}}
     >
+      {
+        hasAccess && isVersion &&
+          <SwitchToHeadItem href={toHeadPath(window.location.pathname)} onClick={onClose} />
+      }
       {
         hasAccess &&
           <LockableMenuItem lock={lockFor(isVersion ? 'editVersion' : 'editRepo')} id='addConcept' {...editParams} sx={{padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>

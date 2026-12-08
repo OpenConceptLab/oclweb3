@@ -43,7 +43,7 @@ const MENUS = {
   "a repository's": ['components/repos/RepoManagementList', {repo: REPO, createSimilarHref: '/new', pin: {owner: 'WHO'}},
     ['common.edit', 'repo.add_concept', 'repo.add_mapping', 'repo.create_version', 'common.copy_api_url', 'repo.create_similar', 'bookmarks.pin_to_owner_overview', 'repo.delete_repo']],
   "a repository version's": ['components/repos/RepoManagementList', {repo: REPO, isVersion: true},
-    ['repo.edit_version', 'repo.release_version', 'repo.delete_repo_version']],
+    ['repo.switch_to_head_to_edit', 'repo.edit_version', 'repo.release_version', 'repo.delete_repo_version']],
   "a concept's": ['components/concepts/ConceptManagementList', {concept: {id: 'A1'}, canClone: true},
     ['concept.edit_concept', 'cloneToSource.clone_to_source', 'common.retire']],
   "a mapping's": ['components/mappings/MappingManagementList', {mapping: {id: '7'}}, ['mapping.edit_mapping', 'common.retire']],
@@ -97,4 +97,11 @@ test("so can a reference's Delete, on a saved version too", () => {
   const items = itemsOf(show('components/references/ReferenceManagementList', {canDelete: false, deleteDisabledReason: 'Not in saved versions'}))
   assert.deepEqual(items.map(item => item.reason), [undefined, undefined, 'Not in saved versions'])
   assert.equal(list.disabledItemsFocusable, true) // eslint-disable-line spellcheck/spell-checker
+})
+
+// On a version that isn't HEAD, someone who can edit the source is offered the way to HEAD instead of editing here
+test("on a version that isn't HEAD, the line to HEAD comes first, and a mapping's menu has only it", () => {
+  const headOf = REPO.url
+  assert.deepEqual(labelsOf(show('components/mappings/MappingManagementList', {mapping: {id: '7'}, headOf})), ['repo.switch_to_head_to_edit'])
+  assert.deepEqual(labelsOf(show('components/concepts/ConceptManagementList', {concept: {id: 'A1'}, canClone: true, hasAccess: false, headOf})), ['repo.switch_to_head_to_edit', 'cloneToSource.clone_to_source'])
 })

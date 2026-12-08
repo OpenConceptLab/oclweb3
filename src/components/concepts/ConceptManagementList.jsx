@@ -7,8 +7,9 @@ import UnretireIcon from '@mui/icons-material/RestoreFromTrash';
 import CloneIcon from '@mui/icons-material/ControlPointDuplicate';
 import ActionMenuItem from '../common/ActionMenuItem';
 import { LockableMenuItem, LOCKABLE_LIST, useNoticeLocks } from '../common/NoticeLocks';
+import { SwitchResourceToHeadItem } from '../repos/SwitchToHeadItem';
 
-const ConceptManagementList = ({ anchorEl, open, onClose, id, onClick, concept, hasAccess, canClone }) => {
+const ConceptManagementList = ({ anchorEl, open, onClose, id, onClick, concept, hasAccess, canClone, headOf }) => {
   const { t } = useTranslation()
   const lockFor = useNoticeLocks()
   return (
@@ -24,6 +25,10 @@ const ConceptManagementList = ({ anchorEl, open, onClose, id, onClick, concept, 
       }}
       sx={{'.MuiMenu-list': {padding: 0, minWidth: '200px'}}}
     >
+      {headOf && [
+        <SwitchResourceToHeadItem key='switchToHead' repoURL={headOf} tab='concepts' id={concept.id} onClick={onClose} />,
+        <Divider key='switchToHeadDivider' />
+      ]}
       {hasAccess && [
         <LockableMenuItem key='editConcept' lock={lockFor('editConcept')} id='editConcept' onClick={() => onClick('editConcept')} sx={{padding: '8px 12px'}}>
           <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>

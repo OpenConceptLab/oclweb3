@@ -15,6 +15,7 @@ import GAService from '../../services/GAService'
 import { toOwnerURI, toFullURL, currentUserHasAccess, sourceVersionOf } from '../../common/utils';
 import Breadcrumbs from '../common/Breadcrumbs'
 import MappingManagementList from './MappingManagementList'
+import { getEditableHead } from '../repos/utils'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 
 const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onCreateSimilar, repo, isInCollection, isExactVersion, detailsLoaded}) => {
@@ -22,6 +23,7 @@ const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onC
   const createSimilarLock = useNoticeLocks()('createSimilar')
   const [menu, setMenu] = React.useState(false)
   const [menuAnchorEl, setMenuAnchorEl] = React.useState(false)
+  const headOf = getEditableHead(repo, mapping)
   const getRepoVersion = () => {
     if(!isInCollection)
       return mapping.latest_source_version
@@ -116,12 +118,12 @@ const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onC
             </LockTooltip>
           )}
         </span>
-        {currentUserHasAccess() && !isExactVersion && repo?.version === 'HEAD' && has(repo, 'source_type') && (
+        {(headOf || (currentUserHasAccess() && !isExactVersion && repo?.version === 'HEAD' && has(repo, 'source_type'))) && (
           <span>
             <Button endIcon={<DownIcon fontSize='inherit' />} variant='text' sx={{textTransform: 'none', color: 'surface.contrastText'}} onClick={onMenuOpen} id='mapping-actions'>
               {t('common.actions')}
             </Button>
-            <MappingManagementList anchorEl={menuAnchorEl} open={menu} onClose={onMenuClose} id='mapping-actions' onClick={onManageOptionClick} mapping={mapping} />
+            <MappingManagementList anchorEl={menuAnchorEl} open={menu} onClose={onMenuClose} id='mapping-actions' onClick={onManageOptionClick} mapping={mapping} headOf={headOf} />
           </span>
         )}
       </div>
