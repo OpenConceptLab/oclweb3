@@ -299,9 +299,11 @@ export const arrayToCSV = objArray => {
 }
 
 export const refreshCurrentUserCache = (callback, onFailure) => {
+  const token = currentUserToken()
   APIService.user().get(null, null, {includeSubscribedOrgs: true, includeAuthGroups: true, includeFollowing: true}).then(response => {
     if(response?.status === 200) {
-      localStorage.setItem('user', JSON.stringify(response.data));
+      if(token === currentUserToken()) // nobody has signed out, or in as somebody else, since asking
+        localStorage.setItem('user', JSON.stringify(response.data));
       if(callback) callback(response);
     } else if(onFailure)
       onFailure(response);
