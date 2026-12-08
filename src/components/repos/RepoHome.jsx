@@ -499,6 +499,14 @@ const RepoHome = () => {
     }
   }
 
+  const onResourceFormClose = (setForm, saved) => {
+    setForm(false)
+    if(saved?.url) {
+      setSearchReloadKey(key => key + 1)
+      fetchRepoSummary()
+    }
+  }
+
   const onCreateVersionClick = () => {
     closeItem()
     setConceptForm(false)
@@ -820,11 +828,11 @@ const RepoHome = () => {
         }
         {
           conceptForm &&
-            <ConceptForm t={t} repoSummary={repoSummary} copyFrom={conceptForm?.copyFrom} source={repo} repo={repo} onClose={() => setConceptForm(false)} />
+            <ConceptForm t={t} repoSummary={repoSummary} copyFrom={conceptForm?.copyFrom} source={repo} repo={repo} onClose={saved => onResourceFormClose(setConceptForm, saved)} />
         }
         {
           mappingForm &&
-            <MappingForm t={t} repoSummary={repoSummary} copyFrom={mappingForm?.copyFrom} selectedConcepts={mappingForm?.selectedConcepts} source={repo} repo={repo} onClose={() => setMappingForm(false)} />
+            <MappingForm t={t} repoSummary={repoSummary} copyFrom={mappingForm?.copyFrom} selectedConcepts={mappingForm?.selectedConcepts} source={repo} repo={repo} onClose={saved => onResourceFormClose(setMappingForm, saved)} />
         }
         {
           versionForm &&
