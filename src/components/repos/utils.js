@@ -3,9 +3,10 @@ import {
 } from 'lodash';
 
 import {
-  getAPIURL, getCurrentUserUsername, isCurrentUserMemberOf, originOf, toAPIOrigin, toParentURI
+  getAPIURL, getCurrentUserUsername, isCurrentUserMemberOf, isLoggedIn, originOf, toAPIOrigin, toParentURI
 } from '../../common/utils';
 import { OWNER_TYPES, REPO_TYPES } from '../../common/constants';
+import APIService from '../../services/APIService';
 
 export const sortValuesBySourceSummary = (data, summary, summaryField, isLocale) => {
   if(isEmpty(compact(data)) || !summary)
@@ -116,4 +117,23 @@ export const createSimilarRepoHref = repo => {
                    (repo?.owner_url || `/${isOrg ? 'orgs' : 'users'}/${repo.owner}/`) :
                    `/users/${username}/`
   return `${ownerURL}repos/new?copyFrom=${encodeURIComponent(repo.url)}`
+}
+
+// The API shows a person's record to signed-in people only, and a private organization's to its members. Anyone else gets
+// what the repository says of its owner.
+export const fetchOwner = repo => {
+  const isPerson = repo.owner_type === 'User'
+  const owner = {type: repo.owner_type, [isPerson ? 'username' : 'id']: repo.owner, url: repo.owner_url}
+  if(isPerson && !isLoggedIn())
+    return Promise.resolve(owner)
+  return APIService.new().overrideURL(repo.owner_url).get().then(response => response?.data || owner)
+}
+
+// True when the API has no such version, so the repository's plain address is shown instead. An address that needs an
+// account stays as it is, for signing in to come back to: for a visitor that's a 401, and while a token that was turned
+// down is being renewed there's no answer at all.
+export const isVersionMissing = (route, response) => {
+  if(!route.version || !response || response.response?.status === 401)
+    return false
+  return response.status !== 200 || !response.data?.url
 }
