@@ -45,8 +45,9 @@ test('a recount of the other resource does not count the new item', () => {
   assert.equal(hasCountedNewItem(before, {concepts: {active: 4}, mappings: {active: 2}}, 'mappings'), false)
 })
 
-test('a summary not known before the save needs no recount', () => {
-  assert.equal(hasCountedNewItem(false, {concepts: {active: 0}}, 'concepts'), true)
+test('without a count from before the save, the new item is never taken as counted', () => {
+  assert.equal(hasCountedNewItem(false, {concepts: {active: 0}}, 'concepts'), false)
+  assert.equal(hasCountedNewItem(undefined, {concepts: {active: 1}}, 'concepts'), false)
 })
 
 test('a failed summary after the save is not counted yet', () => {

@@ -503,6 +503,7 @@ const RepoHome = () => {
 
   const refreshSummaryAfterSave = resource => {
     const before = repoSummary
+    let shown = repoSummary
     const request = ++summaryRequestRef.current
     const attempt = retry => {
       if(!aliveRef.current || request !== summaryRequestRef.current)
@@ -512,9 +513,11 @@ const RepoHome = () => {
           return
         const summary = response?.data
         if(summary) {
+          shown = summary
           setRepoSummary(summary)
           setRepoSummaryFailed(false)
-        }
+        } else if(!shown)
+          setRepoSummaryFailed(true)
         if(retry < SUMMARY_RECOUNT_DELAYS.length && !hasCountedNewItem(before, summary, resource))
           setTimeout(() => attempt(retry + 1), SUMMARY_RECOUNT_DELAYS[retry])
       })

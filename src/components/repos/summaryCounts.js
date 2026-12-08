@@ -22,7 +22,5 @@ const getStoredTotal = (summary, resource) => {
 export const hasCountedNewItem = (before, after, resource) => {
   const previous = getStoredTotal(before, resource)
   const current = getStoredTotal(after, resource)
-  if(previous === false)
-    return true
-  return current !== false && current > previous
+  return previous !== false && current !== false && current > previous
 }
