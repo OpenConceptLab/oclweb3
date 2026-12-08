@@ -18,6 +18,11 @@ export function loadUserProfileExtension() {
   return loadPrivateExport("UserProfileExtension");
 }
 
+// The same under the title of an organization's Edit Members
+export function loadOrgMembersExtension() {
+  return loadPrivateExport("OrgMembersExtension");
+}
+
 export function loadProfileTabs() {
   return loadPrivateExport("ProfileTabs");
 }
