@@ -4,8 +4,10 @@ import DialogContent from '@mui/material/DialogContent'
 import Button from '../common/Button';
 import Dialog from '../common/Dialog'
 import DialogTitle from '../common/DialogTitle'
+import { LockTooltip } from '../common/NoticeLocks'
 
-const ReleaseVersion = ({ onSubmit, onClose, open, repo }) => {
+// releaseWait: why releasing waits on the version (getReleaseWait), or null
+const ReleaseVersion = ({ onSubmit, onClose, open, repo, releaseWait }) => {
   const { t } = useTranslation()
   const repoType = repo.type
   const repoId = `${repo.short_code} [${repo.version}]`
@@ -30,12 +32,15 @@ const ReleaseVersion = ({ onSubmit, onClose, open, repo }) => {
             }}
           />
         </p>
-        <Button
-          sx={{marginTop: '24px'}}
-          color='primary'
-          label={t('common.submit')}
-          onClick={onSubmit}
-        />
+        <LockTooltip title={releaseWait} placement='top-start' display='inline-block'>
+          <Button
+            sx={{marginTop: '24px'}}
+            color='primary'
+            label={t('common.submit')}
+            onClick={onSubmit}
+            disabled={Boolean(releaseWait)}
+          />
+        </LockTooltip>
     </DialogContent>
     </Dialog>
   )

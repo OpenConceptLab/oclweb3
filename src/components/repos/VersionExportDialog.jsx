@@ -8,15 +8,19 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Stack
+  Stack,
+  Tooltip
 } from '@mui/material';
 import { Download as ExportIcon } from '@mui/icons-material';
 import get from 'lodash/get';
 
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
-import { OperationsContext } from '../app/LayoutContext';
 import { formatError, getVersionLabel, getVersionURL } from './versionsTab.styles';
+import {
+  MAX_FAILED_CHECKS, canMakeNewExport, createExportWatch, getCheckState, getExportQuery, getFileStamp, getQueueState,
+  isWaitingForExport, readWaitingCheck, skipFileStamped
+} from './versionExport';
 
 const getFilenameFromContentDisposition = contentDisposition => {
   if(!contentDisposition) return null;
@@ -56,57 +60,140 @@ export const downloadBlob = (response, fallbackName) => {
   setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 };
 
-const VersionExportDialog = ({ version, open, onClose, titleKey = 'repo.export_source_version_title' }) => {
+// canEdit: whether the person can edit the version, and so make a new export over the one there
+const VersionExportDialog = ({ version, open, onClose, canEdit, titleKey = 'repo.export_source_version_title' }) => {
   const { t } = useTranslation();
-  const { setAlert } = React.useContext(OperationsContext);
   const [loading, setLoading] = React.useState(false);
   const [state, setState] = React.useState(null);
   const [error, setError] = React.useState('');
   const exportURL = `${getVersionURL(version)}export/`;
 
+  // false once the window is closed (it's unmounted then), so an answer that comes later changes nothing
+  const alive = React.useRef(true);
+  React.useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+  // the export the window waits for: whether it replaces a file (fresh) and that file's stamp (previous), whether a
+  // check saw it being made, since when
+  const pending = React.useRef(null);
+  // the stamp of the file the window downloaded
+  const downloadedStamp = React.useRef(null);
+  const waitFor = (fresh, seenRunning) => {
+    pending.current = {
+      fresh: Boolean(fresh), previous: fresh ? downloadedStamp.current : null, seenRunning, since: Date.now(), failures: 0
+    };
+  };
+
+  const getExport = React.useCallback(
+    (config = {}) => APIService.new().overrideURL(exportURL).request('GET', null, null, { responseType: 'blob', ...config }),
+    [exportURL]);
+
+  const downloadExport = React.useCallback(response => {
+    GAService.recordActionEvent('Version Export', 'export_version_download', version?.short_code || version?.id, {
+      version: getVersionURL(version)
+    });
+    downloadBlob(response);
+    downloadedStamp.current = getFileStamp(response);
+    setState('downloaded');
+  }, [version]);
+
+  // when the window opens: downloads the file if it's there
   const checkExport = React.useCallback(() => {
     if(!open || !version) return;
     setLoading(true);
     setState(null);
     setError('');
-    APIService.new().overrideURL(exportURL).request('GET', null, null, { responseType: 'blob' })
+    getExport()
       .then(response => {
-        if(response.status === 200) {
-          GAService.recordActionEvent('Version Export', 'export_version_download', version?.short_code || version?.id, {
-            version: getVersionURL(version)
-          });
-          downloadBlob(response);
-          setState('downloaded');
-        } else if(response.status === 204) {
-          setState('missing');
-        } else if(response.status === 208) {
-          setState('processing');
-        } else {
-          setError(formatError(response, t('repo.could_not_check_export')));
-        }
+        if(!alive.current) return;
+        const checkState = getCheckState(response.status);
+        if(!checkState)
+          return setError(formatError(response, t('repo.could_not_check_export')));
+        if(checkState === 'processing')
+          waitFor(false, true);
+        if(checkState === 'downloaded')
+          downloadExport(response);
+        else
+          setState(checkState);
       })
-      .catch(err => setError(formatError(get(err, 'response.data') || err, t('repo.could_not_check_export'))))
-      .finally(() => setLoading(false));
-  }, [exportURL, open, t, version]);
+      .catch(err => alive.current && setError(formatError(get(err, 'response.data') || err, t('repo.could_not_check_export'))))
+      .finally(() => alive.current && setLoading(false));
+  }, [open, version, getExport, downloadExport, t]);
 
   React.useEffect(() => {
     checkExport();
   }, [checkExport]);
 
-  const queueExport = () => {
-    GAService.recordActionEvent('Version Export', 'export_version_queue', version?.short_code || version?.id, {
-      version: getVersionURL(version)
-    });
+  // one check while waiting (readWaitingCheck), which says whether to go on: a failed one is tried again, up to
+  // MAX_FAILED_CHECKS in a row. The file a new export replaces is read only as far as its headers.
+  const checkWhileWaiting = React.useCallback(isActive => {
+    const wait = pending.current;
+    const skip = skipFileStamped(wait?.fresh ? wait.previous : null);
+    return getExport({ signal: skip.signal, onDownloadProgress: skip.onDownloadProgress })
+      .catch(err => skip.wasSkipped() ?
+        { status: 200, headers: { 'last-modified': wait.previous } } :
+        { status: get(err, 'response.status') || null, failure: err })
+      .then(response => {
+        if(!isActive() || !wait) return false;
+        const outcome = readWaitingCheck(response.status, wait, { stamp: getFileStamp(response) });
+        if(response.status === 208)
+          wait.seenRunning = true;
+        if(outcome === 'retry') {
+          wait.failures += 1;
+          if(wait.failures < MAX_FAILED_CHECKS) return true;
+          setState(null);
+          setError(formatError(get(response, 'failure.response.data') || response.failure || response, t('repo.could_not_check_export')));
+          return false;
+        }
+        wait.failures = 0;
+        if(outcome === 'failed') {
+          setState(null);
+          setError(t('repo.new_export_failed'));
+          return false;
+        }
+        if(outcome === 'download')
+          downloadExport(response);
+        else if(outcome === 'missing')
+          setState('missing');
+        return outcome === 'wait';
+      });
+  }, [getExport, downloadExport, t]);
+
+  // while an export is queued or being made, it's checked again until the file downloads, for as long as the window is
+  // open
+  const waiting = open && isWaitingForExport(state);
+  React.useEffect(() => {
+    if(!waiting) return undefined;
+    const watch = createExportWatch(() => checkWhileWaiting(() => alive.current && !watch.isStopped()));
+    watch.start();
+    return watch.stop;
+  }, [waiting, checkWhileWaiting]);
+
+  // fresh: a new export over the one there
+  const queueExport = fresh => {
+    GAService.recordActionEvent(
+      'Version Export', fresh ? 'export_version_remake' : 'export_version_queue', version?.short_code || version?.id, {
+        version: getVersionURL(version)
+      });
     setLoading(true);
-    APIService.new().overrideURL(exportURL).post(null, null, null, { noRedirect: true }, true).then(response => {
-      const status = response?.status || response?.response?.status;
-      if([202, 204, 409].includes(status)) {
-        setState(status === 204 ? 'exists' : 'queued');
-        setAlert({ severity: 'success', message: status === 204 ? t('repo.export_already_exists') : t('repo.export_request_queued') });
-      } else {
-        setError(formatError(response?.data || response, t('repo.could_not_queue_export')));
-      }
-    }).finally(() => setLoading(false));
+    setError('');
+    APIService.new().overrideURL(exportURL).post(null, null, null, getExportQuery(fresh), true).then(response => {
+      if(!alive.current) return;
+      const queueState = getQueueState(response?.status || response?.response?.status);
+      // the file is there: downloaded as when the window opens
+      if(queueState === 'exists')
+        return checkExport();
+      setLoading(false);
+      if(!queueState)
+        return setError(formatError(response?.data || response, t('repo.could_not_queue_export')));
+      waitFor(fresh, queueState === 'processing');
+      setState(queueState);
+    }).catch(err => {
+      if(!alive.current) return;
+      setLoading(false);
+      setError(formatError(get(err, 'response.data') || err, t('repo.could_not_queue_export')));
+    });
   };
 
   return (
@@ -115,18 +202,21 @@ const VersionExportDialog = ({ version, open, onClose, titleKey = 'repo.export_s
       <DialogContent dividers>
         {loading && <Alert severity="warning" icon={<CircularProgress size={16} />}>{t('repo.checking_export_status')}</Alert>}
         {!loading && state === 'downloaded' && <Alert severity="success">{t('repo.downloaded_cached_export')}</Alert>}
-        {!loading && state === 'processing' && <Alert severity="warning">{t('repo.cached_export_generating')}</Alert>}
-        {!loading && state === 'queued' && <Alert severity="success">{t('repo.export_request_queued_check_later')}</Alert>}
-        {!loading && state === 'exists' && <Alert severity="info">{t('repo.export_already_exists_try_again')}</Alert>}
+        {!loading && waiting && <Alert severity="info" icon={<CircularProgress size={16} />}>{t('repo.export_being_made')}</Alert>}
         {!loading && state === 'missing' && (
           <Stack spacing={2}>
             <Alert severity="warning">{t('repo.no_cached_export')}</Alert>
-            <Button variant="contained" onClick={queueExport} startIcon={<ExportIcon />}>{t('repo.queue_export')}</Button>
+            <Button variant="contained" onClick={() => queueExport()} startIcon={<ExportIcon />}>{t('repo.queue_export')}</Button>
           </Stack>
         )}
         {Boolean(error) && <Alert severity="error">{error}</Alert>}
       </DialogContent>
       <DialogActions>
+        {!loading && canMakeNewExport(state, canEdit) && (
+          <Tooltip title={t('repo.make_new_export_tooltip')} describeChild>
+            <Button onClick={() => queueExport(true)}>{t('repo.make_new_export')}</Button>
+          </Tooltip>
+        )}
         <Button onClick={onClose}>{t('common.close')}</Button>
       </DialogActions>
     </Dialog>

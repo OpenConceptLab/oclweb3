@@ -7,6 +7,7 @@ import Skeleton from '@mui/material/Skeleton';
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import { toParentURI, dropVersion, currentUserHasAccess, sourceVersionOf } from '../../common/utils'
+import { getResourceURL } from '../../common/uri'
 
 import { OperationsContext } from '../app/LayoutContext';
 import { useNoticeLocks } from '../common/NoticeLocks';
@@ -80,7 +81,9 @@ const ConceptHome = props => {
     setReverseOwnerMappings([])
     setLoadingOwnerMappings(null)
     const queryParams = isInCollection ? { includeReferences: true } : {}
-    getService().get(null, null, queryParams, true).then(forCurrentSelection(response => {
+    if(props.sourceURI)
+      queryParams.uri = props.sourceURI
+    getService(props.version).get(null, null, queryParams, true).then(forCurrentSelection(response => {
       const status = response?.status || response?.response?.status
       if(status && status !== 200) {
         setErrorStatus(status)
@@ -97,7 +100,7 @@ const ConceptHome = props => {
         fetchVersions(resource?.url)
     }))
     return onSelectionChange
-  }, [props.concept?.id, props.url])
+  }, [props.concept?.id, props.url, props.version, props.sourceURI])
 
   const fetchRepo = _concept => props?.repo?.id ? setRepo(props.repo) : APIService.new().overrideURL(getRepoURL(_concept)).get().then(forCurrentSelection(response => setRepo(response.data)))
 
@@ -121,13 +124,13 @@ const ConceptHome = props => {
                                 (props.expansionURL || props.repo?.version_url || props.repo?.url || '') :
                                 getRepoURL()
 
-  const getService = () => {
+  const getService = version => {
     let _concept = props.concept?.id ? props.concept : concept
-    let url = _concept?.version_url || _concept?.url || props.url
+    const url = _concept?.version_url || _concept?.url || props.url
     const parentURL = getFetchParentURL()
     const conceptId = getActiveConceptId()
     if(parentURL && conceptId)
-      url = `${parentURL}concepts/${encodeURIComponent(conceptId)}/`
+      return APIService.new().overrideURL(getResourceURL(parentURL, 'concepts', conceptId, version))
 
     return APIService.new().overrideURL(encodeURI(url))
   }
@@ -254,12 +257,13 @@ const ConceptHome = props => {
 
   // A repository notice that locks edits hides the quick actions, as on a version (NoticeLocks)
   const mappingsLocked = Boolean(lockFor('manageMappings'))
-  const canManageMappings = !isInCollection && concept?.id && currentUserHasAccess() && !mappingsLocked
+  const canManageMappings = !isInCollection && !props.version && concept?.id && currentUserHasAccess() && !mappingsLocked
   // Mappings can only be added/sorted within the context of a HEAD source - never on a
   // repo version and never in global search, where there is no repo context at all.
   const repoVersion = props.repo?.version || repoVersionFromURL(props.url || props.concept?.version_url || props.concept?.url)
   const isRepoVersion = Boolean(repoVersion && repoVersion !== 'HEAD')
-  const mappingsReadOnly = isRepoVersion || !props.repo?.id || mappingsLocked
+  const isExactVersion = Boolean(props.version)
+  const mappingsReadOnly = isRepoVersion || isExactVersion || !props.repo?.id || mappingsLocked
 
   const onCreateNewMapping = (payload, targetConcept, isDirect, successCallback) => {
     GAService.recordEvent('create_mapping', { event_category: 'Mapping Inline', event_label: 'Created Mapping from Concept Details using Quick Actions' })
@@ -399,7 +403,7 @@ const ConceptHome = props => {
             !edit && !createSimilar &&
               <>
                 <div className='col-xs-12 padding-0'>
-                  <ConceptHeader concept={concept} detailsLoaded={detailsLoaded} onClose={props.onClose} repoURL={getRepoURL()} onEdit={() => setEdit(true)} onCreateSimilar={() => setCreateSimilar(true)} repo={repo} nested={props.nested} loading={loading} onRetire={() => setRetireDialog(true)} isInCollection={isInCollection} onRemoveFromCollection={() => setRemoveFromCollectionDialog(true)} />
+                  <ConceptHeader concept={concept} detailsLoaded={detailsLoaded} onClose={props.onClose} repoURL={getRepoURL()} onEdit={() => setEdit(true)} onCreateSimilar={() => setCreateSimilar(true)} repo={repo} nested={props.nested} loading={loading} onRetire={() => setRetireDialog(true)} isExactVersion={isExactVersion} isInCollection={isInCollection} onRemoveFromCollection={() => setRemoveFromCollectionDialog(true)} />
                 </div>
                 <ConceptTabs tab={tab} onTabChange={(event, newTab) => onTabChange(newTab)} loading={loading} />
                 {

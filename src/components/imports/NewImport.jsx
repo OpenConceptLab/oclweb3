@@ -75,7 +75,7 @@ class NewImport extends React.Component {
       this.setState({
         file: null,
         sizeError: this.props.t('import.file_too_large', {limit: formatSizeKB(limitKB)}),
-        quotaError: getQuotaError({error_code: 'imports_file_size_limit_reached'}),
+        quotaError: getQuotaError({error_code: 'imports_file_size_limit_reached', limit: limitKB}),
       })
     else
       this.setState({file, sizeError: null})
@@ -430,6 +430,7 @@ class NewImport extends React.Component {
           open={Boolean(quotaError)}
           onClose={() => this.setState({quotaError: null})}
           errorCode={quotaError?.errorCode}
+          limit={quotaError?.limit}
           meter={quotaError?.meter}
           notice={quotaError?.notice}
           surface='tbv3_import'

@@ -1,0 +1,50 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createRequire } from 'node:module'
+
+import { loadComponent, loadModule } from '../../../common/__tests__/loadComponent.js'
+
+// the build the components get, so they read this theme
+const { ThemeProvider, createTheme } = createRequire(import.meta.url)('@mui/material/styles')
+const i18n = loadModule('i18n/config').default
+const { NoticeLocksProvider } = loadModule('components/common/NoticeLocks')
+const RepoManagementList = loadComponent('components/repos/RepoManagementList')
+await i18n.changeLanguage('en')
+
+const WAIT = "Available once this version's expansion is built"
+// the menu renders in place, so its items are in the markup
+const theme = createTheme({components: {MuiModal: {defaultProps: {disablePortal: true}}}})
+const V1 = {version_url: '/orgs/OCL/collections/C/v1/', released: false}
+
+// The version page's Release item: [its label, whether it's disabled, the reason it gives on hover]
+const getReleaseItem = (props, notices) => {
+  const menu = createElement(RepoManagementList, {
+    open: true, anchorEl: null, onClose: () => {}, onClick: () => {}, isVersion: true, hasAccess: true, repo: V1, ...props
+  })
+  const html = renderToStaticMarkup(createElement(ThemeProvider, {theme},
+    notices ? createElement(NoticeLocksProvider, {notices, shownNotices: notices}, menu) : menu))
+    .replace(/<style[^>]*>.*?<\/style>/g, '')
+  // each item, with the tooltip's span when it has one
+  const items = html.split(/(?=<span[^>]*><div[^>]*role="button")|(?<!<span[^>]*>)(?=<div[^>]*role="button")/)
+  const item = items.find(part => part.replace(/<[^>]*>/g, '').includes('Release Version'))
+  const label = item.replace(/<[^>]*>/g, '').match(/(Un-)?Release Version/)[0]
+  const disabled = /^(<span[^>]*>)?<div[^>]*aria-disabled="true"/.test(item)
+  const reason = (item.match(/^<span[^>]*aria-label="([^"]*)"/) || [])[1]
+  return [label, disabled, reason ? reason.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&') : null]
+}
+
+test("Release is disabled, saying why, while the version's expansion is built", () => {
+  assert.deepEqual(getReleaseItem({releaseWait: WAIT}), ['Release Version', true, WAIT])
+})
+
+test('Release is offered as before when nothing waits', () => {
+  assert.deepEqual(getReleaseItem({releaseWait: null}), ['Release Version', false, null])
+  assert.deepEqual(getReleaseItem({repo: {...V1, released: true}}), ['Un-Release Version', false, null])
+})
+
+test("a repository notice's lock says why first", () => {
+  const notice = {locks: ['edit'], tooltip: 'This repository is read-only'}
+  assert.deepEqual(getReleaseItem({releaseWait: WAIT}, [notice]), ['Release Version', true, 'This repository is read-only'])
+})
