@@ -1,3 +1,6 @@
+a:focus:not(:focus-visible) {
+    outline: none;
+}
 main.content {
     display: inline-block;
     width: 100%;
