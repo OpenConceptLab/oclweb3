@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useHistory } from 'react-router-dom'
 import Paper from '@mui/material/Paper'
-import { getCurrentUser } from '../../common/utils'
+import { getCurrentUser, refreshCurrentUserCache } from '../../common/utils'
 import usePins from '../../hooks/usePins'
 import { COLORS } from '../../common/colors'
 import APIService from '../../services/APIService'
@@ -59,6 +59,10 @@ const UserHome = () => {
       setStatus(200)
       setUser(getCurrentUser())
       fetchEvents(reset)
+      refreshCurrentUserCache(response => {
+        if(mounted.current && response?.data?.username === params.user)
+          setUser(response.data)
+      })
     } else {
       APIService.users(params.user).get(null, null, {includeSubscribedOrgs: true, includeFollowing: true}, true).then(response => {
         const newStatus = response?.status || response?.response?.status
