@@ -1,3 +1,5 @@
+import { createRequestGuard } from '../common/limitNoticePayload.js'
+
 // A version's own default expansion: the one its expansion_url names. A version can have expansions and no default.
 export const findDefaultExpansion = (version, expansions) =>
   (version?.expansion_url && expansions?.find(expansion => expansion.url === version.expansion_url)) || null
@@ -33,4 +35,17 @@ export const isDefaultBuildFailed = (version, expansions, buildReads) => {
   if(!url) return false
   const read = buildReads?.[url]
   return Boolean(read ? read.buildFailedAt : findDefaultExpansion(version, expansions)?.build_failed_at)
+}
+
+// Only the latest read of an expansion's build answers: start(url) returns its check, which a later start(url) or
+// invalidate(url) (a build of it starting or ending) turns false
+export const createBuildReadGuard = () => {
+  const guards = {}
+  return {
+    start: url => {
+      if(!guards[url]) guards[url] = createRequestGuard()
+      return guards[url].start()
+    },
+    invalidate: url => guards[url]?.invalidate(),
+  }
 }

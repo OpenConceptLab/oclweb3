@@ -53,7 +53,7 @@ import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionRowList from './ExpansionRowList';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import ExpansionHealthChip from './ExpansionHealthChip';
-import { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, isDefaultBuildFailed } from './defaultExpansion';
+import { createBuildReadGuard, findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, isDefaultBuildFailed } from './defaultExpansion';
 import { getHealthChips, getVersionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
 import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
 import ExternalExportsDialog from './ExternalExportsDialog';
@@ -171,6 +171,7 @@ const CollectionVersionsTab = ({
   const [loadedExpansions, setLoadedExpansions] = React.useState({});
   // a default expansion's build_failed_at read since its version's list, by URL, until a build of it starts or ends
   const [buildReads, setBuildReads] = React.useState({});
+  const buildReadGuardRef = React.useRef(createBuildReadGuard());
   const [loadingByVersion, setLoadingByVersion] = React.useState({});
   const [repoUpdatesByExpansion, setRepoUpdatesByExpansion] = React.useState({});
   const [processingStatusByExpansion, setProcessingStatusByExpansion] = React.useState({});
@@ -423,6 +424,7 @@ const CollectionVersionsTab = ({
   const markExpansionProcessing = React.useCallback(url => {
     if (!url) return;
     clearProcessedCleanup(url);
+    buildReadGuardRef.current.invalidate(url);
     setBuildReads(prev => withoutExpansionState(prev, url));
     setProcessingStatusByExpansion(prev => {
       if (prev[url]?.state === 'processing') return prev;
@@ -447,6 +449,7 @@ const CollectionVersionsTab = ({
     forgetRepoUpdates(url);
     clearProcessingPoll(url);
     clearProcessedCleanup(url);
+    buildReadGuardRef.current.invalidate(url);
     setBuildReads(prev => withoutExpansionState(prev, url));
     setProcessingStatusByExpansion(prev => ({ ...prev, [url]: { state: 'processed', processedAt: Date.now() } }));
     processedCleanupRef.current[url] = window.setTimeout(() => {
@@ -672,12 +675,13 @@ const CollectionVersionsTab = ({
     setRowMenu({ anchorEl: event.currentTarget, version });
     const url = version?.expansion_url;
     if (!url || processingStatusRef.current[url]?.state === 'processing') return;
+    const isLatest = buildReadGuardRef.current.start(url);
     readProcessing(url).then(isProcessing => {
-      if (!mountedRef.current || isProcessing === null) return;
+      if (!mountedRef.current || isProcessing === null || !isLatest()) return;
       if (!isProcessing) {
         // a build may have failed, or been rebuilt, elsewhere since the expansions were read
         readExpansion(url).then(data => {
-          if (mountedRef.current && data) setBuildReads(prev => ({ ...prev, [url]: { buildFailedAt: data.build_failed_at || null } }));
+          if (mountedRef.current && data && isLatest()) setBuildReads(prev => ({ ...prev, [url]: { buildFailedAt: data.build_failed_at || null } }));
         });
         return;
       }

@@ -2,6 +2,7 @@ import React from 'react';
 import APIService from '../services/APIService';
 import { PROCESSING_POLL_INTERVAL_MS } from './useProcessingState';
 import { parseProcessingValue } from '../components/repos/processingStages';
+import { createRequestGuard } from '../components/common/limitNoticePayload';
 
 // Whether the expansion at `url` is processing, from its processing/; null when the read fails
 export const readProcessing = url => APIService.new().overrideURL(`${url}processing/`).get(null, null, null, true)
@@ -47,14 +48,16 @@ const useDefaultExpansionProcessing = version => {
   const url = version?.expansion_url || null;
   const urlRef = React.useRef(url);
   urlRef.current = url;
+  const guardRef = React.useRef(createRequestGuard());
   // the last answer read, and whether it's been answered since this visit to its version began
   const [read, setRead] = React.useState({ url: null, processing: false, buildFailed: false, unsettled: false, confirmed: false });
 
   const refresh = React.useCallback(() => {
     const target = urlRef.current;
     if(!target) return;
+    const isLatest = guardRef.current.start();
     readBuildState(target).then(state => {
-      if(urlRef.current !== target) return;
+      if(urlRef.current !== target || !isLatest()) return;
       setRead(prev => nextBuildState(prev, target, state));
     });
   }, []);

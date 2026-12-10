@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseError, getReleaseWait, isDefaultBuildFailed } = await import('../defaultExpansion.js')
+const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseError, getReleaseWait, isDefaultBuildFailed, createBuildReadGuard } = await import('../defaultExpansion.js')
 
 const t = key => key
 const V1 = '/orgs/OCL/collections/Panel/v1/'
@@ -107,4 +107,18 @@ test("the default expansion's own build read stands over the list's, even when t
   // another expansion's read, or a version with no default, isn't this one's
   assert.equal(isDefaultBuildFailed(version, listed, {[FIRST.url]: {buildFailedAt: FAILED_AT}}), false)
   assert.equal(isDefaultBuildFailed(NONE, listed, {[SECOND.url]: {buildFailedAt: FAILED_AT}}), false)
+})
+
+test("an earlier menu's build read that lands late is dropped, as is one a build started or ended since", () => {
+  const guard = createBuildReadGuard()
+  // opened while the build had failed, then again after a rebuild elsewhere: the newer answer lands first
+  const first = guard.start(SECOND.url)
+  const second = guard.start(SECOND.url)
+  assert.deepEqual([first(), second()], [false, true])
+  // another expansion's reads are its own
+  const other = guard.start(FIRST.url)
+  assert.equal(second(), true)
+  guard.invalidate(SECOND.url)
+  assert.deepEqual([second(), other()], [false, true])
+  guard.invalidate(`${V1}expansions/never-read/`)
 })
