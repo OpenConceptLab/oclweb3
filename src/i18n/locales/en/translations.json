@@ -600,6 +600,8 @@
     "default_filters_help": "Set these with \"Save as Default Filters\" in the filter panel on the Concepts tab. The Hierarchy view always shows the full tree.",
     "repos": "Repositories",
     "repo": "Repository",
+    "public_repos_count_one": "{{count, number}} public repository",
+    "public_repos_count_other": "{{count, number}} public repositories",
     "new_repo": "New Repository",
     "repo_type": "Repository Type",
     "source_type": "Source Type",

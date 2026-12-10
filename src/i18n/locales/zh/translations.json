@@ -384,6 +384,7 @@
     "default_filters_help": "在“概念”选项卡的筛选面板中，使用“另存为默认筛选条件”进行设置。层级视图始终显示完整的树形结构。",
     "repos": "存储库",
     "repo": "存储库",
+    "public_repos_count_other": "{{count, number}} 个公开存储库",
     "repo_type": "存储库类型",
     "filters": "筛选条件",
     "source_type": "来源类型",
