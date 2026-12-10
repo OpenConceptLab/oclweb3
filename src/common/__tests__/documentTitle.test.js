@@ -20,6 +20,8 @@ test("a concept's or a mapping's tab names its id and its repository", () => {
     '/orgs/O/sources/S/concepts/a%20b/': 'a b - O / S - OCL',
   }
   Object.entries(titles).forEach(([pathname, expected]) => assert.equal(title(pathname), expected, pathname))
+  // The router's pathname is decoded already: the id comes from the browser's own, decoded once
+  assert.equal(getDocumentTitle('/orgs/O/sources/S/concepts/a%20b/', 'OCL', '/orgs/O/sources/S/concepts/a%2520b/'), 'a%20b - O / S - OCL')
 })
 
 test('every other page keeps its title', () => {

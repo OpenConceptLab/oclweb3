@@ -8,7 +8,7 @@ const SITE_TITLE = getSiteTitle()
 export default function DocumentTitle() {
     const { pathname } = useLocation();
     useEffect(() => {
-        const title = getDocumentTitle(pathname, SITE_TITLE)
+        const title = getDocumentTitle(pathname, SITE_TITLE, window.location.pathname)
         if(title)
             document.title = title
 

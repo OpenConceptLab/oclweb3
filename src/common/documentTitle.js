@@ -41,9 +41,10 @@ const getResourceTitle = (pathname, siteTitle) => {
   return `${route.resource} - ${repo} - ${siteTitle}`
 }
 
-// The title of the page at pathname, or undefined when no address pattern names it
-export const getDocumentTitle = (pathname, siteTitle) => {
-  const resourceTitle = getResourceTitle(pathname, siteTitle)
+// The title of the page at pathname, or undefined when no address pattern names it.
+// rawPathname is the browser's own, still encoded, which parseRepoPath decodes once.
+export const getDocumentTitle = (pathname, siteTitle, rawPathname = pathname) => {
+  const resourceTitle = getResourceTitle(rawPathname, siteTitle)
   if(resourceTitle)
     return resourceTitle
 
