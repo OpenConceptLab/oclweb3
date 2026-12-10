@@ -8,10 +8,13 @@ export const readProcessing = url => APIService.new().overrideURL(`${url}process
   .then(response => (response?.status === 200 ? parseProcessingValue(response.data) : null))
   .catch(() => null);
 
-// Whether the expansion at `url` last failed to build, from its build_failed_at; null when the read fails
-export const readBuildFailed = url => APIService.new().overrideURL(url).get(null, null, null, true)
-  .then(response => (response?.status === 200 ? Boolean(response.data?.build_failed_at) : null))
+// The expansion at `url` as its detail answers it; null when the read fails
+export const readExpansion = url => APIService.new().overrideURL(url).get(null, null, null, true)
+  .then(response => (response?.status === 200 ? response.data || null : null))
   .catch(() => null);
+
+// Whether the expansion at `url` last failed to build, from its build_failed_at; null when the read fails
+export const readBuildFailed = url => readExpansion(url).then(data => (data ? Boolean(data.build_failed_at) : null));
 
 // processing/ has no build_failed_at, so the expansion itself is read once it isn't processing
 export const readBuildState = url => readProcessing(url).then(processing => (
@@ -28,7 +31,9 @@ export const nextBuildState = (prev, url, { processing, buildFailed }) => {
     processing: processing === null ? last.processing : processing,
     buildFailed: buildFailed === null ? last.buildFailed : buildFailed,
     // a failure kept only because its read failed is read again, so a rebuild that succeeded turns Release on
-    unsettled: processing === false && buildFailed === null && Boolean(last.buildFailed),
+    unsettled: processing === null ?
+      Boolean(last.unsettled) :
+      processing === false && buildFailed === null && Boolean(last.buildFailed),
     confirmed: true,
   };
 };

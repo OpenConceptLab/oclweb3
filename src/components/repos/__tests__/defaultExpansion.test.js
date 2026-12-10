@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseError, getReleaseWait } = await import('../defaultExpansion.js')
+const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseError, getReleaseWait, withBuildFailedAt } = await import('../defaultExpansion.js')
 
 const t = key => key
 const V1 = '/orgs/OCL/collections/Panel/v1/'
@@ -90,4 +90,16 @@ test("a refused release says the API's reason, and a generic error only without 
   assert.equal(getReleaseError(t, {detail: reason}), reason)
   assert.equal(getReleaseError(t, {data: {detail: reason}}), reason)
   assert.equal(getReleaseError(t, 'Network Error'), 'common.generic_error')
+})
+
+test("a build read since the expansions were listed updates only that expansion's build_failed_at", () => {
+  const FAILED_AT = '2026-12-01T10:00:00Z'
+  const listed = [FIRST, {...SECOND, build_failed_at: null}]
+  const failed = withBuildFailedAt(listed, SECOND.url, FAILED_AT)
+  assert.deepEqual(failed, [FIRST, {...SECOND, build_failed_at: FAILED_AT}])
+  assert.deepEqual(withBuildFailedAt(failed, SECOND.url, null), listed)
+  // nothing changes, or nothing to change: the same list
+  assert.equal(withBuildFailedAt(listed, SECOND.url, undefined), listed)
+  assert.equal(withBuildFailedAt(listed, `${V1}expansions/third/`, FAILED_AT), listed)
+  assert.equal(withBuildFailedAt(undefined, SECOND.url, FAILED_AT), undefined)
 })

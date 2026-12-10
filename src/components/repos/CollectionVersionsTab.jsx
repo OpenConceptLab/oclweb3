@@ -53,7 +53,7 @@ import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionRowList from './ExpansionRowList';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import ExpansionHealthChip from './ExpansionHealthChip';
-import { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait } from './defaultExpansion';
+import { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, withBuildFailedAt } from './defaultExpansion';
 import { getHealthChips, getVersionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
 import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
 import ExternalExportsDialog from './ExternalExportsDialog';
@@ -76,7 +76,7 @@ import GAService from '../../services/GAService';
 import { PROCESSING_POLL_INTERVAL_MS, useProcessingVersions } from '../../hooks/useProcessingState';
 import useQueuedTasks from '../../hooks/useQueuedTasks';
 import { PROCESSING_QUERY_PARAMS, isProcessing as isExpansionProcessing, isVersionProcessing } from './processingStages';
-import { readProcessing } from '../../hooks/useDefaultExpansionProcessing';
+import { readExpansion, readProcessing } from '../../hooks/useDefaultExpansionProcessing';
 import {
   REPO_VERSIONS_PAGE_SIZE,
   bodyCellSx,
@@ -671,8 +671,15 @@ const CollectionVersionsTab = ({
     readProcessing(url).then(isProcessing => {
       if (!mountedRef.current || isProcessing === null) return;
       if (!isProcessing) {
-        // a failed build cached here may have been rebuilt elsewhere since
-        if (findDefaultExpansion(version, expansionsByVersion[getVersionKey(version)])?.build_failed_at) fetchExpansions(version, true, true);
+        // a build may have failed, or been rebuilt, elsewhere since the expansions were read
+        readExpansion(url).then(data => {
+          if (!mountedRef.current || !data) return;
+          const versionKey = getVersionKey(version);
+          setLoadedExpansions(prev => {
+            const expansions = withBuildFailedAt(prev[versionKey], url, data.build_failed_at);
+            return expansions === prev[versionKey] ? prev : { ...prev, [versionKey]: expansions };
+          });
+        });
         return;
       }
       markExpansionProcessing(url);

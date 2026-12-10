@@ -66,6 +66,13 @@ test("a rebuild that ends while its expansion can't be read keeps being read unt
   expansion(false, null)
   const rebuilt = nextBuildState(unread, EXPANSION, await readBuildState(EXPANSION))
   assert.deepEqual([rebuilt.processing, rebuilt.buildFailed, rebuilt.unsettled], [false, false, false])
+  // a status read that fails meanwhile keeps the retry going
+  delete answers[`${EXPANSION}processing/`]
+  const statusUnread = nextBuildState(unread, EXPANSION, await readBuildState(EXPANSION))
+  assert.deepEqual([statusUnread.processing, statusUnread.buildFailed, statusUnread.unsettled], [false, true, true])
+  expansion(false, null)
+  const settled = nextBuildState(statusUnread, EXPANSION, await readBuildState(EXPANSION))
+  assert.deepEqual([settled.buildFailed, settled.unsettled], [false, false])
   // a read that fails with no failure on record holds nothing, so it isn't read again
   assert.equal(nextBuildState({...rebuilding, buildFailed: false}, EXPANSION, {processing: false, buildFailed: null}).unsettled, false)
 })
