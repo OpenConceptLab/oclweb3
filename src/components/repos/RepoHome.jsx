@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation, useHistory } from 'react-router-dom';
 import { useTranslation } from 'react-i18next'
 import Paper from '@mui/material/Paper'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import orderBy from 'lodash/orderBy'
 import find from 'lodash/find'
 import compact from 'lodash/compact'
@@ -123,7 +124,9 @@ const RepoHome = () => {
   const [deleteTarget, setDeleteTarget] = React.useState(false)
   const [deletingRepo, setDeletingRepo] = React.useState(false)
   const [releaseTarget, setReleaseTarget] = React.useState(false)
-  const [showSummary, setShowSummary] = React.useState(true)
+  // On a narrow screen the summary would leave the tab too little room, so it starts closed there
+  const isWide = useMediaQuery(theme => theme.breakpoints.up('md'), {noSsr: true}) // eslint-disable-line spellcheck/spell-checker
+  const [showSummary, setShowSummary] = React.useState(isWide)
   const [addReferencesOpen, setAddReferencesOpen] = React.useState(false)
   const [searchReloadKey, setSearchReloadKey] = React.useState(0)
   const [defaultFiltersOpen, onFiltersOpenChange] = useDefaultFiltersOpen()
