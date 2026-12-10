@@ -17,8 +17,8 @@ const COLLECTION = '/orgs/MyOrg/collections/Lab/'
 const VERSION = {type: 'Collection Version', version: 'v2', id: 'v2', version_url: `${COLLECTION}v2/`, previous_version_url: `${COLLECTION}v1/`}
 const menu = {t: key => key, lockFor: () => null, on: {}}
 const versionItems = props => getVersionMenuItems({...menu, version: VERSION, expansions: [{}], hasAccess: currentUserHasAccess(), ...props})
-const expansionItems = expansion => getExpansionMenuItems({
-  ...menu, expansion, processing: false, getReindexWip: () => null, hasAccess: currentUserHasAccess()
+const expansionItems = (expansion, props = {}) => getExpansionMenuItems({
+  ...menu, expansion, processing: false, getReindexWip: () => null, hasAccess: currentUserHasAccess(), ...props
 })
 const keys = items => items.filter(item => item.key).map(item => item.key)
 const off = items => keys(items.filter(item => item.disabled))
@@ -81,4 +81,29 @@ test("Release waits, saying why, while the version's expansion is built", () => 
   const release = releaseWait => versionItems({releaseWait}).find(item => item.key === 'release')
   assert.deepEqual([release('Example').disabled, release('Example').tooltip], [true, 'Example'])
   assert.deepEqual([release(null).disabled, release(null).tooltip], [false, undefined])
+})
+
+test("every item in an expansion's menu has an icon, and Delete comes after a divider", () => {
+  for(const user of [STAFF, EDITOR, VIEWER]) {
+    signIn(user)
+    for(const expansion of [{}, {default: true}]) {
+      const items = expansionItems(expansion)
+      assert.deepEqual(items.filter(item => !item.divider && !item.icon).map(item => item.key), [], user.username)
+      const deleteAt = items.findIndex(item => item.key === 'delete')
+      if(deleteAt >= 0) assert.equal(items[deleteAt - 1].divider, true)
+    }
+  }
+})
+
+test("what a newer release offers comes first in an expansion's menu, and can take Set as default's place", () => {
+  signIn(EDITOR)
+  const leading = [{key: 'new-expansion-release', label: 'New expansion with CIEL 2026-11', icon: {}}]
+  const items = expansionItems({default: true}, {leading})
+  assert.deepEqual(items.slice(0, 2).map(item => item.key || 'divider'), ['new-expansion-release', 'divider'])
+  const guarded = () => 'guarded'
+  const setDefault = expansionItems({}, {setDefaultItem: {label: 'Set as default', onClick: guarded, disabled: true}})
+    .find(item => item.key === 'set-default')
+  assert.deepEqual([setDefault.onClick, setDefault.disabled, Boolean(setDefault.icon)], [guarded, true, true])
+  // without leading items, nothing changes at the top
+  assert.equal(expansionItems({}).at(0).key, 'set-default')
 })
