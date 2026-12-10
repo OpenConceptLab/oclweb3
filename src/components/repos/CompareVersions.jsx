@@ -18,6 +18,7 @@ import VersionMeta from './VersionMeta'
 import VersionResourcesComparison from './VersionResourcesComparison'
 import { getVersionURL, isSameVersion } from './versionsTab.styles'
 import { pickExpansion } from './releaseUpdates'
+import { EXPANSIONS_QUERY } from './expansionReads'
 import { fetchOwner } from './utils'
 
 const VERSIONS_PAGE_SIZE = 10
@@ -222,7 +223,8 @@ const CompareVersions = () => {
       return
     }
     setExpansionsLoading(true)
-    APIService.new().overrideURL(getVersionURL(version)).appendToUrl('expansions/').get(null, null, {includeSummary: true, verbose: true}).then(response => {
+    // as the versions tab reads them, so an expansion a link names is among them
+    APIService.new().overrideURL(getVersionURL(version)).appendToUrl('expansions/').get(null, null, EXPANSIONS_QUERY).then(response => {
       const list = Array.isArray(response?.data) ? response.data : []
       setExpansions(list)
       setExpansion(pickExpansion(list, getPreferredExpansionURLs(side), version?.expansion_url))
