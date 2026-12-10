@@ -27,6 +27,8 @@ export const nextBuildState = (prev, url, { processing, buildFailed }) => {
     url,
     processing: processing === null ? last.processing : processing,
     buildFailed: buildFailed === null ? last.buildFailed : buildFailed,
+    // a failure kept only because its read failed is read again, so a rebuild that succeeded turns Release on
+    unsettled: processing === false && buildFailed === null && Boolean(last.buildFailed),
     confirmed: true,
   };
 };
@@ -41,7 +43,7 @@ const useDefaultExpansionProcessing = version => {
   const urlRef = React.useRef(url);
   urlRef.current = url;
   // the last answer read, and whether it's been answered since this visit to its version began
-  const [read, setRead] = React.useState({ url: null, processing: false, buildFailed: false, confirmed: false });
+  const [read, setRead] = React.useState({ url: null, processing: false, buildFailed: false, unsettled: false, confirmed: false });
 
   const refresh = React.useCallback(() => {
     const target = urlRef.current;
@@ -61,11 +63,12 @@ const useDefaultExpansionProcessing = version => {
   const current = Boolean(url) && read.url === url && read.confirmed;
   const processing = Boolean(url) && (!current || read.processing);
   const buildFailed = current && !read.processing && read.buildFailed;
+  const polls = processing || (current && read.unsettled);
   React.useEffect(() => {
-    if(!processing) return undefined;
+    if(!polls) return undefined;
     const timer = window.setInterval(refresh, PROCESSING_POLL_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [processing, refresh]);
+  }, [polls, refresh]);
 
   return { processing, buildFailed, refresh };
 };

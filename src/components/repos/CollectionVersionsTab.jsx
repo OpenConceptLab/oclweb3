@@ -669,7 +669,12 @@ const CollectionVersionsTab = ({
     const url = version?.expansion_url;
     if (!url || processingStatusRef.current[url]?.state === 'processing') return;
     readProcessing(url).then(isProcessing => {
-      if (!mountedRef.current || !isProcessing) return;
+      if (!mountedRef.current || isProcessing === null) return;
+      if (!isProcessing) {
+        // a failed build cached here may have been rebuilt elsewhere since
+        if (findDefaultExpansion(version, expansionsByVersion[getVersionKey(version)])?.build_failed_at) fetchExpansions(version, true, true);
+        return;
+      }
       markExpansionProcessing(url);
       ensureProcessingPoll(version, { url });
       fetchExpansions(version, true, true);

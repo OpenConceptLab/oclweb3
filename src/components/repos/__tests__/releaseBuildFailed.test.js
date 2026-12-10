@@ -46,7 +46,7 @@ test('an expansion that failed its last build reads as failed, and as built once
 test('the failure stands through the rebuild and clears when it succeeds, and a failed read keeps the last answer', () => {
   const start = {url: null, processing: false, buildFailed: false, confirmed: false}
   const failed = nextBuildState(start, EXPANSION, {processing: false, buildFailed: true})
-  assert.deepEqual(failed, {url: EXPANSION, processing: false, buildFailed: true, confirmed: true})
+  assert.deepEqual(failed, {url: EXPANSION, processing: false, buildFailed: true, unsettled: false, confirmed: true})
   const rebuilding = nextBuildState(failed, EXPANSION, {processing: true, buildFailed: null})
   assert.deepEqual([rebuilding.processing, rebuilding.buildFailed], [true, true])
   const rebuilt = nextBuildState(rebuilding, EXPANSION, {processing: false, buildFailed: false})
@@ -54,7 +54,20 @@ test('the failure stands through the rebuild and clears when it succeeds, and a 
   assert.deepEqual(nextBuildState(failed, EXPANSION, {processing: null, buildFailed: null}), failed)
   // with no answer yet, a failed read counts as built
   assert.deepEqual(nextBuildState(start, EXPANSION, {processing: null, buildFailed: null}),
-    {url: EXPANSION, processing: false, buildFailed: false, confirmed: true})
+    {url: EXPANSION, processing: false, buildFailed: false, unsettled: false, confirmed: true})
+})
+
+test("a rebuild that ends while its expansion can't be read keeps being read until it can, then releases", async () => {
+  const rebuilding = {url: EXPANSION, processing: true, buildFailed: true, unsettled: false, confirmed: true}
+  answers[`${EXPANSION}processing/`] = {status: 200, data: false}
+  answers[EXPANSION] = {status: 500, data: {}}
+  const unread = nextBuildState(rebuilding, EXPANSION, await readBuildState(EXPANSION))
+  assert.deepEqual([unread.processing, unread.buildFailed, unread.unsettled], [false, true, true])
+  expansion(false, null)
+  const rebuilt = nextBuildState(unread, EXPANSION, await readBuildState(EXPANSION))
+  assert.deepEqual([rebuilt.processing, rebuilt.buildFailed, rebuilt.unsettled], [false, false, false])
+  // a read that fails with no failure on record holds nothing, so it isn't read again
+  assert.equal(nextBuildState({...rebuilding, buildFailed: false}, EXPANSION, {processing: false, buildFailed: null}).unsettled, false)
 })
 
 test("a release the API still refuses with a 409 says the API's own reason", async () => {
