@@ -22,6 +22,7 @@ import {
   Tooltip,
   Typography
 } from '@mui/material';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import {
   AspectRatio as ExpansionIcon,
   CheckCircleOutlined as DefaultIcon,
@@ -169,6 +170,7 @@ const CollectionVersionsTab = ({
   const { setAlert, toggles } = React.useContext(OperationsContext);
   // with the marks on, every expansion is listed under its version (ExpansionsUnderVersions); off, it's the table of versions
   const showMarks = showsExpansionMarks(toggles);
+  const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'));
   const hasAccess = currentUserHasAccess();
   const baseRepoURL = dropVersion(repo?.version_url || repo?.url || '');
 
@@ -1222,8 +1224,9 @@ const CollectionVersionsTab = ({
           </TableBody>
         </Table>
       </TableContainer>}
+      {/* on a phone, the page and its arrows only: the rows-per-page selector would push them off the screen */}
       <TablePagination
-        rowsPerPageOptions={[10, 25, 50, 100]}
+        rowsPerPageOptions={isPhone ? [] : [10, 25, 50, 100]}
         component="div"
         count={versionsCount}
         rowsPerPage={pageSize || REPO_VERSIONS_PAGE_SIZE}
@@ -1237,6 +1240,7 @@ const CollectionVersionsTab = ({
           borderTop: '1px solid',
           borderColor: 'divider',
           '.MuiToolbar-root': { height: '40px', minHeight: '40px' },
+          '& .MuiTablePagination-actions': { ml: { xs: 1, sm: 2.5 } },
           '& .MuiTablePagination-actions svg': { color: 'surface.contrastText' },
           '& .MuiTablePagination-actions .Mui-disabled.MuiIconButton-root svg': { color: 'rgba(0, 0, 0, 0.26)' }
         }}
