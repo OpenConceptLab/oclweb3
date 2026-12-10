@@ -39,32 +39,6 @@ export const getReleaseUpdates = (expansion, repoUpdates) => {
 // URL form: /<orgs|users>/<owner>/<sources|collections>/<short_code>/<version>/
 export const getRepoName = url => (url || '').split('/').filter(Boolean)[3] || url
 
-// What the panel says: newer releases grouped by repo, each other case on its own line, and versions a reference names
-export const getReleaseNotice = (expansion, repoUpdates) => {
-  const updates = getReleaseUpdates(expansion, repoUpdates)
-  const newer = []
-  updates.filter(update => update.case === 'newer').forEach(update => {
-    const repoURL = dropVersion(update.oldURL)
-    let group = newer.find(item => item.repoURL === repoURL)
-    if(!group) newer.push(group = {repoURL, name: getRepoName(update.oldURL), updates: []})
-    group.updates.push(update)
-  })
-  const listed = new Set(updates.map(update => update.oldURL))
-  const explicit = Object.values(byURL(expansion, EXPLICIT_RELATIONS)).filter(version => !listed.has(version.version_url))
-  const isRetired = version => version.retired && version.released
-  return {
-    newer,
-    head: updates.filter(update => update.case === 'head'),
-    unreleased: updates.filter(update => update.case === 'unreleased'),
-    retired: [
-      ...updates.filter(update => update.case === 'retired'),
-      ...explicit.filter(isRetired).map(version => ({oldURL: version.version_url, newURL: null, case: 'retired'})),
-    ],
-    named: updates.length ? explicit.filter(version => !isRetired(version)).map(version => version.version_url) : [],
-    count: updates.length,
-  }
-}
-
 // The locked versions deleted since the expansion was built, from its stored health: a default expansion's only
 export const getDeletedLocks = expansion => {
   // between a rebuild and the next health check, the reason may name a lock the rebuild cleared
@@ -85,15 +59,6 @@ export const getLocksRecalculated = expansion => {
   const isMoving = evaluated.length ? kept.length < evaluated.length : expansion.built_with !== 'lock'
   if(!isMoving && !getDeletedLocks(expansion)) return null
   return kept.length ? 'some' : 'all'
-}
-
-// The newest other expansion of the same version, made after this one: what a Create similar produced
-export const getComparableExpansion = (expansion, expansions = []) => {
-  const createdAt = new Date(expansion?.created_on || 0).getTime()
-  return expansions
-    // one still being built has nothing to compare yet
-    .filter(other => other?.url && other.url !== expansion?.url && !other.is_processing && new Date(other.created_on || 0).getTime() >= createdAt)
-    .sort((a, b) => new Date(b.created_on || 0) - new Date(a.created_on || 0))[0] || null
 }
 
 // The compare page for two expansions of one collection version

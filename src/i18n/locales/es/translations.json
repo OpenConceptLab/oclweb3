@@ -534,9 +534,6 @@
     "version_changelog_request_accepted": "La solicitud de comparación de versiones ha sido aceptada, vuelve en unos minutos.",
     "create_similar": "Crear similar",
     "rebuild": "Reconstruir",
-    "rebuild_expansion": "Reconstruir expansión",
-    "rebuild_expansion_message": "Esto volverá a evaluar todas las referencias de esta versión de la colección. No se puede deshacer.",
-    "rebuild_expansion_compare_message": "También puedes crear primero una expansión similar si quieres comparar los resultados lado a lado.",
     "expansion_rebuild_accepted": "Reconstrucción de la expansión aceptada.",
     "unable_rebuild_expansion": "No se pudo reconstruir la expansión.",
     "expansion_rebuild_in_progress": "Ya hay una reconstrucción de esta expansión en curso.",
@@ -993,19 +990,6 @@
       "line_members": "Sus miembros pueden cambiar. Para comparar primero, cree una expansión similar.",
       "released_statement": "Su versión está publicada: una reconstrucción puede cambiar lo que la gente ya usa.",
       "released_line": "Para mantenerla como está, cree una expansión similar y compare las dos."
-    },
-    "release_updates": {
-      "case_head": "Usa HEAD, y ya existe una versión publicada:",
-      "compare_first": "Cree primero una expansión similar y compare ambas antes de reconstruir.",
-      "released_nudge": "Esta versión de la colección está publicada. Reconstruirla puede cambiar sus miembros. Para mantenerla como está, reconstruya la expansión de HEAD y luego cree una nueva versión a partir de HEAD con Copiar los parámetros de HEAD.",
-      "locks_recalculated": "Una reconstrucción vuelve a calcular los bloqueos de esta expansión. Las referencias que no nombran una versión pueden pasar a versiones publicadas más recientes.",
-      "locks_kept": "Las versiones fijadas por sus parámetros no cambian.",
-      "compare_with": "Comparar con {{mnemonic}}",
-      "newer_available": "Hay versiones más recientes de {{repo}} disponibles:",
-      "compare_with_version": "comparar con {{version}}",
-      "not_released": "Usa {{version}}, que no está publicada",
-      "from_naming_references": "De referencias que nombran una versión:",
-      "retired_since_built": "{{repo}} {{version}} se retiró después de construir esta expansión"
     },
     "summary_concepts_with_retired": "{{total}} conceptos ({{retired}} retirados)",
     "summary_mappings_with_retired": "{{total}} mapeos ({{retired}} retirados)"

@@ -513,9 +513,6 @@
     "no_overview": "所有者尚未为该存储库创建概述页面",
     "create_similar": "创建相似项",
     "rebuild": "重建",
-    "rebuild_expansion": "重建扩展",
-    "rebuild_expansion_message": "这将重新评估此集合版本中的所有引用。此操作无法撤销。",
-    "rebuild_expansion_compare_message": "如果想并排比较结果，也可以先创建一个相似的扩展。",
     "expansion_rebuild_accepted": "扩展重建请求已接受。",
     "unable_rebuild_expansion": "无法重建扩展。",
     "expansion_rebuild_in_progress": "此扩展的重建已在进行中。",
@@ -865,19 +862,6 @@
       "line_members": "其成员可能会变化。如需先比较，请改为创建相似的扩展。",
       "released_statement": "其版本已发布：重建可能会改变人们已在使用的内容。",
       "released_line": "如需保持不变，请创建相似的扩展并比较两者。"
-    },
-    "release_updates": {
-      "case_head": "使用 HEAD，且现已有发布版本：",
-      "compare_first": "请先创建一个相似的扩展，比较两者后再重建。",
-      "released_nudge": "此集合版本已发布。重建可能会改变其成员。如需保持不变，请改为重建 HEAD 的扩展，然后使用“复制 HEAD 的参数”从 HEAD 创建新版本。",
-      "locks_recalculated": "重建会重新计算此扩展的锁定。未指定版本的引用可能会改用更新的发布版本。",
-      "locks_kept": "由其参数固定的版本不会改变。",
-      "compare_with": "与 {{mnemonic}} 比较",
-      "newer_available": "{{repo}} 有更新的版本可用：",
-      "compare_with_version": "与 {{version}} 比较",
-      "not_released": "使用 {{version}}，该版本未发布",
-      "from_naming_references": "来自指定了版本的引用：",
-      "retired_since_built": "{{repo}} {{version}} 在此扩展构建后已退役"
     }
   },
   "org": {

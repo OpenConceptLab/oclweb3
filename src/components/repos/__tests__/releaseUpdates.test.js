@@ -4,8 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const i18next = (await import('i18next')).default
 const {
-  getReleaseUpdates, getReleaseNotice, getDeletedLocks, getLocksRecalculated, isReleasedCollectionVersion, getComparableExpansion,
-  getCompareExpansionsURL, pickExpansion,
+  getReleaseUpdates, getDeletedLocks, getLocksRecalculated, isReleasedCollectionVersion, getCompareExpansionsURL, pickExpansion,
 } = await import('../releaseUpdates.js')
 
 const SOURCE_HEAD = '/orgs/O/sources/S/'
@@ -81,48 +80,6 @@ test("a version the expansion doesn't list is judged by its URL", () => {
   assert.deepEqual(getReleaseUpdates(expansion, {}), [])
 })
 
-test('newer releases are grouped by repo, apart from HEAD, unreleased, retired and reference-named versions', () => {
-  const recorded = {
-    explicit_source_versions: [
-      {version_url: OTHER_V1, version: 'v1', released: true, retired: false},
-      {version_url: '/orgs/O/sources/R/v1/', version: 'v1', released: true, retired: true},
-    ],
-    evaluated_source_versions: [
-      {version_url: SOURCE_HEAD, version: 'HEAD', released: false, retired: false},
-      {version_url: SOURCE_V1, version: 'v1', released: true, retired: false},
-      {version_url: '/orgs/O/sources/S/v1.5/', version: 'v1.5', released: true, retired: false},
-      {version_url: '/orgs/O/sources/U/v3/', version: 'v3', released: false, retired: false},
-    ],
-    evaluated_collection_versions: [{version_url: VALUE_SET_V1, version: 'v1', released: true, retired: true}],
-  }
-  const notice = getReleaseNotice(recorded, {
-    [SOURCE_V1]: SOURCE_V2, '/orgs/O/sources/S/v1.5/': SOURCE_V2, [SOURCE_HEAD]: SOURCE_V2,
-    '/orgs/O/sources/U/v3/': '/orgs/O/sources/U/v2/', [VALUE_SET_V1]: VALUE_SET_V2,
-  })
-  assert.deepEqual(notice.newer, [{repoURL: SOURCE_HEAD, name: 'S', updates: [
-    {oldURL: SOURCE_V1, newURL: SOURCE_V2, case: 'newer'},
-    {oldURL: '/orgs/O/sources/S/v1.5/', newURL: SOURCE_V2, case: 'newer'},
-  ]}])
-  assert.deepEqual(notice.head, [{oldURL: SOURCE_HEAD, newURL: SOURCE_V2, case: 'head'}])
-  assert.deepEqual(notice.unreleased.map(update => update.oldURL), ['/orgs/O/sources/U/v3/'])
-  // a retired version a reference names has nothing an update would move it to
-  assert.deepEqual(notice.retired, [
-    {oldURL: VALUE_SET_V1, newURL: VALUE_SET_V2, case: 'retired'},
-    {oldURL: '/orgs/O/sources/R/v1/', newURL: null, case: 'retired'},
-  ])
-  assert.deepEqual(notice.named, [OTHER_V1])
-  assert.equal(notice.count, 5)
-})
-
-test('with no update, nothing is listed but a retired version a reference names', () => {
-  const notice = getReleaseNotice(expansion, {})
-  assert.deepEqual(notice.newer, [])
-  assert.deepEqual(notice.named, [])
-  assert.equal(notice.count, 0)
-  // a version both named and moved shows only as moved
-  assert.deepEqual(getReleaseNotice(expansion, {[OTHER_V1]: OTHER_V3}).named, [])
-})
-
 test("deleted locks come from the default expansion's stored health, counted and named as the API gives them", () => {
   const health = {state: 'unhealthy', reasons: [
     {code: 'unresolved_references', count: 1},
@@ -143,17 +100,6 @@ test('only a released version other than HEAD gets the fixed-version nudge', () 
   assert.equal(isReleasedCollectionVersion({version: 'v1', id: 'v1', released: false}), false)
   assert.equal(isReleasedCollectionVersion({version: 'HEAD', id: 'HEAD', released: true}), false)
   assert.equal(isReleasedCollectionVersion(null), false)
-})
-
-test('the comparison offered is with the newest other expansion made since this one', () => {
-  const older = {url: 'old/', created_on: '2026-10-01T00:00:00Z'}
-  const similar = {url: 'similar/', mnemonic: 'similar', created_on: '2026-11-02T00:00:00Z'}
-  const newest = {url: 'newest/', mnemonic: 'newest', created_on: '2026-11-03T00:00:00Z'}
-  assert.equal(getComparableExpansion(expansion, [expansion, older, similar, newest]), newest)
-  assert.equal(getComparableExpansion(expansion, [expansion, older]), null)
-  // one still being built has nothing to compare yet
-  assert.equal(getComparableExpansion(expansion, [expansion, similar, {...newest, is_processing: true}]), similar)
-  assert.equal(getComparableExpansion(expansion, []), null)
 })
 
 test('the compare link opens one version with both expansions picked', () => {
@@ -209,24 +155,17 @@ test('a rebuild works locks out again, except for versions the parameters fix', 
   assert.equal(getLocksRecalculated(null), null)
 })
 
-test('every rebuild-offer string is in each language', async () => {
-  const keys = [
-    'repo.resolved_repo_updates_available',
-    ...[
-      'case_head', 'newer_available', 'compare_with_version', 'not_released', 'retired_since_built', 'from_naming_references',
-      'compare_first', 'released_nudge', 'locks_recalculated', 'locks_kept', 'compare_with',
-    ].map(key => `repo.release_updates.${key}`),
-  ]
+test('the newer-releases line of the table without the marks is in each language', async () => {
   for(const locale of ['en', 'es', 'pt-BR', 'zh']) {
     const translation = JSON.parse(
       readFileSync(new URL(`../../../i18n/locales/${locale}/translations.json`, import.meta.url)).toString())
     const i18n = i18next.createInstance()
     await i18n.init({lng: locale, resources: {[locale]: {translation}}})
-    for(const key of keys) {
-      const text = i18n.t(key, {mnemonic: 'm', repo: 'r', version: 'v'})
-      assert.notEqual(text, key, `${locale}: ${key}`)
-      assert.ok(!text.includes('{{'), `${locale}: ${key} left a placeholder`)
-      assert.ok(!/holds|lock stays/i.test(text), `${locale}: ${key}`)
-    }
+    const text = i18n.t('repo.resolved_repo_updates_available')
+    assert.notEqual(text, 'repo.resolved_repo_updates_available', locale)
+    assert.ok(!/holds|lock stays/i.test(text), locale)
+    // the panel that offered a rebuild is gone, and its strings with it
+    for(const key of ['release_updates', 'rebuild_expansion', 'rebuild_expansion_message', 'rebuild_expansion_compare_message'])
+      assert.equal(translation.repo[key], undefined, `${locale}: ${key}`)
   }
 })

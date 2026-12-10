@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
-import { formatDate } from '../../common/utils';
+import { formatDate, isStaffUser } from '../../common/utils';
 import ExpansionHealthChip from './ExpansionHealthChip';
 import RepoChip from './RepoChip';
 import { getRepoFromURL } from './expansionRepoVersions';
@@ -13,7 +13,8 @@ import {
   getHeadResolvedRepositories,
   getHealthReasons,
   getMemberClassCounts,
-  getMultipleNamedVersions
+  getMultipleNamedVersions,
+  isShownTo
 } from './expansionHealth';
 
 const RESOURCE_TYPES = ['concepts', 'mappings'];
@@ -84,7 +85,10 @@ const ExpansionHealthSection = ({ expansion }) => {
   const status = getDefaultExpansionHealthStatus(expansion);
   if (!status) return null;
 
-  const health = expansion.health;
+  // owners see their marks only; staff see the back end's too
+  const isStaff = isStaffUser();
+  const health = isStaff || !expansion.health ? expansion.health :
+    { ...expansion.health, reasons: (expansion.health.reasons || []).filter(reason => isShownTo(reason?.code)) };
   const reasons = getHealthReasons(health);
   const headResolved = getHeadResolvedRepositories(health);
   const multipleNamed = getMultipleNamedVersions(health);
