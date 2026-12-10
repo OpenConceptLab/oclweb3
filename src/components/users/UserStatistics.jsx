@@ -43,7 +43,7 @@ const UserStatistics = ({ user }) => {
             </ListItemIcon>
             <ListItemText
               sx={{color: 'default.light', '.MuiListItemText-primary': {fontSize: '12px'}}}
-              primary={`${repos} ${t('common.public').toLowerCase()} ${t('repo.repos').toLowerCase()}`}
+              primary={t('repo.public_repos_count', {count: repos})}
             />
           </ListItem>
           {
