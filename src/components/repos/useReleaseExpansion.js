@@ -90,7 +90,8 @@ const useReleaseExpansion = ({
   // what the comparison answers for: this build of the default and this build of the new expansion
   const build = expansion ? getBuildFingerprint(expansion) : null
   const pair = expansion ? [defaultExpansion.url, getBuildFingerprint(defaultExpansion), expansion.url, build].join('|') : null
-  // one at a time: another expansion made from the default still being built holds off a new one, out of date or not
+  // one at a time: another expansion made for newer releases still being built holds off a new one, from whichever
+  // default and out of date or not
   const oneBeingBuilt = active && isOneBeingBuilt(defaultExpansion, expansions, isBeingBuilt)
   const setDefaultPath = item => canEdit ? getSetDefaultPath(active ? defaultExpansion : null, item, expansion) : 'plain'
   const refuseSetDefault = () => onSetDefaultRefused?.('changed')
@@ -197,7 +198,7 @@ const useReleaseExpansion = ({
   const moved = expansion && !building ? getMovedReleases(defaultExpansion, expansion) : []
 
   const create = () => {
-    // one at a time: another only once the last didn't finish, and none while one made from the default is being built
+    // one at a time: another only once the last didn't finish, and none while one made for newer releases is being built
     if(creating || oneBeingBuilt || (expansion && phase !== 'failed') || isBlocked()) return
     const names = (offer?.releases || []).map(getReleaseName)
     const mnemonic = getUniqueMnemonic(names.length === 1 ? names[0] : `HEAD ${new Date().toISOString().slice(0, 10)}`, expansions)
@@ -260,7 +261,7 @@ const useReleaseExpansion = ({
     releases: moved.length ? moved : (offer?.releases || []),
     writeState,
     canCreate: ['offered', 'failed'].includes(phase) && !isBlocked() && !oneBeingBuilt,
-    // why it can't now beyond writeState's: one made from the default is still being built
+    // why it can't now beyond writeState's: another made for newer releases is still being built
     createWait: oneBeingBuilt ? 'building' : null,
     create,
     settingDefault,

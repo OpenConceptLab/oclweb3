@@ -60,13 +60,13 @@ export const isMadeFrom = (defaultExpansion, expansion) => Boolean(defaultExpans
   expansion.url !== defaultExpansion.url && !expansion.default &&
   expansion.extras?.[RELEASE_EXPANSION_EXTRAS]?.of === defaultExpansion.url
 
-// One at a time: whether any expansion made from this default is still being built, out of date or not
-// (isBuilding: what the page knows of each one's processing)
-export const isOneBeingBuilt = (defaultExpansion, expansions = [], isBuilding = item => Boolean(item?.is_processing)) =>
-  expansions.some(item => isMadeFrom(defaultExpansion, item) && isBuilding(item))
-
 // Whether an expansion was made for newer releases, from whichever default (its extras say so)
 export const isReleaseExpansion = expansion => Boolean(expansion?.extras?.[RELEASE_EXPANSION_EXTRAS])
+
+// One at a time: whether any other expansion of HEAD made for newer releases is still being built, from whichever
+// default and out of date or not; the default itself isn't one (isBuilding: what the page knows of each one's processing)
+export const isOneBeingBuilt = (defaultExpansion, expansions = [], isBuilding = item => Boolean(item?.is_processing)) =>
+  expansions.some(item => isReleaseExpansion(item) && !item.default && item.url !== defaultExpansion?.url && isBuilding(item))
 
 // How Set as default goes for an expansion of HEAD: 'plain' (the tab's own) for one not made for newer releases, an old
 // default included. One made for them, from whichever default, goes only through the checks: 'checked' for the new

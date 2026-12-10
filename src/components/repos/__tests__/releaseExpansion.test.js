@@ -110,14 +110,19 @@ test('Set as default goes through the checks for every expansion made for newer 
   assert.equal(getSetDefaultPath(newDefault, {...DEFAULT, default: false}, null), 'plain')
 })
 
-test('one at a time: one made from the default still being built holds off another, out of date or not', () => {
+test('one at a time: one made for newer releases still being built holds off another, from whichever default', () => {
   const building = made({url: 'older/', is_processing: true, extras: {release_expansion: {of: DEFAULT.url, releases: [CIEL_10]}}})
   assert.equal(isOneBeingBuilt(DEFAULT, [DEFAULT, building]), true)
   assert.equal(isOneBeingBuilt(DEFAULT, [DEFAULT, made()]), false)
   // another expansion being built doesn't
   assert.equal(isOneBeingBuilt(DEFAULT, [{...DEFAULT, is_processing: true}, {url: 'other/', is_processing: true}]), false)
-  // nor does one made for another default
-  assert.equal(isOneBeingBuilt({url: 'another/'}, [building]), false)
+  // one made from a default HEAD had before does: a finished expansion set as default since doesn't start another
+  const newDefault = {url: `${HEAD}expansions/other/`, default: true}
+  assert.equal(isOneBeingBuilt(newDefault, [{...DEFAULT, default: false}, newDefault, building]), true)
+  // the default itself, made for newer releases and being built, isn't another (its processing holds HEAD off)
+  const promoted = made({default: true, is_processing: true})
+  assert.equal(isOneBeingBuilt(promoted, [promoted]), false)
+  assert.equal(isOneBeingBuilt({...promoted, default: false}, [promoted]), false)
   // what the page knows of its processing counts too
   assert.equal(isOneBeingBuilt(DEFAULT, [made()], item => item.url === made().url), true)
 })

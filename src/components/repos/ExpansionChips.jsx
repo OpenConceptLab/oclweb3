@@ -63,7 +63,7 @@ export const getWaitReason = (t, writeState) => writeState?.lock ||
   undefined
 
 // The new expansion's action, as a tooltip or menu takes it, or null when it isn't offered now. It waits, too, while
-// another made from the default is still being built (createWait).
+// another made for newer releases is still being built (createWait).
 export const getNewExpansionAction = (t, release) => release?.phase && ['offered', 'failed'].includes(release.phase) ? {
   label: getNewExpansionLabel(t, release.news?.releases),
   onClick: release.create,
