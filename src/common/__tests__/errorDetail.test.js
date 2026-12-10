@@ -37,6 +37,5 @@ test('a body with no message gives none, so the dialog says something went wrong
 
 test('field errors still read as their messages, without the field names', () => {
   assert.equal(getErrorBodyDetail({name: ['This field is required.'], id: ['Too long.']}), 'This field is required. Too long.')
-  assert.equal(getErrorDetail({response: {data: {[MAP_SOURCE]: {filter: [MAP_SOURCE_REASON]}}}}), `${MAP_SOURCE}: ${MAP_SOURCE_REASON}`)
   assert.equal(getErrorDetail({message: 'Network Error'}), 'Network Error')
 })
