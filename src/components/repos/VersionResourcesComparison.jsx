@@ -19,11 +19,11 @@ import DiffIcon from '@mui/icons-material/Difference';
 
 import get from 'lodash/get'
 import forEach from 'lodash/forEach'
-import isEmpty from 'lodash/isEmpty'
 import startCase from 'lodash/startCase'
 import map from 'lodash/map'
 import keys from 'lodash/keys'
 import without from 'lodash/without'
+import has from 'lodash/has'
 
 import APIService from '../../services/APIService'
 import GAService from '../../services/GAService'
@@ -36,10 +36,11 @@ import { getBaseURLs, getViewURL, getCompareURL, getSourceLabel } from './compar
 import { Repo } from '../mappings/FromAndTargetSource'
 import ConceptIcon from '../concepts/ConceptIcon'
 
-const diffOrder = ['new', 'changed_retired', 'changed_major', 'changed_minor', 'changed_mappings_only', 'removed']
+export const diffOrder = ['new', 'changed_retired', 'changed_unretired', 'changed_major', 'changed_minor', 'changed_mappings_only', 'removed']
 const sections = {
   "new": {label: 'New', tooltip: 'Resources added in newer version'},
   changed_retired: {label: 'Retired', tooltip: 'Resources retired in newer version'},
+  changed_unretired: {label: 'Unretired', tooltip: 'Resources unretired in newer version'},
   changed_major: {label: 'Major Change', tooltip: 'Resources with "smart checksum" change between versions'},
   changed_minor: {label: 'Minor Change', tooltip: 'Resources with "standard checksum" change between versions'},
   changed_mappings_only: {label: 'Mappings Changed', tooltip: 'Concepts whose only change is in their mappings'},
@@ -50,6 +51,7 @@ const MAPPING_ONLY_CHANGE_LABELS = {
   new: 'Mappings Added',
   removed: 'Mappings Removed',
   changed_retired: 'Mappings Retired',
+  changed_unretired: 'Mappings Unretired',
   changed_major: 'Mappings Changed (Major)',
   changed_minor: 'Mappings Changed (Minor)',
 }
@@ -57,6 +59,33 @@ const MAPPING_ONLY_CHANGE_LABELS = {
 const getChangedMappingsOnlyLabel = mappingChangesKeys => (
   mappingChangesKeys.length === 1 ? MAPPING_ONLY_CHANGE_LABELS[mappingChangesKeys[0]] : null
 ) || sections.changed_mappings_only.label
+
+// A row's type of change. New and removed rows say when the revision they show is retired.
+export const getChangeLabel = (section, change, mappingChangesKeys = []) => {
+  if(section === 'changed_mappings_only')
+    return getChangedMappingsOnlyLabel(mappingChangesKeys)
+  const label = sections[section]?.label || startCase(section)
+  return change?.retired && ['new', 'removed'].includes(section) ? `${label} (retired)` : label
+}
+
+// Rows with an older and a newer revision of the same member
+const COMPARED_SECTIONS = ['changed_retired', 'changed_unretired', 'changed_major', 'changed_minor']
+
+export const getFilters = (data, resource) => {
+  let filters = {}
+  forEach(get(data?.meta?.diff, resource), (count, field) => field !== 'changed_total' ? filters[field] = count : null)
+  if(resource === 'concepts')
+    filters.changed_mappings_only = keys(get(data, 'concepts.changed_mappings_only')).length
+  return filters
+}
+
+export const getDefaultSelected = filters => diffOrder.find(field => get(filters, field) > 0)
+
+export const hasNoChanges = filters => Object.values(filters).every(count => !count)
+
+// An API that has no Unretired count counts an unretired code as new: then show no Unretired filter
+export const getFieldOrder = (changelog, filters) =>
+  changelog && !has(filters, 'changed_unretired') ? without(diffOrder, 'changed_unretired') : diffOrder
 
 const ROW_SKELETON_COUNT = 4
 
@@ -117,11 +146,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
       setResponse(res)
       if(!isAccepted(res) && res?.data?.meta) {
         setChangelog(res.data)
-        const diffFields = get(res?.data?.meta?.diff, resource)
-        let _filters = {}
-        forEach(diffFields, (count, field) => field !== 'changed_total' ? _filters[field] = count : null)
-        if(resource === 'concepts')
-          _filters.changed_mappings_only = keys(get(res, 'data.concepts.changed_mappings_only')).length
+        const _filters = getFilters(res.data, resource)
         setFilters(_filters)
         let defaultSelected = getDefaultSelected(_filters)
         setSelected(defaultSelected ? [defaultSelected] : [])
@@ -131,8 +156,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
   }
 
   const isAccepted = res => [202, 409].includes(res?.status_code) || res?.data?.task || res?.detail === 'Already Queued'
-  const hasNoDifferences = Boolean(changelog) && !loading && !isAccepted(response) &&
-    Object.values(filters).every(count => !count)
+  const hasNoDifferences = Boolean(changelog) && !loading && !isAccepted(response) && hasNoChanges(filters)
 
   React.useEffect(() => {
     if(selectionIncomplete) {
@@ -148,12 +172,6 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
     fetchedKeyRef.current = key
     fetchChangelog()
   }, [version1?.version_url, version2?.version_url, expansion1?.url, expansion2?.url, isCollection])
-
-  const getDefaultSelected = (_filters) => {
-    if(!isEmpty(_filters))
-      return diffOrder.find(field => get(_filters, field) !== 0)
-    return undefined
-  }
 
   const baseURLs = isCollection ?
     getBaseURLs(changelog, expansion1?.url, expansion2?.url) :
@@ -192,7 +210,6 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
 
   const itemContent = (_index, item) => {
     const { type, id, section, change, mappingChangesKeys } = item
-    const sectionDefinition = sections[section]
 
     if(type === 'detail') {
       return (
@@ -240,7 +257,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
 
     const isExpanded = expanded?.includes(id)
     const sourceLabel = getSourceLabel(change)
-    const compareURL = ['changed_retired', 'changed_major', 'changed_minor'].includes(section) &&
+    const compareURL = COMPARED_SECTIONS.includes(section) &&
       getCompareURL(change, resource, ...baseURLs)
     return (
       <React.Fragment>
@@ -261,9 +278,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
         </TableCell>
         <TableCell>{change.display_name}</TableCell>
         <TableCell>
-            {section === 'changed_mappings_only'
-              ? getChangedMappingsOnlyLabel(mappingChangesKeys)
-              : sectionDefinition?.label || startCase(section)}
+            {getChangeLabel(section, change, mappingChangesKeys)}
         </TableCell>
         <TableCell>
           <Button type='text' href={getViewURL(change, section, resource, ...baseURLs)} size='small' startIcon={<ConceptIcon selected noTooltip fontSize='inherit' />} target='_blank' sx={{textTransform: 'none'}}>
@@ -316,7 +331,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
       <>
         <div className='col-xs-3 split' style={{width: '250px', padding: '0 8px', height: 'calc(var(--app-height) - 175px)', overflow: 'auto', borderRight: '0.3px solid', borderColor: COLORS.surface.n90}}>
           <DiffFilterList
-            fieldOrder={diffOrder}
+            fieldOrder={getFieldOrder(changelog, filters)}
             filterDefinitions={sections}
             counts={filters}
             selected={selected}

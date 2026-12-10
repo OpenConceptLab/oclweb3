@@ -37,6 +37,11 @@ test('a shared ID opens its compared revision inside the compared expansion', ()
   assert.deepEqual(getSides(getCompareURL(shared, ...args)), [older, newer])
 })
 
+test('an unretired code opens on the newer side, where it is active', () => {
+  assert.equal(getViewURL(unique, 'changed_unretired', ...args), base2 + 'concepts/7/')
+  assert.equal(getViewURL(shared, 'changed_unretired', ...args), newer)
+})
+
 test('a retired shared ID with no older revision opens on its own side', () => {
   assert.equal(getViewURL({...shared, prev_version_url: undefined}, 'changed_retired', ...args), newer)
 })
