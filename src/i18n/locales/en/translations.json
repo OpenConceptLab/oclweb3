@@ -1180,6 +1180,7 @@
       "comparing": "Comparing",
       "comparing_statement": "OCL is building this expansion, then comparing it with the default expansion.",
       "comparing_line": "It takes a minute or two.",
+      "waits_for_default_rebuild": "Compared once the default expansion is rebuilt: its last build failed.",
       "failed": "Didn't finish",
       "failed_statement": "This expansion didn't finish.",
       "failed_line": "Nothing else changed. Delete it, or make another from the default expansion's ⋮ menu.",

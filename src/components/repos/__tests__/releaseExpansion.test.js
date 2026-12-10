@@ -8,7 +8,7 @@ const i18next = (await import('i18next')).default
 const {
   RELEASE_EXPANSION_EXTRAS, getOffer, getTargets, findReleaseExpansion, getReleaseExpansionExtras, getUniqueMnemonic,
   getMovedReleases, getOutcome, getChanges, getSetDefaultRefusal, getNewsItems, getShownRepoVersions, getReleaseName,
-  getBuildFingerprint, getSetDefaultPath, isHeadChanged, isMadeFrom, isOneBeingBuilt,
+  getBuildFingerprint, getSetDefaultPath, isHeadChanged, isMadeFrom, isOneBeingBuilt, getPhase,
 } = loadModule('components/repos/releaseExpansion')
 
 const HEAD = '/orgs/O/collections/C/HEAD/'
@@ -125,6 +125,23 @@ test('one at a time: one made for newer releases still being built holds off ano
   assert.equal(isOneBeingBuilt({...promoted, default: false}, [promoted]), false)
   // what the page knows of its processing counts too
   assert.equal(isOneBeingBuilt(DEFAULT, [made()], item => item.url === made().url), true)
+})
+
+test("where the new expansion is, and a default whose last build failed holding off its comparison", () => {
+  const expansion = made()
+  const counts = {concepts: {new: 1}, mappings: {}}
+  assert.equal(getPhase({expansion: null}), 'offered')
+  assert.equal(getPhase({creating: true, expansion: null}), 'creating')
+  assert.equal(getPhase({expansion}), 'running')
+  assert.equal(getPhase({expansion, counts}), 'answered')
+  assert.equal(getPhase({expansion, buildFailed: true, counts}), 'failed')
+  assert.equal(getPhase({expansion, compareFailed: true}), 'failed')
+  // a default whose last build failed may be missing members: nothing is compared with it, an answer from before
+  // included, so Set as default waits too
+  assert.equal(getPhase({expansion, defaultBuildFailed: true}), 'running')
+  assert.equal(getPhase({expansion, counts, defaultBuildFailed: true}), 'running')
+  // the new expansion's own failure is still told
+  assert.equal(getPhase({expansion, buildFailed: true, defaultBuildFailed: true}), 'failed')
 })
 
 test('a build is its repo versions and member counts', () => {

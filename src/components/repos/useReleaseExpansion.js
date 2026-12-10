@@ -18,7 +18,8 @@ import { TASK_RESULT_QUERY } from '../collections/referenceConversionUtils'
 import { getCompareExpansionsURL } from './releaseUpdates'
 import {
   findReleaseExpansion, getBuildFingerprint, getChanges, getMovedReleases, getOffer, getOutcome,
-  getReleaseExpansionExtras, getReleaseName, getSetDefaultPath, getSetDefaultRefusal, getUniqueMnemonic, isOneBeingBuilt,
+  getPhase, getReleaseExpansionExtras, getReleaseName, getSetDefaultPath, getSetDefaultRefusal, getUniqueMnemonic,
+  isOneBeingBuilt,
 } from './releaseExpansion'
 
 const POLL_MS = 3000
@@ -58,13 +59,14 @@ const saveTask = value => {
 // `lock` (HEAD's notices), `pending` (still being read) and `processing` are what Set as default and Rebuild follow:
 // creating and setting a default write to HEAD too. isBuilding(expansion): whether the page knows it's being built (a
 // rebuild it started, or its processing as polled), besides its own is_processing; the default's too.
+// defaultBuildFailed: whether the default's last build failed, as the page last read it (else its build_failed_at).
 // onCreated(expansion) gets the new expansion as its create answered, for the tab to list it and read HEAD's expansions
 // again; onStale reads HEAD, the default's releases and HEAD's expansions again; onSetDefault(expansion, done) is the
 // tab's Set as default; onCreateRefused(response) and onSetDefaultRefused(reason: 'unconfirmed' or 'changed') say why
 // nothing happened.
 const useReleaseExpansion = ({
   defaultExpansion, expansions = [], repoUpdates, versionURL, head, canEdit, markAsks = false, lock, pending, processing,
-  isBuilding, onCreated, onStale, onSetDefault, onCreateRefused, onSetDefaultRefused,
+  isBuilding, defaultBuildFailed, onCreated, onStale, onSetDefault, onCreateRefused, onSetDefaultRefused,
 }) => {
   const [answer, setAnswer] = React.useState(null) // {pair, counts}
   const [failedPair, setFailedPair] = React.useState(null)
@@ -86,6 +88,8 @@ const useReleaseExpansion = ({
   const building = isBeingBuilt(expansion)
   // a default being built isn't compared with: the comparison waits until it's built
   const defaultBuilding = active && isBeingBuilt(defaultExpansion)
+  // nor is a default whose last build failed: the comparison waits until it's rebuilt
+  const defaultFailed = active && !defaultBuilding && Boolean(defaultBuildFailed ?? defaultExpansion.build_failed_at)
   const buildFailed = Boolean(expansion?.build_failed_at) && !building
   // what the comparison answers for: this build of the default and this build of the new expansion
   const build = expansion ? getBuildFingerprint(expansion) : null
@@ -117,7 +121,7 @@ const useReleaseExpansion = ({
   // The comparison, once the new expansion is built. A large one answers 202 with a task, whose result is then read;
   // asking again while it runs answers 409 (Already Queued), which means it's still being worked out.
   React.useEffect(() => {
-    if(!pair || building || buildFailed || defaultBuilding) return
+    if(!pair || building || buildFailed || defaultBuilding || defaultFailed) return
     if(task.current?.pair !== pair) task.current = readSavedTask(pair)
     let timer = null
     let isCurrent = true
@@ -175,17 +179,16 @@ const useReleaseExpansion = ({
       isCurrent = false
       clearTimeout(timer)
     }
-  }, [pair, building, buildFailed, defaultBuilding])
+  }, [pair, building, buildFailed, defaultBuilding, defaultFailed])
 
   if(!active || (!offer && !expansion && !creating))
     return { news: null, phase: null, writeState: null, setDefaultPath, refuseSetDefault }
 
   const counts = answer?.pair === pair ? answer.counts : null
-  let phase = 'offered'
-  if(creating) phase = 'creating'
-  else if(expansion && (buildFailed || failedPair === pair)) phase = 'failed'
-  else if(expansion && !counts) phase = 'running'
-  else if(expansion) phase = 'answered'
+  const phase = getPhase({
+    creating, expansion, buildFailed, compareFailed: Boolean(pair) && failedPair === pair, counts,
+    defaultBuildFailed: defaultFailed,
+  })
 
   // what writes to HEAD waits for: its lock, its processing, and its notices still being read
   const writeState = {
@@ -255,8 +258,10 @@ const useReleaseExpansion = ({
     // offered, creating, running (built, then compared), failed, or answered
     phase,
     expansion,
-    outcome: counts ? getOutcome(counts) : null,
-    changes: counts ? getChanges(counts) : null,
+    outcome: phase === 'answered' ? getOutcome(counts) : null,
+    changes: phase === 'answered' ? getChanges(counts) : null,
+    // why the comparison waits, beyond its own build: the default's last build failed
+    compareWait: phase === 'running' && defaultFailed ? 'default_failed' : null,
     // the releases the new expansion moved to, else those it's for
     releases: moved.length ? moved : (offer?.releases || []),
     writeState,

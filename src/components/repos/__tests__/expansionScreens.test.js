@@ -17,7 +17,7 @@ await i18n.changeLanguage('en')
 const theme = createTheme({components: {MuiModal: {defaultProps: {disablePortal: true}}}})
 const render = element => renderToStaticMarkup(h(ThemeProvider, {theme}, element)).replace(/<style[^>]*>.*?<\/style>/g, '')
 
-const { MarkChip, ComparisonChip, RepoVersionTags, getNewExpansionLabel } = loadModule('components/repos/ExpansionChips')
+const { MarkChip, ComparisonChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionLabel } = loadModule('components/repos/ExpansionChips')
 const { InfoTipWords } = loadModule('components/common/InfoTip')
 const ExpansionsUnderVersions = loadComponent('components/repos/ExpansionsUnderVersions')
 const RebuildExpansionDialog = loadComponent('components/repos/RebuildExpansionDialog')
@@ -58,6 +58,15 @@ test("an expansion's line: its one mark, its repo versions by kind, and how a ne
   assert.deepEqual([...html.matchAll(/data-comparison="(\w+)"/g)].map(match => match[1]), ['running', 'failed', 'different'])
   assert.match(html, />Different codes</)
   assert.doesNotMatch(html, />(Check|Use it)</)
+})
+
+test('a comparison that waits for the default expansion to be rebuilt says so in one line', () => {
+  const t = i18n.t.bind(i18n)
+  assert.equal(getComparisonWaitLine(t, {...release('running'), compareWait: 'default_failed'}),
+    'Compared once the default expansion is rebuilt: its last build failed.')
+  assert.equal(getComparisonWaitLine(t, release('running')), null)
+  const html = render(h(ComparisonChip, {release: {...release('running'), compareWait: 'default_failed'}}))
+  assert.match(html, /data-comparison="running"/)
 })
 
 test("on a phone, a repo version chip's sheet still leads to its repo version", () => {

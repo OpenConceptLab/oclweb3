@@ -151,15 +151,21 @@ const getChangesLine = (t, i18n, release) => {
   return t(`repo.release_expansion.changes${unnamed}`, { release: names, changes: formatList(changes, i18n?.language), ...UNESCAPED })
 }
 
-// How a new expansion made for newer releases compares with the default expansion: while it's built and compared, then
-// one of the four answers, with Set as default; or that it didn't finish
+// Why the comparison waits, in one line, or null: the default expansion's last build failed, so it waits for a rebuild
+export const getComparisonWaitLine = (t, release) =>
+  release?.compareWait === 'default_failed' ? t('repo.release_expansion.waits_for_default_rebuild') : null
+
+// How a new expansion made for newer releases compares with the default expansion: while it's built and compared (or
+// waits for the default expansion to be rebuilt), then one of the four answers, with Set as default; or that it didn't
+// finish
 export const ComparisonChip = ({ release }) => {
   const { t, i18n } = useTranslation()
   if(!release?.expansion || !['running', 'failed', 'answered'].includes(release.phase)) return null
   const state = release.phase === 'answered' ? release.outcome : release.phase
   const Icon = COMPARISON_ICONS[state] || AnsweredIcon
+  const waitLine = getComparisonWaitLine(t, release)
   const words = {
-    running: { label: t('repo.release_expansion.comparing'), statement: t('repo.release_expansion.comparing_statement'), line: t('repo.release_expansion.comparing_line') },
+    running: { label: t('repo.release_expansion.comparing'), statement: t('repo.release_expansion.comparing_statement'), line: waitLine || t('repo.release_expansion.comparing_line') },
     failed: { label: t('repo.release_expansion.failed'), statement: t('repo.release_expansion.failed_statement'), line: t('repo.release_expansion.failed_line') },
   }[state] || {
     label: t(`repo.release_expansion.outcome_${state}`),
@@ -177,7 +183,7 @@ export const ComparisonChip = ({ release }) => {
       <Chip
         size='small'
         variant='outlined'
-        icon={<Icon sx={{ ...iconSx, ...(state === 'running' ? { animation: 'ocl-spin 1.6s linear infinite' } : {}) }} />}
+        icon={<Icon sx={{ ...iconSx, ...(state === 'running' && !waitLine ? { animation: 'ocl-spin 1.6s linear infinite' } : {}) }} />}
         label={words.label}
         data-comparison={state}
         tabIndex={0}

@@ -840,6 +840,7 @@
       "comparing": "Comparando",
       "comparing_statement": "OCL está construyendo esta expansión y luego la comparará con la expansión predeterminada.",
       "comparing_line": "Tarda uno o dos minutos.",
+      "waits_for_default_rebuild": "Se compara cuando se reconstruya la expansión predeterminada: su última construcción falló.",
       "failed": "No terminó",
       "failed_statement": "Esta expansión no terminó.",
       "failed_line": "Nada más cambió. Elimínela, o cree otra desde el menú ⋮ de la expansión predeterminada.",

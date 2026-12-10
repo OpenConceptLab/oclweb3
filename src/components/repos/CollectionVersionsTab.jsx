@@ -56,7 +56,9 @@ import ExpansionForm from './ExpansionForm';
 import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionsUnderVersions from './ExpansionsUnderVersions';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
-import { ComparisonChip, MarkChip, RepoVersionTags, getNewExpansionAction, getNewExpansionLabel, getWaitReason, sayPhrase } from './ExpansionChips';
+import {
+  ComparisonChip, MarkChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionAction, getNewExpansionLabel, getWaitReason, sayPhrase
+} from './ExpansionChips';
 import { createBuildReadGuard, findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, isDefaultBuildFailed } from './defaultExpansion';
 import { getDefaultExpansionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
 import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
@@ -596,6 +598,8 @@ const CollectionVersionsTab = ({
     processing: headProcessing,
     isBuilding: expansion => processingStatusByExpansion[expansion.url]?.state === 'processing' ||
       isExpansionProcessing(expansion) || rebuildingURLs.includes(expansion.url),
+    // as Release reads it: nothing is compared with a default whose last build failed
+    defaultBuildFailed: headRow ? isDefaultBuildFailed(headRow, headExpansions, buildReads) : false,
     // the new expansion is listed as its create answered, then HEAD's expansions are read again: if that read fails,
     // HEAD says so and offers a retry
     onCreated: expansion => {
@@ -831,7 +835,8 @@ const CollectionVersionsTab = ({
     const failed = release.phase === 'failed';
     const waitReason = getWaitReason(t, release.writeState);
     let setDefaultTooltip = compared && release.writeState?.disabled ? waitReason : undefined;
-    if (!compared) setDefaultTooltip = t(failed ? 'repo.release_expansion.failed_statement' : 'repo.release_expansion.set_default_waits');
+    if (!compared) setDefaultTooltip = failed ? t('repo.release_expansion.failed_statement') :
+      (getComparisonWaitLine(t, release) || t('repo.release_expansion.set_default_waits'));
     return {
       leading: [{
         key: 'compare-default', label: t('repo.release_expansion.compare_with_default'), icon: <CompareIcon />,

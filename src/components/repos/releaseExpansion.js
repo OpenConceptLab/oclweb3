@@ -120,6 +120,17 @@ export const getBuildFingerprint = expansion => JSON.stringify([
   Object.entries(expansion?.summary || {}).sort(([a], [b]) => a.localeCompare(b)),
 ])
 
+// Where the new expansion is: 'offered' before it's made, 'creating', 'running' (built, then compared), 'answered' once
+// the comparison's counts are in, or 'failed' when its build or comparison didn't finish. A default expansion whose last
+// build failed may be missing members, so nothing is compared with it: the comparison waits until it's rebuilt, and Set
+// as default with it.
+export const getPhase = ({ creating, expansion, buildFailed, compareFailed, counts, defaultBuildFailed }) => {
+  if(creating) return 'creating'
+  if(!expansion) return 'offered'
+  if(buildFailed || compareFailed) return 'failed'
+  return defaultBuildFailed || !counts ? 'running' : 'answered'
+}
+
 // The four answers, the first that applies, from POST /collections/expansions/$compare/ (the default first, the new
 // expansion second). Same codes means the expansion's codes don't change; a concept's details come from its source.
 export const OUTCOMES = ['none', 'minor', 'meaningful', 'different']

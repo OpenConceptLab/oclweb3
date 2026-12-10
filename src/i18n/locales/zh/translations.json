@@ -754,6 +754,7 @@
       "comparing": "正在比较",
       "comparing_statement": "OCL 正在构建此扩展，之后会将其与默认扩展比较。",
       "comparing_line": "需要一两分钟。",
+      "waits_for_default_rebuild": "默认扩展重建后才会比较：它上次构建失败。",
       "failed": "未完成",
       "failed_statement": "此扩展未完成。",
       "failed_line": "其他内容没有变化。可将其删除，或从默认扩展的 ⋮ 菜单再新建一个。",
