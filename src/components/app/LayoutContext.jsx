@@ -10,6 +10,7 @@ const LayoutContext = ({ subPages }) => {
   const [parentResource, setParentResource] = React.useState(null);
   const [parentItem, setParentItem] = React.useState(null);
   const [toggles, setToggles] = React.useState({});
+  const [togglesLoaded, setTogglesLoaded] = React.useState(false);
   const [alert, setAlert] = React.useState(false);
   const [contextRepo, setContextRepo] = React.useState(false)
   return (
@@ -27,6 +28,8 @@ const LayoutContext = ({ subPages }) => {
         setParentItem: setParentItem,
         setToggles: setToggles,
         toggles: toggles,
+        togglesLoaded: togglesLoaded,
+        setTogglesLoaded: setTogglesLoaded,
         alert: alert,
         setAlert: setAlert,
         contextRepo: contextRepo,

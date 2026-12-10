@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 const {
-  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload, getExpansionURLPayload, createWaitsForExpansion } = await import('../versionExpansion.js')
+  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload, getExpansionURLPayload, createWaitsForExpansion, waitsForToggles } = await import('../versionExpansion.js')
 
 const create = {edit: false, isCollection: true}
 const head = '/orgs/MyOrg/collections/MyCollection/HEAD/expansions/autoexpand-HEAD/'
@@ -72,4 +72,15 @@ test('a new collection version that builds an expansion is released once that is
   // an edit (the page says when it waits), and a source version, don't wait here
   assert.equal(waits({edit: true}), false)
   assert.equal(waits({isCollection: false}), false)
+})
+
+test('a new collection version waits for the toggles while they load, and not once they have or failed', () => {
+  assert.equal(waitsForToggles({...create, togglesLoaded: false}), true)
+  assert.equal(waitsForToggles({...create, togglesLoaded: true}), false)
+})
+
+test('edits, source versions and a form with no toggles state never wait', () => {
+  assert.equal(waitsForToggles({edit: true, isCollection: true, togglesLoaded: false}), false)
+  assert.equal(waitsForToggles({edit: false, isCollection: false, togglesLoaded: false}), false)
+  assert.equal(waitsForToggles({...create, togglesLoaded: undefined}), false)
 })

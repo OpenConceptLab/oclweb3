@@ -94,7 +94,7 @@ const SelfOrStaffRoute = ({component: Component, componentProps={}, ...rest}) =>
 
 const App = props => {
   const [networkError, setNetworkError] = React.useState(false)
-  const { alert, setAlert, setToggles } = React.useContext(OperationsContext);
+  const { alert, setAlert, setToggles, setTogglesLoaded } = React.useContext(OperationsContext);
   const [authVersion, setAuthVersion] = React.useState(0)
   const silentCheckRunning = React.useRef(false)
   const setupHotJar = () => {
@@ -113,10 +113,10 @@ const App = props => {
         if(response === 'Network Error')
           setNetworkError(true)
         else {
-          setToggles(response.data)
+          setToggles(response?.data || {})
           resolve();
         }
-      });
+      }).finally(() => setTogglesLoaded(true));
     });
   }
 

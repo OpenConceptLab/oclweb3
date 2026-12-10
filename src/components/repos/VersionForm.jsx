@@ -21,7 +21,7 @@ import { ID_REGEX } from '../../common/constants'
 import { isStaffUser } from '../../common/utils'
 import {
   shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload,
-  getExpansionURLPayload, createWaitsForExpansion
+  getExpansionURLPayload, createWaitsForExpansion, waitsForToggles
 } from './versionExpansion'
 import { isSemanticVersion, withSemanticSearch } from './semanticSearch'
 
@@ -82,6 +82,8 @@ class VersionForm extends FormComponent {
     headExpansionURL: this.props.version?.expansion_url,
   })
 
+  waitsForToggles = () => waitsForToggles({edit: Boolean(this.props.edit), isCollection: this.isCollectionVersion(), togglesLoaded: this.context?.togglesLoaded})
+
   // Why the Released box waits, or null: an edit's comes from the page (getReleaseWait); a new collection version that
   // builds an expansion waits for it (createWaitsForExpansion)
   getReleaseWait = () => {
@@ -108,6 +110,8 @@ class VersionForm extends FormComponent {
   onSubmit = event => {
     event.preventDefault();
     event.stopPropagation();
+    if(this.waitsForToggles())
+      return
     if(this.setAllFieldsErrors()) {
       if(shouldAskForExpansion(this.getExpansionArgs()))
         this.setState({expansionDialog: true, expansion: getDefaultExpansion(this.getExpansionArgs())})
@@ -294,7 +298,7 @@ class VersionForm extends FormComponent {
               </div>
             }
             <div className='col-xs-12 padding-0' style={{marginTop: '16px'}}>
-              <Button label={t('common.submit')} sx={{backgroundColor: 'surface.s90'}} onClick={this.onSubmit} />
+              <Button label={t('common.submit')} sx={{backgroundColor: 'surface.s90'}} onClick={this.onSubmit} disabled={this.waitsForToggles()} />
             </div>
           </form>
         </div>
