@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait } = await import('../defaultExpansion.js')
+const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseError, getReleaseWait, isDefaultBuildFailed, createBuildReadGuard } = await import('../defaultExpansion.js')
 
 const t = key => key
 const V1 = '/orgs/OCL/collections/Panel/v1/'
@@ -68,4 +68,57 @@ test('Un-Release never waits, and no version is no wait', () => {
   assert.equal(getReleaseWait(t, {...NONE, autoexpand: true, expansion_url: FIRST.url, released: true}, true), null)
   assert.equal(getReleaseWait(t, null, true), null)
   assert.equal(getReleaseWait(t, undefined, false), null)
+})
+
+const REBUILD = 'repo.release_waits_for_rebuild'
+
+test('Release waits for a rebuild while the default expansion failed its last build, and not once a rebuild succeeds', () => {
+  const version = {...NONE, autoexpand: true, expansion_url: FIRST.url}
+  assert.equal(getReleaseWait(t, version, false, true), REBUILD)
+  assert.equal(getReleaseWait(t, version, false, false), null)
+  // the rebuild itself is the build Release waits for
+  assert.equal(getReleaseWait(t, version, true, true), WAIT)
+})
+
+test('a failed build never holds Un-Release, nor a version that names no default', () => {
+  assert.equal(getReleaseWait(t, {...NONE, expansion_url: FIRST.url, released: true}, false, true), null)
+  assert.equal(getReleaseWait(t, NONE, false, true), null)
+})
+
+test("a refused release says the API's reason, and a generic error only without one", () => {
+  const reason = "This version's expansion failed to build. Rebuild it, then release the version."
+  assert.equal(getReleaseError(t, {detail: reason}), reason)
+  assert.equal(getReleaseError(t, {data: {detail: reason}}), reason)
+  assert.equal(getReleaseError(t, 'Network Error'), 'common.generic_error')
+})
+
+test("the default expansion's own build read stands over the list's, even when the list doesn't have it", () => {
+  const FAILED_AT = '2026-12-01T10:00:00Z'
+  const version = {...NONE, expansion_url: SECOND.url}
+  const listed = [FIRST, {...SECOND, build_failed_at: null}]
+  assert.equal(isDefaultBuildFailed(version, listed, {}), false)
+  assert.equal(isDefaultBuildFailed(version, [FIRST, {...SECOND, build_failed_at: FAILED_AT}], {}), true)
+  // read since the list: failed elsewhere, or rebuilt elsewhere
+  assert.equal(isDefaultBuildFailed(version, listed, {[SECOND.url]: {buildFailedAt: FAILED_AT}}), true)
+  assert.equal(isDefaultBuildFailed(version, [{...SECOND, build_failed_at: FAILED_AT}], {[SECOND.url]: {buildFailedAt: null}}), false)
+  // a list that failed to load, or hasn't loaded yet
+  for(const expansions of [[], undefined])
+    assert.equal(isDefaultBuildFailed(version, expansions, {[SECOND.url]: {buildFailedAt: FAILED_AT}}), true)
+  // another expansion's read, or a version with no default, isn't this one's
+  assert.equal(isDefaultBuildFailed(version, listed, {[FIRST.url]: {buildFailedAt: FAILED_AT}}), false)
+  assert.equal(isDefaultBuildFailed(NONE, listed, {[SECOND.url]: {buildFailedAt: FAILED_AT}}), false)
+})
+
+test("an earlier menu's build read that lands late is dropped, as is one a build started or ended since", () => {
+  const guard = createBuildReadGuard()
+  // opened while the build had failed, then again after a rebuild elsewhere: the newer answer lands first
+  const first = guard.start(SECOND.url)
+  const second = guard.start(SECOND.url)
+  assert.deepEqual([first(), second()], [false, true])
+  // another expansion's reads are its own
+  const other = guard.start(FIRST.url)
+  assert.equal(second(), true)
+  guard.invalidate(SECOND.url)
+  assert.deepEqual([second(), other()], [false, true])
+  guard.invalidate(`${V1}expansions/never-read/`)
 })

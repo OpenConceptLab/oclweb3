@@ -978,6 +978,7 @@
     "action_disabled_while_processing": "Unavailable while this version is processing",
     "action_disabled_until_seeded": "Available once concepts and mappings finish seeding",
     "release_waits_for_expansion": "Available once this version's expansion is built",
+    "release_waits_for_rebuild": "This version's expansion failed to build. Rebuild it, then release the version.",
     "action_disabled_until_changelog_ready": "Available once the changelog finishes computing",
     "clear_processing": "Clear Processing",
     "clear_processing_title": "{{resourceType}}: {{resourceId}}",
