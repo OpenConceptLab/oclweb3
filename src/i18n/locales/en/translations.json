@@ -870,7 +870,8 @@
         "references_from": "References from",
         "references_from_help": "The version whose references this version copies. HEAD's are the default; an older version's let you remake that version without HEAD's later changes. Neither version changes.",
         "lock_from": "Copy {{version}}'s parameters",
-        "lock_from_help": "Uses {{version}}'s expansion parameters, including the versions its expansion uses, so this version's members match {{version}}'s, even where a version it used is retired."
+        "lock_from_help": "Uses {{version}}'s expansion parameters, including the versions its expansion uses, so this version's members match {{version}}'s, even where a version it used is retired.",
+        "references_from_failed": "Couldn't load this collection's versions, so only HEAD's references can be copied for now."
       },
       "update_dialog": {
         "title": "Update {{resourceType}}: {{resourceId}}",

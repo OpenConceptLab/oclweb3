@@ -594,7 +594,8 @@
         "references_from": "引用来源",
         "references_from_help": "此版本复制其引用的版本。默认使用 HEAD 的引用；使用较早版本的引用可以在不含 HEAD 后续更改的情况下重新生成该版本。两个版本都不会改变。",
         "lock_from": "复制 {{version}} 的参数",
-        "lock_from_help": "使用 {{version}} 的扩展参数，包括其扩展所用的版本，使此版本的成员与 {{version}} 一致，即使所用的某个版本已停用。"
+        "lock_from_help": "使用 {{version}} 的扩展参数，包括其扩展所用的版本，使此版本的成员与 {{version}} 一致，即使所用的某个版本已停用。",
+        "references_from_failed": "无法加载此集合的版本，因此目前只能复制 HEAD 的引用。"
       }
     },
     "repo_version": "仓库版本",

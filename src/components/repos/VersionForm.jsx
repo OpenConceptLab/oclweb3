@@ -2,7 +2,7 @@ import React from 'react';
 import { withTranslation } from 'react-i18next';
 import moment from 'moment';
 
-import { TextField, FormControlLabel, Checkbox, Autocomplete, DialogContent, RadioGroup, Radio, Typography, MenuItem } from '@mui/material';
+import { TextField, FormControlLabel, Checkbox, Autocomplete, DialogContent, RadioGroup, Radio, Typography, MenuItem, Alert } from '@mui/material';
 import { set, get, startCase, isBoolean, isObject, values, map } from 'lodash';
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
@@ -21,7 +21,7 @@ import { ID_REGEX } from '../../common/constants'
 import { isStaffUser } from '../../common/utils'
 import {
   shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload,
-  getExpansionURLPayload, createWaitsForExpansion, getReferencesFromChoices, getReferencesFromPayload, collectAllPages
+  getExpansionURLPayload, createWaitsForExpansion, getReferencesFromChoices, getReferencesFromPayload, collectAllPages, getPageItems
 } from './versionExpansion'
 import { isSemanticVersion, withSemanticSearch } from './semanticSearch'
 
@@ -50,6 +50,7 @@ class VersionForm extends FormComponent {
       expansion: null,
       referencesFrom: null, // an older version whose references the new one copies; null for HEAD's
       referencesFromChoices: [],
+      referencesFromError: false, // the versions couldn't all be read: the picker offers a retry
     }
   }
 
@@ -127,10 +128,14 @@ class VersionForm extends FormComponent {
       return
     const limit = 100
     const getPage = page => APIService.new().overrideURL(url).appendToUrl('versions/').get(
-      null, null, {verbose: true, limit, page}).then(response => get(response, 'data') || [])
+      null, null, {verbose: true, limit, page}).then(getPageItems)
+    this.setState({referencesFromError: false})
     collectAllPages(getPage, limit).then(versions => {
       if(this.state.expansionDialog)
         this.setState({referencesFromChoices: getReferencesFromChoices(versions)})
+    }).catch(() => {
+      if(this.state.expansionDialog)
+        this.setState({referencesFromChoices: [], referencesFrom: null, referencesFromError: true})
     })
   }
 
@@ -143,7 +148,7 @@ class VersionForm extends FormComponent {
   // Backing out of the expansion choice drops it, and with it a Released ticked beside "none"
   onExpansionDialogClose = () => {
     this.setFieldValue('released', false)
-    this.setState({expansionDialog: false, expansion: null, referencesFrom: null, referencesFromChoices: []})
+    this.setState({expansionDialog: false, expansion: null, referencesFrom: null, referencesFromChoices: [], referencesFromError: false})
   }
 
   // Lock copies the chosen version's parameters and locks, which its wording names when it isn't HEAD
@@ -334,6 +339,16 @@ class VersionForm extends FormComponent {
         <Dialog open={this.state.expansionDialog} onClose={this.onExpansionDialogClose} fullWidth maxWidth='xs'>
           <DialogTitle>{t('repo.version.expansion_dialog.title')}</DialogTitle>
           <DialogContent sx={{padding: '16px 0 0 0 !important'}}>
+            {
+              this.state.referencesFromError &&
+              <Alert
+                severity='warning'
+                sx={{marginBottom: '16px'}}
+                action={<Button size='small' label={t('common.try_again')} onClick={this.fetchReferencesFromChoices} />}
+              >
+                {t('repo.version.expansion_dialog.references_from_failed')}
+              </Alert>
+            }
             {
               this.state.referencesFromChoices.length > 0 &&
               <TextField

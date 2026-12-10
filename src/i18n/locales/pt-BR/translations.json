@@ -847,7 +847,8 @@
         "references_from": "Referências de",
         "references_from_help": "A versão cujas referências esta versão copia. Por padrão, as do HEAD; as de uma versão anterior permitem refazer essa versão sem as mudanças posteriores do HEAD. Nenhuma das duas versões muda.",
         "lock_from": "Copiar os parâmetros de {{version}}",
-        "lock_from_help": "Usa os parâmetros de expansão de {{version}}, incluindo as versões usadas pela sua expansão, para que os membros desta versão correspondam aos de {{version}}, mesmo que uma versão usada esteja aposentada."
+        "lock_from_help": "Usa os parâmetros de expansão de {{version}}, incluindo as versões usadas pela sua expansão, para que os membros desta versão correspondam aos de {{version}}, mesmo que uma versão usada esteja aposentada.",
+        "references_from_failed": "Não foi possível carregar as versões desta coleção, então por enquanto só as referências do HEAD podem ser copiadas."
       },
       "update_dialog": {
         "title": "Atualizar {{resourceType}}: {{resourceId}}",

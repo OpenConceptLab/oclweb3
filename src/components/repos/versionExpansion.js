@@ -17,11 +17,19 @@ export const getReferencesFromChoices = (versions = []) => versions
   .filter(version => version?.id && version.id !== 'HEAD' && version.is_active !== false && !version.is_processing)
   .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
 
-// Every page of a list, `getPage(page)` giving one page's items: a page shorter than `limit` is the last
+// One page's items from an APIService response, which resolves with an error body on failure: that throws, so a
+// failed page isn't taken for the last one
+export const getPageItems = response => {
+  if(response?.status !== 200 || !Array.isArray(response?.data))
+    throw new Error(response?.detail || response?.message || 'page_failed')
+  return response.data
+}
+
+// Every page of a list, `getPage(page)` giving one page's items (getPageItems): a page shorter than `limit` is the last
 export const collectAllPages = async (getPage, limit) => {
   const items = []
   for(let page = 1; ; page++) {
-    const pageItems = (await getPage(page)) || []
+    const pageItems = await getPage(page)
     items.push(...pageItems)
     if(pageItems.length < limit)
       return items

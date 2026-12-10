@@ -620,7 +620,8 @@
         "references_from": "Referencias de",
         "references_from_help": "La versión cuyas referencias copia esta versión. Por defecto, las de HEAD; las de una versión anterior permiten rehacer esa versión sin los cambios posteriores de HEAD. Ninguna de las dos versiones cambia.",
         "lock_from": "Copiar los parámetros de {{version}}",
-        "lock_from_help": "Usa los parámetros de expansión de {{version}}, incluidas las versiones que usa su expansión, para que los miembros de esta versión coincidan con los de {{version}}, aunque una versión que usó esté retirada."
+        "lock_from_help": "Usa los parámetros de expansión de {{version}}, incluidas las versiones que usa su expansión, para que los miembros de esta versión coincidan con los de {{version}}, aunque una versión que usó esté retirada.",
+        "references_from_failed": "No se pudieron cargar las versiones de esta colección, así que por ahora solo se pueden copiar las referencias de HEAD."
       }
     },
     "repo_version": "Versión del repositorio",

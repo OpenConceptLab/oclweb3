@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const {
   shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload, getExpansionURLPayload, createWaitsForExpansion,
-  getReferencesFromChoices, getReferencesFromPayload, collectAllPages } = await import('../versionExpansion.js')
+  getReferencesFromChoices, getReferencesFromPayload, collectAllPages, getPageItems } = await import('../versionExpansion.js')
 
 const create = {edit: false, isCollection: true}
 const head = '/orgs/MyOrg/collections/MyCollection/HEAD/expansions/autoexpand-HEAD/'
@@ -111,4 +111,14 @@ test('the versions to copy references from come from every page, so one on page 
 test('a version the verbose list reports as still being built is not offered', () => {
   const versions = [{id: 'v2', created_at: '2026-02-01', is_processing: true}, {id: 'v1', created_at: '2026-01-01', is_processing: false}]
   assert.deepEqual(getReferencesFromChoices(versions).map(version => version.id), ['v1'])
+})
+
+test('a failed page is an error, not the last page, whether HTTP or network', async () => {
+  assert.deepEqual(getPageItems({status: 200, data: [{id: 'v1'}]}), [{id: 'v1'}])
+  assert.throws(() => getPageItems({status: 500, detail: 'Server error'}), /Server error/)
+  assert.throws(() => getPageItems({message: 'Network Error'}), /Network Error/)
+  assert.throws(() => getPageItems(undefined))
+
+  const responses = {1: {status: 200, data: [{id: 'v3'}, {id: 'v2'}]}, 2: {status: 502, detail: 'Bad gateway'}}
+  await assert.rejects(collectAllPages(async page => getPageItems(responses[page]), 2), /Bad gateway/)
 })
