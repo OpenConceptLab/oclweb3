@@ -21,7 +21,7 @@ import { ID_REGEX } from '../../common/constants'
 import { isStaffUser } from '../../common/utils'
 import {
   shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload,
-  getExpansionURLPayload, createWaitsForExpansion, getReferencesFromChoices, getReferencesFromPayload
+  getExpansionURLPayload, createWaitsForExpansion, getReferencesFromChoices, getReferencesFromPayload, collectAllPages
 } from './versionExpansion'
 import { isSemanticVersion, withSemanticSearch } from './semanticSearch'
 
@@ -120,14 +120,17 @@ class VersionForm extends FormComponent {
     }
   }
 
-  // The collection's other versions, to copy references from in place of HEAD's
+  // The collection's other versions, every page, to copy references from in place of HEAD's. Verbose, for is_processing.
   fetchReferencesFromChoices = () => {
     const url = this.props.version?.url
     if(!url)
       return
-    APIService.new().overrideURL(url).appendToUrl('versions/').get(null, null, {limit: 100}).then(response => {
+    const limit = 100
+    const getPage = page => APIService.new().overrideURL(url).appendToUrl('versions/').get(
+      null, null, {verbose: true, limit, page}).then(response => get(response, 'data') || [])
+    collectAllPages(getPage, limit).then(versions => {
       if(this.state.expansionDialog)
-        this.setState({referencesFromChoices: getReferencesFromChoices(get(response, 'data') || [])})
+        this.setState({referencesFromChoices: getReferencesFromChoices(versions)})
     })
   }
 

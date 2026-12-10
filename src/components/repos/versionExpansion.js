@@ -17,6 +17,17 @@ export const getReferencesFromChoices = (versions = []) => versions
   .filter(version => version?.id && version.id !== 'HEAD' && version.is_active !== false && !version.is_processing)
   .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
 
+// Every page of a list, `getPage(page)` giving one page's items: a page shorter than `limit` is the last
+export const collectAllPages = async (getPage, limit) => {
+  const items = []
+  for(let page = 1; ; page++) {
+    const pageItems = (await getPage(page)) || []
+    items.push(...pageItems)
+    if(pageItems.length < limit)
+      return items
+  }
+}
+
 export const getReferencesFromPayload = referencesFrom => referencesFrom?.id ? {references_from: referencesFrom.id} : {}
 
 // A new collection version that builds an expansion is released once that's built (from its menu), not as it's made, as

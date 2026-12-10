@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const {
   shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload, getExpansionURLPayload, createWaitsForExpansion,
-  getReferencesFromChoices, getReferencesFromPayload } = await import('../versionExpansion.js')
+  getReferencesFromChoices, getReferencesFromPayload, collectAllPages } = await import('../versionExpansion.js')
 
 const create = {edit: false, isCollection: true}
 const head = '/orgs/MyOrg/collections/MyCollection/HEAD/expansions/autoexpand-HEAD/'
@@ -98,4 +98,17 @@ test('the versions to copy references from leave out HEAD, inactive versions and
 test('the references choice is sent only for an older version', () => {
   assert.deepEqual(getReferencesFromPayload(null), {})
   assert.deepEqual(getReferencesFromPayload({id: 'v1'}), {references_from: 'v1'})
+})
+
+test('the versions to copy references from come from every page, so one on page two can be chosen', async () => {
+  const pages = {1: [{id: 'v3', created_at: '2026-03-01'}, {id: 'v2', created_at: '2026-02-01'}], 2: [{id: 'v1', created_at: '2026-01-01'}]}
+  const asked = []
+  const versions = await collectAllPages(async page => { asked.push(page); return pages[page] }, 2)
+  assert.deepEqual(asked, [1, 2])
+  assert.deepEqual(getReferencesFromChoices(versions).map(version => version.id), ['v3', 'v2', 'v1'])
+})
+
+test('a version the verbose list reports as still being built is not offered', () => {
+  const versions = [{id: 'v2', created_at: '2026-02-01', is_processing: true}, {id: 'v1', created_at: '2026-01-01', is_processing: false}]
+  assert.deepEqual(getReferencesFromChoices(versions).map(version => version.id), ['v1'])
 })
