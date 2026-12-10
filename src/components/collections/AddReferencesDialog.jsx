@@ -16,7 +16,6 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 import Chip from '@mui/material/Chip'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import { DialogContent, DialogActions } from '@mui/material'
-import { toLower, includes } from 'lodash'
 import APIService from '../../services/APIService'
 import GAService from '../../services/GAService'
 import Dialog from '../common/Dialog'
@@ -32,6 +31,7 @@ import { getAddOutcomes, formatAddSummary, getAddDetail } from '../common/refere
 import { showRefusalNotice } from '../common/LimitNotice'
 import ReferenceVersionHint from './ReferenceVersionHint'
 import { getReferenceBasePath, getExpressionToSeed } from './referenceExpression'
+import { filterSeedOptions } from './seedOptions'
 
 // ---- error formatting (same pattern as AddToCollectionDialog) ----
 
@@ -197,17 +197,6 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   }
 
   const expressionList = buildExpressions()
-
-  const filterSeedOptions = (options, { inputValue }) => {
-    if (!inputValue) return options
-    const q = toLower(inputValue)
-    return options.filter(o =>
-      includes(toLower(o.name), q) ||
-      includes(toLower(o.id), q) ||
-      includes(toLower(o.short_code), q) ||
-      includes(toLower(o.owner), q)
-    )
-  }
 
   const handleSubmit = () => {
     if (!expressionList.length) return
