@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { getRebuildOutcome, createRebuildGuard, canSendRebuild, closeIfShowing, withoutExpansionState } = await import('../rebuildExpansion.js')
+const { getRebuildOutcome, createRebuildGuard, canSendRebuild, closeIfShowing, withoutExpansionState, getRebuildNotices } = await import('../rebuildExpansion.js')
 
 test('204 with no body is a successful rebuild', () => {
   assert.deepEqual(
@@ -82,4 +82,19 @@ test('the rebuild confirmation\'s Rebuild waits for its own notices lookup, and 
   assert.equal(canSendRebuild({rebuilding: false, pending: false, lock: 'Example reason'}), false)
   assert.equal(canSendRebuild({rebuilding: true, pending: false, lock: null}), false)
   assert.equal(canSendRebuild({rebuilding: false, pending: false, lock: null}), true)
+})
+
+test("the rebuild confirmation starts from the notices its menu read, instead of waiting for its own", () => {
+  const LOCKING = [{id: 'n1'}]
+  const waiting = {notices: [], pending: true}
+  // its own lookup hasn't answered: the menu's notices stand in, lock included
+  assert.deepEqual(getRebuildNotices(waiting, []), {notices: [], pending: false})
+  assert.deepEqual(getRebuildNotices(waiting, LOCKING), {notices: LOCKING, pending: false})
+  // once it has, its own answer counts
+  const answered = {notices: LOCKING, pending: false}
+  assert.equal(getRebuildNotices(answered, []), answered)
+  // opened from elsewhere, or before the menu's had answered: it waits for its own
+  assert.equal(getRebuildNotices(waiting, null), waiting)
+  assert.equal(getRebuildNotices(waiting, undefined), waiting)
+  assert.equal(canSendRebuild({rebuilding: false, ...getRebuildNotices(waiting, []), lock: null}), true)
 })

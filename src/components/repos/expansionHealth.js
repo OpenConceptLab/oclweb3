@@ -73,6 +73,12 @@ export const REASONS = {
 export const INFORMATION_REASONS = ['resource_versioned_references']
 export const UNKNOWN_REASON_KEY = 'repo.expansion_health.reason_unknown'
 
+// Back-end errors the core team fixes (members without a reference, a version mismatch), and a source recorded twice
+// (the back end records the same repo version once; explicit plus evaluated is as authored): not marks for an owner. Staff
+// see them.
+export const BACK_END_REASONS = ['unattributed_members', 'version_mismatches', 'duplicate_repo_versions']
+export const isShownTo = (code, isStaff = false) => isStaff || !BACK_END_REASONS.includes(code)
+
 // Each reason as {code, count, key, problem, urls, hiddenCount, headConcepts, headMappings}, in the API's order
 export const getHealthReasons = health => (health?.reasons || []).filter(reason => reason?.code).map(reason => {
   const [key, urlField] = REASONS[reason.code] || [UNKNOWN_REASON_KEY]
@@ -138,3 +144,19 @@ export const getHealthDescriptionKey = (status, reasons = [], usesHead = false) 
   if(status.state === 'unhealthy' && reasons.length) return STATE_DESCRIPTIONS[usesHead ? 'head_resolved' : 'healthy']
   return STATE_DESCRIPTIONS[status.state] || UNKNOWN_STATE_DESCRIPTION_KEY
 }
+
+// The order in which an expansion's one mark is picked
+const MARK_ORDER = [
+  'unresolved_references', 'filter_not_applied', 'value_set_without_expansion', 'system_version_unresolved',
+  'unattributed_members', 'inconsistent_resolution', 'duplicate_repo_versions', 'locked_version_deleted',
+  'version_mismatches', 'ambiguous_members', 'interim_resource_versions', 'unreleased_versions', 'head_resolved',
+  'resource_versioned_references', 'no_members',
+]
+const rank = id => MARK_ORDER.includes(id) ? MARK_ORDER.indexOf(id) : MARK_ORDER.length
+
+// An expansion has one mark: its first problem, else its first fact, as [chip] or []; the back end's only for staff.
+// Its details say the rest.
+export const getMark = (status, health, isStaff = false) => getHealthChips(status, health)
+  .filter(chip => isShownTo(chip.id, isStaff))
+  .sort((a, b) => Boolean(b.problem) - Boolean(a.problem) || rank(a.id) - rank(b.id))
+  .slice(0, 1)

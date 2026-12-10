@@ -728,6 +728,144 @@
       "hidden_versions_other": "另有 {{count}} 个属于其他所有者的私有版本",
       "description_unknown": "OCL 返回了此页面尚不能描述的健康状态。"
     },
+    "version_and_expansions": "版本及其扩展",
+    "no_expansion": "没有扩展。",
+    "no_expansion_editor": "没有扩展。“新建扩展”在 ⋮ 菜单中。",
+    "expansions_not_loaded": "无法加载其扩展。",
+    "expansion_named": "扩展 {{mnemonic}}",
+    "open_references": "打开引用",
+    "no_repo_versions": "没有仓库版本",
+    "more_repo_versions_other": "另外 {{count}} 个",
+    "repo_version_kind": {
+      "explicit_statement": "有引用指定了 {{repo}} {{version}}。",
+      "explicit_line": "这是一个显式仓库版本：无论 {{repo}} 发布什么，此扩展都保持使用它。",
+      "evaluated_statement": "未指定版本的引用解析为 {{repo}} {{version}}。",
+      "evaluated_line": "这是一个已评估仓库版本：版本锁定会让这些引用保持在此版本，直到扩展被重新评估。",
+      "both_statement": "有引用指定了 {{repo}} {{version}}，且未指定版本的引用也解析为它。",
+      "both_line": "它既是此扩展的显式仓库版本，也是已评估仓库版本。"
+    },
+    "release_expansion": {
+      "new_expansion_with": "使用 {{release}} 新建扩展",
+      "latest_releases": "最新发布版本",
+      "waits_for_notices": "请稍候：OCL 正在确认 HEAD 可以更改。",
+      "news": "{{release}} 现在是最新发布版本。",
+      "news_resolved_to": "此扩展中未指定版本的引用解析为 {{version}}。",
+      "news_being_built": "正在构建使用它的新扩展。",
+      "news_made": "{{mnemonic}} 使用了它：可从其 ⋮ 菜单比较，或设为默认。",
+      "comparing": "正在比较",
+      "comparing_statement": "OCL 正在构建此扩展，之后会将其与默认扩展比较。",
+      "comparing_line": "需要一两分钟。",
+      "failed": "未完成",
+      "failed_statement": "此扩展未完成。",
+      "failed_line": "其他内容没有变化。可将其删除，或从默认扩展的 ⋮ 菜单再新建一个。",
+      "outcome_none": "无变化",
+      "outcome_minor": "代码相同，细微变化",
+      "outcome_meaningful": "代码相同，重要变化",
+      "outcome_different": "代码不同",
+      "compared_none": "与默认扩展相比：无变化。",
+      "compared_minor": "与默认扩展相比：代码相同，细微变化。",
+      "compared_meaningful": "与默认扩展相比：代码相同，重要变化。",
+      "compared_different": "与默认扩展相比：代码不同。",
+      "changes": "{{release}}：{{changes}}。",
+      "changes_unnamed": "{{changes}}。",
+      "no_changes": "{{release}} 不会改变此扩展中的任何概念或映射。",
+      "no_changes_unnamed": "其成员与默认扩展相同。",
+      "concepts_added_other": "新增 {{count}} 个概念",
+      "concepts_removed_other": "移除 {{count}} 个概念",
+      "concepts_retired_other": "退役 {{count}} 个概念",
+      "concepts_changed_other": "更改 {{count}} 个概念",
+      "mappings_added_other": "新增 {{count}} 个映射",
+      "mappings_removed_other": "移除 {{count}} 个映射",
+      "mappings_retired_other": "退役 {{count}} 个映射",
+      "mappings_changed_other": "更改 {{count}} 个映射",
+      "not_made": "OCL 无法创建新扩展。没有任何更改。",
+      "refused_unconfirmed": "OCL 无法确认没有任何变化。请重试。",
+      "refused_changed": "此扩展创建后有内容发生了变化。请从默认扩展的 ⋮ 菜单新建一个。",
+      "compare_with_default": "与默认扩展比较",
+      "set_default_waits": "与默认扩展比较后可用"
+    },
+    "expansion_marks": {
+      "concepts_other": "{{count}} 个概念",
+      "mappings_other": "{{count}} 个映射",
+      "correct_or_remove": "请更正或移除它们。",
+      "see_newest": "查看最新发布版本会带来哪些变化。",
+      "see_lined_up": "查看将它们对齐会带来哪些变化。",
+      "see_one_release": "查看只使用一个发布版本会带来哪些变化。",
+      "see_left_out": "查看排除它们会带来哪些变化。",
+      "nothing_to_fix": "无需修复。",
+      "released_line": "其版本已发布，因此保持不变。请在创建下一个版本前修复 HEAD。",
+      "fix_head_line": "请在创建下一个版本前修复 HEAD。",
+      "unresolved_references": {
+        "statement_other": "{{count}} 个引用没有带来任何内容。"
+      },
+      "filter_not_applied": {
+        "statement_other": "{{count}} 个引用使用了 OCL 无法应用的筛选条件。",
+        "line_other": "它们没有带来任何内容。"
+      },
+      "value_set_without_expansion": {
+        "statement_other": "{{count}} 个引用指向没有扩展的值集。",
+        "line": "在该值集有扩展之前，OCL 无法使用它。",
+        "line_named": "在 {{valueSet}} 有扩展之前，OCL 无法使用它。"
+      },
+      "system_version_unresolved": {
+        "statement": "OCL 找不到此扩展要求的某个版本。",
+        "line": "它在扩展的参数中指定。"
+      },
+      "unattributed_members": {
+        "statement_other": "{{members}}不来自任何引用。"
+      },
+      "inconsistent_resolution": {
+        "statement_other": "此扩展使用了 {{repo}} 的 {{count}} 个版本。",
+        "statement_several": "此扩展使用了 {{repos}} 的多个版本。"
+      },
+      "locked_version_deleted": {
+        "statement": "此扩展使用的 {{repos}} 的某个版本已被删除。",
+        "statement_unnamed": "此扩展使用的某个版本已被删除。"
+      },
+      "version_mismatches": {
+        "statement_other": "{{members}}来自其源的另一个版本。"
+      },
+      "ambiguous_members": {
+        "statement_other": "{{members}}来自使用不同版本的引用。"
+      },
+      "interim_resource_versions": {
+        "statement_other": "{{members}}是在任何发布之前就被替换的版本。"
+      },
+      "unreleased_versions": {
+        "statement_other": "{{members}}来自未发布的版本。",
+        "line_named": "有引用指定了 {{versions}}。请发布它，或更改该引用。"
+      },
+      "head_resolved": {
+        "statement": "此扩展从 HEAD 而不是发布版本获取 {{repos}}。"
+      },
+      "resource_versioned_references": {
+        "statement_other": "{{count}} 个引用指定了概念或映射的某个确切版本。"
+      },
+      "no_members": {
+        "statement": "此扩展没有成员。"
+      },
+      "checking": {
+        "statement": "OCL 正在检查此扩展。",
+        "line": "结果将显示在这里。"
+      },
+      "unknown": {
+        "statement": "OCL 发现了此页面尚无法描述的情况。"
+      }
+    },
+    "expansion_details": {
+      "not_default": "OCL 只为版本的默认扩展保留标记。",
+      "not_checked": "OCL 尚未检查此扩展。",
+      "nothing_to_fix": "无需修复。",
+      "nothing_to_fix_line": "OCL 已检查每个概念和映射的来源。"
+    },
+    "rebuild_dialog": {
+      "statement": "重建会重新评估此扩展的引用。",
+      "line": "未指定版本的引用可能会解析为更新的发布版本。",
+      "line_some": "未指定版本的引用可能会解析为更新的发布版本；其参数指定的版本保持不变。",
+      "line_members": "其成员可能会变化。如需先比较，请改为创建相似的扩展。",
+      "released_statement": "其版本已发布：重建可能会改变人们已在使用的内容。",
+      "released_line": "如需保持不变，请创建相似的扩展并比较两者。"
+    },
     "release_updates": {
       "case_head": "使用 HEAD，且现已有发布版本：",
       "compare_first": "请先创建一个相似的扩展，比较两者后再重建。",

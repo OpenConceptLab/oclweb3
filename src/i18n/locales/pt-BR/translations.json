@@ -1160,6 +1160,188 @@
       "reason_unattributed_members_many": "{{count}} membros não são explicados por nenhuma referência",
       "hidden_versions_many": "Mais {{count}} pertencem a outro proprietário e são privadas"
     },
+    "version_and_expansions": "Versão e suas expansões",
+    "no_expansion": "Sem expansão.",
+    "no_expansion_editor": "Sem expansão. Nova expansão está no menu ⋮.",
+    "expansions_not_loaded": "Não foi possível carregar suas expansões.",
+    "expansion_named": "Expansão {{mnemonic}}",
+    "open_references": "Abrir referências",
+    "no_repo_versions": "Sem versões de repo",
+    "more_repo_versions_one": "+{{count}} mais",
+    "more_repo_versions_many": "+{{count}} mais",
+    "more_repo_versions_other": "+{{count}} mais",
+    "repo_version_kind": {
+      "explicit_statement": "Uma referência nomeia {{repo}} {{version}}.",
+      "explicit_line": "É uma versão de repo explícita: esta expansão fica nela, seja o que for que {{repo}} publique.",
+      "evaluated_statement": "As referências sem versão resolveram para {{repo}} {{version}}.",
+      "evaluated_line": "É uma versão de repo avaliada: o bloqueio de versão as mantém nela até que a expansão seja avaliada de novo.",
+      "both_statement": "Uma referência nomeia {{repo}} {{version}}, e as referências sem versão resolveram para ela.",
+      "both_line": "É ao mesmo tempo uma versão de repo explícita e avaliada desta expansão."
+    },
+    "release_expansion": {
+      "new_expansion_with": "Nova expansão com {{release}}",
+      "latest_releases": "as versões publicadas mais recentes",
+      "waits_for_notices": "Um momento: o OCL está verificando se HEAD pode ser alterado.",
+      "news": "{{release}} agora é a versão publicada mais recente.",
+      "news_resolved_to": "As referências sem versão desta expansão resolveram para {{version}}.",
+      "news_being_built": "Uma nova expansão com ela está sendo construída.",
+      "news_made": "{{mnemonic}} a usa: compare-a, ou defina-a como padrão, pelo menu ⋮ dela.",
+      "comparing": "Comparando",
+      "comparing_statement": "O OCL está construindo esta expansão e depois vai compará-la com a expansão padrão.",
+      "comparing_line": "Leva um ou dois minutos.",
+      "failed": "Não terminou",
+      "failed_statement": "Esta expansão não terminou.",
+      "failed_line": "Nada mais mudou. Exclua-a, ou crie outra pelo menu ⋮ da expansão padrão.",
+      "outcome_none": "Sem mudanças",
+      "outcome_minor": "Mesmos códigos, mudanças menores",
+      "outcome_meaningful": "Mesmos códigos, mudanças importantes",
+      "outcome_different": "Códigos diferentes",
+      "compared_none": "Comparada com a expansão padrão: sem mudanças.",
+      "compared_minor": "Comparada com a expansão padrão: mesmos códigos, mudanças menores.",
+      "compared_meaningful": "Comparada com a expansão padrão: mesmos códigos, mudanças importantes.",
+      "compared_different": "Comparada com a expansão padrão: códigos diferentes.",
+      "changes": "{{release}}: {{changes}}.",
+      "changes_unnamed": "{{changes}}.",
+      "no_changes": "{{release}} não muda nenhum conceito nem mapeamento desta expansão.",
+      "no_changes_unnamed": "Seus membros são os mesmos da expansão padrão.",
+      "concepts_added_one": "{{count}} conceito adicionado",
+      "concepts_added_many": "{{count}} conceitos adicionados",
+      "concepts_added_other": "{{count}} conceitos adicionados",
+      "concepts_removed_one": "{{count}} conceito removido",
+      "concepts_removed_many": "{{count}} conceitos removidos",
+      "concepts_removed_other": "{{count}} conceitos removidos",
+      "concepts_retired_one": "{{count}} conceito descontinuado",
+      "concepts_retired_many": "{{count}} conceitos descontinuados",
+      "concepts_retired_other": "{{count}} conceitos descontinuados",
+      "concepts_changed_one": "{{count}} conceito alterado",
+      "concepts_changed_many": "{{count}} conceitos alterados",
+      "concepts_changed_other": "{{count}} conceitos alterados",
+      "mappings_added_one": "{{count}} mapeamento adicionado",
+      "mappings_added_many": "{{count}} mapeamentos adicionados",
+      "mappings_added_other": "{{count}} mapeamentos adicionados",
+      "mappings_removed_one": "{{count}} mapeamento removido",
+      "mappings_removed_many": "{{count}} mapeamentos removidos",
+      "mappings_removed_other": "{{count}} mapeamentos removidos",
+      "mappings_retired_one": "{{count}} mapeamento descontinuado",
+      "mappings_retired_many": "{{count}} mapeamentos descontinuados",
+      "mappings_retired_other": "{{count}} mapeamentos descontinuados",
+      "mappings_changed_one": "{{count}} mapeamento alterado",
+      "mappings_changed_many": "{{count}} mapeamentos alterados",
+      "mappings_changed_other": "{{count}} mapeamentos alterados",
+      "not_made": "O OCL não conseguiu criar a nova expansão. Nada mudou.",
+      "refused_unconfirmed": "O OCL não conseguiu confirmar que nada mudou. Tente novamente.",
+      "refused_changed": "Algo mudou depois que esta expansão foi criada. Crie uma nova pelo menu ⋮ da expansão padrão.",
+      "compare_with_default": "Comparar com a expansão padrão",
+      "set_default_waits": "Disponível depois de comparada com a expansão padrão"
+    },
+    "expansion_marks": {
+      "concepts_one": "{{count}} conceito",
+      "concepts_many": "{{count}} conceitos",
+      "concepts_other": "{{count}} conceitos",
+      "mappings_one": "{{count}} mapeamento",
+      "mappings_many": "{{count}} mapeamentos",
+      "mappings_other": "{{count}} mapeamentos",
+      "correct_or_remove": "Corrija-as ou remova-as.",
+      "see_newest": "Veja o que a versão publicada mais recente mudaria.",
+      "see_lined_up": "Veja o que alinhá-los mudaria.",
+      "see_one_release": "Veja o que usar uma só versão publicada mudaria.",
+      "see_left_out": "Veja o que deixá-los de fora mudaria.",
+      "nothing_to_fix": "Nada a corrigir.",
+      "released_line": "Sua versão está publicada, então fica como está. Corrija o HEAD antes de criar a próxima.",
+      "fix_head_line": "Corrija o HEAD antes de criar a próxima versão.",
+      "unresolved_references": {
+        "statement_one": "{{count}} referência não traz nada.",
+        "statement_many": "{{count}} referências não trazem nada.",
+        "statement_other": "{{count}} referências não trazem nada."
+      },
+      "filter_not_applied": {
+        "statement_one": "{{count}} referência usa um filtro que o OCL não consegue aplicar.",
+        "statement_many": "{{count}} referências usam um filtro que o OCL não consegue aplicar.",
+        "statement_other": "{{count}} referências usam um filtro que o OCL não consegue aplicar.",
+        "line_one": "Ela não traz nada.",
+        "line_many": "Elas não trazem nada.",
+        "line_other": "Elas não trazem nada."
+      },
+      "value_set_without_expansion": {
+        "statement_one": "{{count}} referência aponta para um conjunto de valores sem expansão.",
+        "statement_many": "{{count}} referências apontam para um conjunto de valores sem expansão.",
+        "statement_other": "{{count}} referências apontam para um conjunto de valores sem expansão.",
+        "line": "O OCL não pode usá-lo até que esse conjunto de valores tenha uma.",
+        "line_named": "O OCL não pode usar {{valueSet}} até que ele tenha uma."
+      },
+      "system_version_unresolved": {
+        "statement": "O OCL não encontra uma versão que esta expansão pede.",
+        "line": "Ela está nomeada nos parâmetros da expansão."
+      },
+      "unattributed_members": {
+        "statement_one": "{{members}} não vem de nenhuma referência.",
+        "statement_many": "{{members}} não vêm de nenhuma referência.",
+        "statement_other": "{{members}} não vêm de nenhuma referência."
+      },
+      "inconsistent_resolution": {
+        "statement_one": "Esta expansão usa {{count}} versão de {{repo}}.",
+        "statement_many": "Esta expansão usa {{count}} versões de {{repo}}.",
+        "statement_other": "Esta expansão usa {{count}} versões de {{repo}}.",
+        "statement_several": "Esta expansão usa várias versões de {{repos}}."
+      },
+      "locked_version_deleted": {
+        "statement": "Uma versão de {{repos}} que esta expansão usa foi excluída.",
+        "statement_unnamed": "Uma versão que esta expansão usa foi excluída."
+      },
+      "version_mismatches": {
+        "statement_one": "{{members}} vem de outra versão da sua fonte.",
+        "statement_many": "{{members}} vêm de outra versão da sua fonte.",
+        "statement_other": "{{members}} vêm de outra versão da sua fonte."
+      },
+      "ambiguous_members": {
+        "statement_one": "{{members}} vem de referências que usam versões diferentes.",
+        "statement_many": "{{members}} vêm de referências que usam versões diferentes.",
+        "statement_other": "{{members}} vêm de referências que usam versões diferentes."
+      },
+      "interim_resource_versions": {
+        "statement_one": "{{members}} é uma versão substituída antes de qualquer publicação.",
+        "statement_many": "{{members}} são versões substituídas antes de qualquer publicação.",
+        "statement_other": "{{members}} são versões substituídas antes de qualquer publicação."
+      },
+      "unreleased_versions": {
+        "statement_one": "{{members}} vem de uma versão não publicada.",
+        "statement_many": "{{members}} vêm de uma versão não publicada.",
+        "statement_other": "{{members}} vêm de uma versão não publicada.",
+        "line_named": "Uma referência nomeia {{versions}}. Publique-a ou mude a referência."
+      },
+      "head_resolved": {
+        "statement": "Esta expansão pega {{repos}} do HEAD, não de uma versão publicada."
+      },
+      "resource_versioned_references": {
+        "statement_one": "{{count}} referência nomeia uma versão exata de um conceito ou mapeamento.",
+        "statement_many": "{{count}} referências nomeiam uma versão exata de um conceito ou mapeamento.",
+        "statement_other": "{{count}} referências nomeiam uma versão exata de um conceito ou mapeamento."
+      },
+      "no_members": {
+        "statement": "Esta expansão não tem membros."
+      },
+      "checking": {
+        "statement": "O OCL está verificando esta expansão.",
+        "line": "O resultado aparecerá aqui."
+      },
+      "unknown": {
+        "statement": "O OCL encontrou algo que esta página ainda não sabe descrever."
+      }
+    },
+    "expansion_details": {
+      "not_default": "O OCL só guarda marcas para a expansão padrão de uma versão.",
+      "not_checked": "O OCL ainda não verificou esta expansão.",
+      "nothing_to_fix": "Nada a corrigir.",
+      "nothing_to_fix_line": "O OCL verificou de onde vem cada conceito e mapeamento."
+    },
+    "rebuild_dialog": {
+      "statement": "Uma reconstrução avalia de novo as referências desta expansão.",
+      "line": "As referências sem versão podem resolver para versões publicadas mais recentes.",
+      "line_some": "As referências sem versão podem resolver para versões publicadas mais recentes; as versões que seus parâmetros nomeiam ficam.",
+      "line_members": "Seus membros podem mudar. Para comparar primeiro, crie uma expansão similar.",
+      "released_statement": "Sua versão está publicada: uma reconstrução pode mudar o que as pessoas já usam.",
+      "released_line": "Para mantê-la como está, crie uma expansão similar e compare as duas."
+    },
     "release_updates": {
       "case_head": "Usa HEAD, e já existe uma versão publicada:",
       "compare_first": "Crie primeiro uma expansão similar e compare as duas antes de reconstruir.",

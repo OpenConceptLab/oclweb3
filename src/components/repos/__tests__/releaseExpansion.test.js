@@ -1,0 +1,169 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+import { loadModule } from '../../../common/__tests__/loadComponent.js'
+
+const i18next = (await import('i18next')).default
+const {
+  RELEASE_EXPANSION_EXTRAS, getOffer, getTargets, findReleaseExpansion, getReleaseExpansionExtras, getUniqueMnemonic,
+  getMovedReleases, getOutcome, getChanges, getSetDefaultRefusal, getNewsItems, getShownRepoVersions, getReleaseName,
+  getUsedVersions, isHeadChanged,
+} = loadModule('components/repos/releaseExpansion')
+
+const HEAD = '/orgs/O/collections/C/HEAD/'
+const CIEL = '/orgs/CIEL/sources/CIEL/'
+const CIEL_10 = `${CIEL}2026-10/`
+const CIEL_11 = `${CIEL}2026-11/`
+const LOINC_81 = '/orgs/RI/sources/LOINC/2.81/'
+const LOINC_82 = '/orgs/RI/sources/LOINC/2.82/'
+const DEFAULT = {
+  url: `${HEAD}expansions/autoexpand-HEAD/`, mnemonic: 'autoexpand-HEAD', default: true, parameters: {activeOnly: true},
+  evaluated_source_versions: [{url: CIEL, version_url: CIEL_10, version: '2026-10', released: true}],
+}
+const UPDATES = {[CIEL_10]: CIEL_11}
+const HEAD_NOW = {updated_on: '2026-12-01T00:00:00Z', summary: {active_references: 6}}
+const made = (overrides = {}, extras = {}) => ({
+  url: `${HEAD}expansions/CIEL-2026-11/`, mnemonic: 'CIEL-2026-11', created_on: '2026-12-02T00:00:00Z',
+  evaluated_source_versions: [{url: CIEL, version_url: CIEL_11, version: '2026-11', released: true}],
+  extras: {[RELEASE_EXPANSION_EXTRAS]: {of: DEFAULT.url, releases: [CIEL_11], head_updated_on: HEAD_NOW.updated_on, head_references: 6, ...extras}},
+  ...overrides,
+})
+
+test('a newer release is offered for the releases a rebuild would move to, never HEAD', () => {
+  assert.deepEqual(getTargets(DEFAULT, UPDATES), [CIEL_11])
+  assert.deepEqual(getOffer(DEFAULT, UPDATES), {releases: [CIEL_11]})
+  // resolved-repo-updates can point at HEAD when a source has no release: nothing to offer
+  assert.equal(getOffer(DEFAULT, {[CIEL_10]: CIEL}), null)
+  assert.equal(getOffer(DEFAULT, {}), null)
+  // a mark whose action asks for a new expansion offers one, its releases to be found out
+  assert.deepEqual(getOffer(DEFAULT, {}, {markAsks: true}), {releases: []})
+  // as does a deleted version the default was locked to
+  const deleted = {...DEFAULT, health_is_current: true, health: {reasons: [{code: 'locked_version_deleted', count: 1, versions: [CIEL_10]}]}}
+  assert.deepEqual(getOffer(deleted, {}), {releases: []})
+})
+
+test('the new expansion carries what it was made for in its extras, under one key', () => {
+  assert.deepEqual(getReleaseExpansionExtras(DEFAULT, [CIEL_11], HEAD_NOW), {
+    release_expansion: {of: DEFAULT.url, releases: [CIEL_11], head_updated_on: HEAD_NOW.updated_on, head_references: 6},
+  })
+})
+
+test('the newest expansion made for the default is found, and is out of date once HEAD or the releases change', () => {
+  const older = made({url: 'older/', created_on: '2026-12-01T00:00:00Z'})
+  const expansion = made()
+  const other = {url: 'other/', created_on: '2026-12-03T00:00:00Z', extras: {}}
+  const find = (head = HEAD_NOW, releases = [CIEL_11], releasesRead = true) =>
+    findReleaseExpansion(DEFAULT, [DEFAULT, older, expansion, other], {releases, releasesRead, head})
+  assert.deepEqual(find(), {expansion, stale: false})
+  // a reference added moves HEAD's updated_on; one removed changes its count
+  assert.equal(find({...HEAD_NOW, updated_on: '2026-12-05T00:00:00Z'}).stale, true)
+  assert.equal(find({...HEAD_NOW, summary: {active_references: 5}}).stale, true)
+  // a newer release came out, or the one it used was withdrawn
+  assert.equal(find(HEAD_NOW, [`${CIEL}2026-12/`]).stale, true)
+  assert.equal(find(HEAD_NOW, []).stale, true)
+  // until the default's releases are read, only HEAD decides
+  assert.equal(find(HEAD_NOW, [], false).stale, false)
+  // made for another default, or set as default since: not this default's
+  assert.deepEqual(findReleaseExpansion(DEFAULT, [made({default: true})]), {expansion: null, stale: false})
+  assert.deepEqual(findReleaseExpansion({url: 'another/'}, [expansion]), {expansion: null, stale: false})
+  assert.equal(isHeadChanged(made({}, {head_updated_on: null, head_references: null}), HEAD_NOW), false)
+})
+
+test('its ID is the release, made unique among HEAD\'s expansions', () => {
+  assert.equal(getReleaseName(CIEL_11), 'CIEL 2026-11')
+  assert.equal(getUniqueMnemonic('CIEL 2026-11', []), 'CIEL-2026-11')
+  assert.equal(getUniqueMnemonic('CIEL 2026-11', [{mnemonic: 'CIEL-2026-11'}, {mnemonic: 'CIEL-2026-11-2'}]), 'CIEL-2026-11-3')
+  assert.deepEqual(getMovedReleases(DEFAULT, made()), [CIEL_11])
+})
+
+test('the four answers, the first that applies', () => {
+  const counts = (concepts = {}, mappings = {}) => ({concepts, mappings})
+  assert.equal(getOutcome(counts({new: 1})), 'different')
+  assert.equal(getOutcome(counts({removed: {total: 2}}, {changed_minor: 5})), 'different')
+  assert.equal(getOutcome(counts({changed_retired: 1})), 'meaningful')
+  assert.equal(getOutcome(counts({changed_major: 1})), 'meaningful')
+  for(const key of ['new', 'removed', 'changed_retired', 'changed_major'])
+    assert.equal(getOutcome(counts({}, {[key]: 1})), 'meaningful', key)
+  assert.equal(getOutcome(counts({changed_minor: 3})), 'minor')
+  assert.equal(getOutcome(counts({}, {changed_minor: {total: 1}})), 'minor')
+  assert.equal(getOutcome(counts({changed_minor: 0}, {})), 'none')
+  assert.equal(getOutcome(counts()), 'none')
+})
+
+test('the comparison line counts concepts, and mappings when no concept changed or they decide the answer', () => {
+  assert.deepEqual(getChanges({concepts: {new: 1, changed_retired: 1, changed_major: 1}, mappings: {changed_minor: 2}}), [
+    {resource: 'concepts', added: 1, removed: 0, retired: 1, changed: 1},
+  ])
+  assert.deepEqual(getChanges({concepts: {}, mappings: {removed: 1}}), [{resource: 'mappings', added: 0, removed: 1, retired: 0, changed: 0}])
+  // a removed mapping makes a minor concept change meaningful
+  assert.deepEqual(getChanges({concepts: {changed_minor: 1}, mappings: {removed: 1}}).map(item => item.resource), ['concepts', 'mappings'])
+  assert.deepEqual(getChanges({concepts: {}, mappings: {}}), [])
+})
+
+test('the news is inside the evaluated repo version of each released source, and always shown', () => {
+  const item = (url, flags) => ({key: url, version: {version_url: url}, ...flags})
+  const explicitCIEL = item(`${CIEL}2025-01/`, {explicit: true})
+  const evaluatedCIEL = item(CIEL_10, {evaluated: true})
+  const secondSource = item(LOINC_81, {evaluated: true})
+  const others = [1, 2, 3].map(n => item(`/orgs/O/sources/S${n}/v1/`, {evaluated: true}))
+  const items = [explicitCIEL, ...others, evaluatedCIEL, secondSource]
+  const news = getNewsItems(items, [CIEL_11, LOINC_82])
+  assert.deepEqual([...news.entries()], [[evaluatedCIEL, CIEL_11], [secondSource, LOINC_82]])
+  // only an explicit one of that source: it carries it
+  assert.deepEqual([...getNewsItems([explicitCIEL], [CIEL_11]).keys()], [explicitCIEL])
+  assert.equal(getNewsItems(items, ['/orgs/O/sources/Other/v2/']).size, 0)
+  // three show, those with news among them; the rest are counted
+  const { shown, rest } = getShownRepoVersions(items, news, 3)
+  assert.deepEqual(shown, [explicitCIEL, evaluatedCIEL, secondSource])
+  assert.deepEqual(rest, others)
+  assert.deepEqual(getShownRepoVersions(items, new Map(), 3).shown, [explicitCIEL, ...others.slice(0, 2)])
+})
+
+test('Set as default refuses when a read fails or anything changed since the comparison', () => {
+  const expansion = made()
+  const ok = data => ({status: 200, data})
+  const answeredWith = {url: expansion.url, versions: getUsedVersions(expansion)}
+  const reads = (overrides = {}) => ({
+    defaultExpansion: DEFAULT, expansion, answeredWith,
+    fresh: ok(expansion), head: ok(HEAD_NOW), repoUpdates: ok(UPDATES),
+    latest: [{url: CIEL_11, response: ok({version_url: CIEL_11, retired: false})}],
+    ...overrides,
+  })
+  assert.equal(getSetDefaultRefusal(reads()), null)
+  // a read that failed
+  assert.equal(getSetDefaultRefusal(reads({head: {response: {status: 500}}})), 'unconfirmed')
+  assert.equal(getSetDefaultRefusal(reads({latest: [{url: CIEL_11, response: {status: 404}}]})), 'unconfirmed')
+  // the new expansion rebuilt, being built, failed, or never compared
+  assert.equal(getSetDefaultRefusal(reads({fresh: ok({...expansion, is_processing: true})})), 'changed')
+  assert.equal(getSetDefaultRefusal(reads({fresh: ok({...expansion, build_failed_at: '2026-12-03'})})), 'changed')
+  assert.equal(getSetDefaultRefusal(reads({fresh: ok({...expansion, evaluated_source_versions: []})})), 'changed')
+  assert.equal(getSetDefaultRefusal(reads({answeredWith: null})), 'changed')
+  // HEAD changed
+  assert.equal(getSetDefaultRefusal(reads({head: ok({...HEAD_NOW, summary: {active_references: 7}})})), 'changed')
+  // the releases to move to aren't the ones it was made for
+  assert.equal(getSetDefaultRefusal(reads({repoUpdates: ok({[CIEL_10]: `${CIEL}2026-12/`})})), 'changed')
+  // a newer release came out, or the one it uses was retired; a retired newer one isn't news
+  assert.equal(getSetDefaultRefusal(reads({latest: [{url: CIEL_11, response: ok({version_url: `${CIEL}2026-12/`})}]})), 'changed')
+  assert.equal(getSetDefaultRefusal(reads({latest: [{url: CIEL_11, response: ok({version_url: CIEL_11, retired: true})}]})), 'changed')
+  assert.equal(getSetDefaultRefusal(reads({latest: [{url: CIEL_11, response: ok({version_url: `${CIEL}2026-12/`, retired: true})}]})), null)
+})
+
+test('every string about a new expansion for newer releases is in each language', async () => {
+  const en = JSON.parse(readFileSync(new URL('../../../i18n/locales/en/translations.json', import.meta.url)).toString())
+  const names = key => Object.keys(en.repo[key]).map(name => `repo.${key}.${name.replace(/_(one|other)$/, '')}`)
+  const keys = [...new Set([...names('release_expansion'), ...names('repo_version_kind'), ...names('rebuild_dialog'), ...names('expansion_details')])]
+  for(const locale of ['en', 'es', 'pt-BR', 'zh']) {
+    const translation = JSON.parse(readFileSync(new URL(`../../../i18n/locales/${locale}/translations.json`, import.meta.url)).toString())
+    const i18n = i18next.createInstance()
+    await i18n.init({lng: locale, resources: {[locale]: {translation}}})
+    for(const key of keys)
+      for(const count of [1, 2, 1000000]) {
+        const text = i18n.t(key, {count, release: 'r', version: 'v', repo: 'p', mnemonic: 'm', changes: 'c'})
+        assert.notEqual(text, key, `${locale}: ${key} (${count})`)
+        assert.ok(!text.includes('{{'), `${locale}: ${key} left a placeholder`)
+        // the glossary's words only
+        assert.ok(!/\b(row|pin|hold|stale|check it|use it)\b/i.test(locale === 'en' ? text : ''), `${locale}: ${key}`)
+      }
+  }
+})

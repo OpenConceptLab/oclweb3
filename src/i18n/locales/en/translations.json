@@ -1153,6 +1153,166 @@
       "hidden_versions_other": "{{count}} more are private to another owner",
       "description_unknown": "OCL reported a health state this page doesn't describe yet."
     },
+    "version_and_expansions": "Version, and its expansions",
+    "no_expansion": "No expansion.",
+    "no_expansion_editor": "No expansion. New Expansion is in the ⋮ menu.",
+    "expansions_not_loaded": "Its expansions couldn't be loaded.",
+    "expansion_named": "Expansion {{mnemonic}}",
+    "open_references": "Open References",
+    "no_repo_versions": "No repo versions",
+    "more_repo_versions_one": "+{{count}} more",
+    "more_repo_versions_other": "+{{count}} more",
+    "repo_version_kind": {
+      "explicit_statement": "A reference names {{repo}} {{version}}.",
+      "explicit_line": "It's an explicit repo version: this expansion stays on it whatever {{repo}} releases.",
+      "evaluated_statement": "Unversioned references resolved to {{repo}} {{version}}.",
+      "evaluated_line": "It's an evaluated repo version: version locking keeps them on it until the expansion is evaluated again.",
+      "both_statement": "A reference names {{repo}} {{version}}, and unversioned references resolved to it.",
+      "both_line": "It's both an explicit and an evaluated repo version of this expansion."
+    },
+    "release_expansion": {
+      "new_expansion_with": "New expansion with {{release}}",
+      "latest_releases": "the latest released versions",
+      "waits_for_notices": "One moment: OCL is checking that HEAD can be changed.",
+      "news": "{{release}} is now the latest released version.",
+      "news_resolved_to": "This expansion's unversioned references resolved to {{version}}.",
+      "news_being_built": "A new expansion with it is being built.",
+      "news_made": "{{mnemonic}} uses it: compare it, or set it as default, from its ⋮ menu.",
+      "comparing": "Comparing",
+      "comparing_statement": "OCL is building this expansion, then comparing it with the default expansion.",
+      "comparing_line": "It takes a minute or two.",
+      "failed": "Didn't finish",
+      "failed_statement": "This expansion didn't finish.",
+      "failed_line": "Nothing else changed. Delete it, or make another from the default expansion's ⋮ menu.",
+      "outcome_none": "No change",
+      "outcome_minor": "Same codes, minor changes",
+      "outcome_meaningful": "Same codes, meaningful changes",
+      "outcome_different": "Different codes",
+      "compared_none": "Compared with the default expansion: no change.",
+      "compared_minor": "Compared with the default expansion: same codes, minor changes.",
+      "compared_meaningful": "Compared with the default expansion: same codes, meaningful changes.",
+      "compared_different": "Compared with the default expansion: different codes.",
+      "changes": "{{release}}: {{changes}}.",
+      "changes_unnamed": "{{changes}}.",
+      "no_changes": "{{release}} changes no concept or mapping in this expansion.",
+      "no_changes_unnamed": "Its members are the same as the default expansion's.",
+      "concepts_added_one": "{{count}} concept added",
+      "concepts_added_other": "{{count}} concepts added",
+      "concepts_removed_one": "{{count}} concept removed",
+      "concepts_removed_other": "{{count}} concepts removed",
+      "concepts_retired_one": "{{count}} concept retired",
+      "concepts_retired_other": "{{count}} concepts retired",
+      "concepts_changed_one": "{{count}} concept changed",
+      "concepts_changed_other": "{{count}} concepts changed",
+      "mappings_added_one": "{{count}} mapping added",
+      "mappings_added_other": "{{count}} mappings added",
+      "mappings_removed_one": "{{count}} mapping removed",
+      "mappings_removed_other": "{{count}} mappings removed",
+      "mappings_retired_one": "{{count}} mapping retired",
+      "mappings_retired_other": "{{count}} mappings retired",
+      "mappings_changed_one": "{{count}} mapping changed",
+      "mappings_changed_other": "{{count}} mappings changed",
+      "not_made": "OCL couldn't make the new expansion. Nothing changed.",
+      "refused_unconfirmed": "OCL couldn't confirm that nothing changed. Try again.",
+      "refused_changed": "Something changed after this expansion was made. Make a new one from the default expansion's ⋮ menu.",
+      "compare_with_default": "Compare with the default expansion",
+      "set_default_waits": "Available once it's compared with the default expansion"
+    },
+    "expansion_marks": {
+      "concepts_one": "{{count}} concept",
+      "concepts_other": "{{count}} concepts",
+      "mappings_one": "{{count}} mapping",
+      "mappings_other": "{{count}} mappings",
+      "correct_or_remove": "Correct or remove them.",
+      "see_newest": "See what the newest release would change.",
+      "see_lined_up": "See what lining them up would change.",
+      "see_one_release": "See what using one release would change.",
+      "see_left_out": "See what leaving them out would change.",
+      "nothing_to_fix": "Nothing to fix.",
+      "released_line": "Its version is released, so it stays as it is. Fix HEAD before you create the next one.",
+      "fix_head_line": "Fix HEAD before you create the next version.",
+      "unresolved_references": {
+        "statement_one": "{{count}} reference brings in nothing.",
+        "statement_other": "{{count}} references bring in nothing."
+      },
+      "filter_not_applied": {
+        "statement_one": "{{count}} reference uses a filter OCL can't apply.",
+        "statement_other": "{{count}} references use a filter OCL can't apply.",
+        "line_one": "It brings in nothing.",
+        "line_other": "They bring in nothing."
+      },
+      "value_set_without_expansion": {
+        "statement_one": "{{count}} reference points to a value set with no expansion.",
+        "statement_other": "{{count}} references point to a value set with no expansion.",
+        "line": "OCL can't use it until that value set has one.",
+        "line_named": "OCL can't use {{valueSet}} until it has one."
+      },
+      "system_version_unresolved": {
+        "statement": "OCL can't find a version this expansion asks for.",
+        "line": "It's named in the expansion's parameters."
+      },
+      "unattributed_members": {
+        "statement_one": "{{members}} doesn't come from any reference.",
+        "statement_other": "{{members}} don't come from any reference."
+      },
+      "inconsistent_resolution": {
+        "statement_one": "This expansion uses {{count}} version of {{repo}}.",
+        "statement_other": "This expansion uses {{count}} versions of {{repo}}.",
+        "statement_several": "This expansion uses several versions of {{repos}}."
+      },
+      "locked_version_deleted": {
+        "statement": "A version of {{repos}} this expansion uses was deleted.",
+        "statement_unnamed": "A version this expansion uses was deleted."
+      },
+      "version_mismatches": {
+        "statement_one": "{{members}} comes from another version of its source.",
+        "statement_other": "{{members}} come from another version of their source."
+      },
+      "ambiguous_members": {
+        "statement_one": "{{members}} comes from references that use different versions.",
+        "statement_other": "{{members}} come from references that use different versions."
+      },
+      "interim_resource_versions": {
+        "statement_one": "{{members}} is a version that was replaced before any release.",
+        "statement_other": "{{members}} are versions that were replaced before any release."
+      },
+      "unreleased_versions": {
+        "statement_one": "{{members}} comes from a version that isn't released.",
+        "statement_other": "{{members}} come from a version that isn't released.",
+        "line_named": "A reference names {{versions}}. Release it, or change the reference."
+      },
+      "head_resolved": {
+        "statement": "This expansion takes {{repos}} from HEAD, not from a release."
+      },
+      "resource_versioned_references": {
+        "statement_one": "{{count}} reference names one exact version of a concept or mapping.",
+        "statement_other": "{{count}} references name one exact version of a concept or mapping."
+      },
+      "no_members": {
+        "statement": "This expansion has no members."
+      },
+      "checking": {
+        "statement": "OCL is checking this expansion.",
+        "line": "The result will show here."
+      },
+      "unknown": {
+        "statement": "OCL found something this page can't describe yet."
+      }
+    },
+    "expansion_details": {
+      "not_default": "OCL keeps marks for a version's default expansion only.",
+      "not_checked": "OCL hasn't checked this expansion yet.",
+      "nothing_to_fix": "Nothing to fix.",
+      "nothing_to_fix_line": "OCL checked where each concept and mapping comes from."
+    },
+    "rebuild_dialog": {
+      "statement": "A rebuild evaluates this expansion's references again.",
+      "line": "Unversioned references can resolve to newer releases.",
+      "line_some": "Unversioned references can resolve to newer releases; versions its parameters name stay.",
+      "line_members": "Its members can change. To compare first, create a similar expansion instead.",
+      "released_statement": "Its version is released: a rebuild can change what people already use.",
+      "released_line": "To keep it as it is, create a similar expansion and compare the two instead."
+    },
     "release_updates": {
       "case_head": "Uses HEAD, and a release now exists:",
       "compare_first": "Create a similar expansion first, then compare the two before you rebuild.",

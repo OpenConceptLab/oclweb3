@@ -17,7 +17,7 @@ const byURL = (expansion, relations) => {
 }
 
 // HEAD's URL has no version segment: /orgs/O/sources/S/
-const isHeadURL = url => Boolean(url) && (dropVersion(url) === url || url.replace(/\/$/, '').endsWith('/HEAD'))
+export const isHeadURL = url => Boolean(url) && (dropVersion(url) === url || url.replace(/\/$/, '').endsWith('/HEAD'))
 
 // resolved-repo-updates gives the newest unretired release, else HEAD, so its target isn't always newer
 const getCase = (oldURL, newURL, recorded) => {
@@ -37,7 +37,7 @@ export const getReleaseUpdates = (expansion, repoUpdates) => {
 }
 
 // URL form: /<orgs|users>/<owner>/<sources|collections>/<short_code>/<version>/
-const getRepoName = url => (url || '').split('/').filter(Boolean)[3] || url
+export const getRepoName = url => (url || '').split('/').filter(Boolean)[3] || url
 
 // What the panel says: newer releases grouped by repo, each other case on its own line, and versions a reference names
 export const getReleaseNotice = (expansion, repoUpdates) => {

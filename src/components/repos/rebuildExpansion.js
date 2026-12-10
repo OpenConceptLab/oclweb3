@@ -38,3 +38,9 @@ export const withoutExpansionState = (statusByExpansion, url) => {
   delete next[url]
   return next
 }
+
+// The notices the rebuild confirmation follows: its own lookup of its version's once that has answered, else those the
+// three-dot menu that opened it had already read (fromMenu), so its Rebuild doesn't wait for a second request to answer.
+// Opened from elsewhere, or before the menu's had answered, it waits for its own.
+export const getRebuildNotices = (lookup, fromMenu) =>
+  lookup?.pending && Array.isArray(fromMenu) ? {notices: fromMenu, pending: false} : lookup

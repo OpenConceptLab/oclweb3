@@ -1,0 +1,166 @@
+// A new expansion of HEAD made for newer releases. When an expansion is evaluated, its unversioned references resolve to
+// repo versions (normally each source's latest released version), and version locking keeps them there. When a source
+// releases a newer version, the default expansion doesn't change: a new expansion of HEAD with the default's
+// parameters resolves them to the latest released versions, is compared with the default, and can be set as default.
+// It's an ordinary expansion, listed with HEAD's others; nothing deletes it by itself.
+import isEqual from 'lodash/isEqual'
+import { getDeletedLocks, getReleaseUpdates, isHeadURL } from './releaseUpdates.js'
+
+const parts = url => (url || '').split('/').filter(Boolean)
+
+// The key in the new expansion's extras: {of: the default expansion it was made from, releases: the releases it was
+// made for, head_updated_on and head_references: HEAD when it was made}. It's how the page finds that expansion again,
+// and knows when it's out of date.
+export const RELEASE_EXPANSION_EXTRAS = 'release_expansion'
+
+// A repo version's name as people read it: "CIEL 2026-11"
+export const getReleaseName = url => `${parts(url)[3] || url} ${parts(url)[4] || 'HEAD'}`
+// A repo version's repository: /orgs/CIEL/sources/CIEL/
+export const getRepoURL = url => parts(url).length >= 4 ? `/${parts(url).slice(0, 4).join('/')}/` : url
+
+// The releases a new expansion would resolve to: what resolved-repo-updates says a rebuild moves, releases only (never
+// HEAD), one URL each, sorted
+export const getTargets = (expansion, repoUpdates) => [...new Set(
+  getReleaseUpdates(expansion, repoUpdates)
+    .filter(update => update.newURL && !isHeadURL(update.newURL))
+    .map(update => update.newURL)
+)].sort()
+
+// Whether a new expansion is offered for the default, and for which releases: {releases}, or null. A deleted version
+// the default was locked to, or a mark whose action asks for one (markAsks), offers it too: its releases are then
+// whatever the latest ones are, which only the new expansion finds out.
+export const getOffer = (expansion, repoUpdates, { markAsks = false } = {}) => {
+  const releases = getTargets(expansion, repoUpdates)
+  if(!releases.length && !getDeletedLocks(expansion) && !markAsks) return null
+  return { releases }
+}
+
+// HEAD as the new expansion saw it: when it last changed (a reference added), and how many references it had (one removed)
+export const getHeadState = head => ({
+  head_updated_on: head?.updated_on || null,
+  head_references: head?.summary?.active_references ?? null,
+})
+export const isHeadChanged = (expansion, head) => {
+  const made = expansion?.extras?.[RELEASE_EXPANSION_EXTRAS] || {}
+  const now = getHeadState(head)
+  const updated = Boolean(now.head_updated_on && made.head_updated_on) &&
+    new Date(now.head_updated_on) > new Date(made.head_updated_on)
+  const counted = now.head_references !== null && ![null, undefined].includes(made.head_references) &&
+    now.head_references !== made.head_references
+  return updated || counted
+}
+
+// What the new expansion carries in its extras
+export const getReleaseExpansionExtras = (defaultExpansion, releases, head) => ({
+  [RELEASE_EXPANSION_EXTRAS]: { of: defaultExpansion.url, releases, ...getHeadState(head) },
+})
+
+// The newest expansion made for this default: {expansion, stale}. It's out of date when HEAD changed after it, or, once
+// the default's releases have been read (releasesRead), when they aren't what it was made for: a newer release came
+// out, or the one it used was withdrawn.
+export const findReleaseExpansion = (defaultExpansion, expansions = [], { releases = [], releasesRead = false, head } = {}) => {
+  const expansion = expansions
+    .filter(item => item?.url && item.url !== defaultExpansion?.url && !item.default &&
+      item.extras?.[RELEASE_EXPANSION_EXTRAS]?.of === defaultExpansion?.url)
+    .sort((a, b) => new Date(b.created_on || 0) - new Date(a.created_on || 0))[0] || null
+  if(!expansion) return { expansion: null, stale: false }
+  const madeFor = [...(expansion.extras[RELEASE_EXPANSION_EXTRAS].releases || [])].sort()
+  return { expansion, stale: isHeadChanged(expansion, head) || (releasesRead && !isEqual(madeFor, [...releases].sort())) }
+}
+
+// An ID none of HEAD's expansions has: "CIEL-2026-11", then "-2" and on
+export const getUniqueMnemonic = (text, expansions = []) => {
+  const base = String(text).replace(/[^A-Za-z0-9.-]+/g, '-')
+  const taken = new Set(expansions.map(item => item?.mnemonic))
+  let mnemonic = base
+  for(let n = 2; taken.has(mnemonic); n++) mnemonic = `${base}-${n}`
+  return mnemonic
+}
+
+// The releases the new expansion uses that the default doesn't
+export const getMovedReleases = (defaultExpansion, expansion) => {
+  const used = new Set((defaultExpansion?.evaluated_source_versions || []).map(version => version.version_url))
+  return (expansion?.evaluated_source_versions || []).map(version => version.version_url).filter(url => !used.has(url))
+}
+
+// Every repo version an expansion uses, as one string to compare
+export const getUsedVersions = expansion => [
+  'evaluated_source_versions', 'evaluated_collection_versions', 'explicit_source_versions', 'explicit_collection_versions',
+].flatMap(relation => (expansion?.[relation] || []).map(version => version.version_url)).sort().join()
+
+// The four answers, the first that applies, from POST /collections/expansions/$compare/ (the default first, the new
+// expansion second). Same codes means the expansion's codes don't change; a concept's details come from its source.
+export const OUTCOMES = ['none', 'minor', 'meaningful', 'different']
+const total = value => typeof value === 'object' && value !== null ? (Number(value.total) || 0) : (Number(value) || 0)
+const MAPPING_MEANINGFUL = ['new', 'removed', 'changed_retired', 'changed_major']
+export const getOutcome = ({ concepts = {}, mappings = {} } = {}) => {
+  if(total(concepts.new) || total(concepts.removed)) return 'different'
+  if(total(concepts.changed_retired) || total(concepts.changed_major) || MAPPING_MEANINGFUL.some(key => total(mappings[key])))
+    return 'meaningful'
+  if(total(concepts.changed_minor) || total(mappings.changed_minor)) return 'minor'
+  return 'none'
+}
+
+// What the comparison's line counts: concepts, or mappings when no concept changed, and mappings too when they're what
+// makes the answer what it is. [{resource, added, removed, retired, changed}], with only the resources it names.
+const NO_CHANGES = { new: 0, removed: 0, changed_retired: 0, changed_major: 0, changed_minor: 0 }
+const getResourceChanges = (counts, resource) => {
+  const item = counts?.[resource] || {}
+  const changes = {
+    resource,
+    added: total(item.new),
+    removed: total(item.removed),
+    retired: total(item.changed_retired),
+    changed: total(item.changed_major) + total(item.changed_minor),
+  }
+  return changes.added || changes.removed || changes.retired || changes.changed ? changes : null
+}
+export const getChanges = counts => {
+  const concepts = getResourceChanges(counts, 'concepts')
+  const mappings = getResourceChanges(counts, 'mappings')
+  const mappingsDecide = OUTCOMES.indexOf(getOutcome(counts)) > OUTCOMES.indexOf(getOutcome({ ...counts, mappings: NO_CHANGES }))
+  if(concepts && mappings && mappingsDecide) return [concepts, mappings]
+  return [concepts || mappings].filter(Boolean)
+}
+
+// Why Set as default refuses the new expansion, or null. Before it sets it, the page reads again the new expansion
+// (`fresh`), HEAD, the default's resolved-repo-updates and the latest release of each source the new expansion moved
+// to (`latest`: [{url: the release it moved to, response}]). 'unconfirmed' when a read failed; 'changed' when the new
+// expansion isn't the finished build that was compared (answeredWith), HEAD changed, the releases to move to aren't
+// the ones it was made for, or a newer release came out (or the one it uses was retired) since.
+const statusOf = response => response?.status ?? response?.response?.status
+export const getSetDefaultRefusal = ({ defaultExpansion, expansion, answeredWith, fresh, head, repoUpdates, latest = [] }) => {
+  if([fresh, head, repoUpdates, ...latest.map(item => item.response)].some(response => statusOf(response) !== 200))
+    return 'unconfirmed'
+  const current = fresh.data
+  const rebuilt = Boolean(current?.is_processing || current?.build_failed_at) ||
+    answeredWith?.url !== expansion?.url || getUsedVersions(current) !== answeredWith?.versions
+  const madeFor = [...(expansion?.extras?.[RELEASE_EXPANSION_EXTRAS]?.releases || [])].sort()
+  // the resolver skips a retired release, so a retired latest one isn't news
+  const released = latest.some(({ url, response }) => response.data?.version_url === url ?
+    Boolean(response.data?.retired) : !response.data?.retired)
+  const changed = rebuilt || isHeadChanged(expansion, head.data) ||
+    !isEqual(getTargets(defaultExpansion, repoUpdates.data), madeFor) || released
+  return changed ? 'changed' : null
+}
+
+// Which of the default's repo versions carries the news of each release: the evaluated repo version of that release's
+// repository, else any of its repo versions. A Map of item to the release URL.
+export const getNewsItems = (items = [], releases = []) => {
+  const news = new Map()
+  releases.forEach(release => {
+    const repoURL = getRepoURL(release)
+    const ofRepo = items.filter(item => getRepoURL(item.version?.version_url) === repoURL)
+    const item = ofRepo.find(candidate => candidate.evaluated) || ofRepo[0]
+    if(item && !news.has(item)) news.set(item, release)
+  })
+  return news
+}
+
+// At most `max` repo versions show, those with news always among them; the rest are counted
+export const getShownRepoVersions = (items = [], newsItems = new Map(), max = 3) => {
+  const withNews = items.filter(item => newsItems.has(item))
+  const others = items.filter(item => !newsItems.has(item))
+  const kept = new Set([...withNews, ...others.slice(0, Math.max(max - withNews.length, 0))])
+  return { shown: items.filter(item => kept.has(item)), rest: items.filter(item => !kept.has(item)) }
+}
