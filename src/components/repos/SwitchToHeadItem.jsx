@@ -11,7 +11,7 @@ const SwitchToHeadItem = ({ href, onClick }) => {
   const { t } = useTranslation()
   // It can have the focus before it has its link: it stays the same element, and keeps the highlight when it can be used
   return (
-    <ActionMenuItem component='a' id='switchToHead' href={href} disabled={!href} onClick={onClick} sx={{padding: '8px 12px', '&:focus-visible': {backgroundColor: 'action.focus'}, '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
+    <ActionMenuItem component='a' id='switchToHead' href={href} disabled={!href} onClick={onClick} sx={{padding: '8px 12px', '&:focus-visible': {backgroundColor: 'action.focus'}, '&:hover': {color: 'inherit'}, '&:focus': {textDecoration: 'none', color: 'inherit'}}}>
       <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
         <VersionIcon />
       </ListItemIcon>

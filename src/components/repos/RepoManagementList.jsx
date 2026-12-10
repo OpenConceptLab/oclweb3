@@ -37,7 +37,7 @@ const RepoManagementList = ({ anchorEl, open, onClose, onClick, repo, id, isVers
       }
       {
         hasAccess &&
-          <LockableMenuItem lock={lockFor(isVersion ? 'editVersion' : 'editRepo')} id='addConcept' {...editParams} sx={{padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
+          <LockableMenuItem lock={lockFor(isVersion ? 'editVersion' : 'editRepo')} id='addConcept' {...editParams} sx={{padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {textDecoration: 'none', color: 'inherit'}}}>
             <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
               <EditIcon />
             </ListItemIcon>
@@ -89,7 +89,7 @@ const RepoManagementList = ({ anchorEl, open, onClose, onClick, repo, id, isVers
           <ActionMenuItem id='createSimilar' href={createSimilarHref} onClick={() => {
             GAService.recordActionEvent('Create Similar', 'create_similar_repo', repo.short_code || repo.id, { url: repo.url })
             onClose()
-          }} sx={{padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}}>
+          }} sx={{padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {textDecoration: 'none', color: 'inherit'}}}>
             <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
               <RepeatIcon />
             </ListItemIcon>

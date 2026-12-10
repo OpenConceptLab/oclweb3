@@ -17,7 +17,7 @@ const CREATE_ITEM_ICONS = {
   import: <ImportIcon />
 }
 
-const ITEM_SX = {padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}
+const ITEM_SX = {padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {textDecoration: 'none', color: 'inherit'}}
 
 const AddMenuList = ({ anchorEl, open, onClose }) => {
   const { t } = useTranslation()
