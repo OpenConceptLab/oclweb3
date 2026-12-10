@@ -59,7 +59,7 @@ import { ComparisonChip, MarkChip, RepoVersionTags, getNewExpansionAction, getNe
 import { createBuildReadGuard, findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, isDefaultBuildFailed } from './defaultExpansion';
 import { getDefaultExpansionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
 import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
-import { applyExpansionsRead, shouldReadExpansions } from './expansionReads';
+import { EXPANSIONS_QUERY, applyExpansionsRead, shouldReadExpansions, withCreatedExpansion } from './expansionReads';
 import { NEW_EXPANSION, REFERENCES, SIMILAR, getMarkWords } from './markWords';
 import useReleaseExpansion from './useReleaseExpansion';
 import ExternalExportsDialog from './ExternalExportsDialog';
@@ -297,7 +297,7 @@ const CollectionVersionsTab = ({
     APIService.new()
       .overrideURL(versionURL)
       .appendToUrl('expansions/')
-      .get(null, null, { includeSummary: true, verbose: true })
+      .get(null, null, EXPANSIONS_QUERY)
       .then(response => {
         // a read sent after a change has the newer answer, whichever lands first
         if (expansionReadsRef.current[versionKey] !== read) return;
@@ -592,7 +592,16 @@ const CollectionVersionsTab = ({
     lock: headLock,
     pending: headNotices.pending,
     processing: headProcessing,
-    onRefresh: () => headRow && fetchExpansions(headRow, true),
+    isBuilding: expansion => processingStatusByExpansion[expansion.url]?.state === 'processing' ||
+      isExpansionProcessing(expansion) || rebuildingURLs.includes(expansion.url),
+    // the new expansion is listed as its create answered, then HEAD's expansions are read again: if that read fails,
+    // HEAD says so and offers a retry
+    onCreated: expansion => {
+      if (!headRow) return;
+      const now = new Date().toISOString();
+      setExpansionReads(prev => withCreatedExpansion(prev, getVersionKey(headRow), expansion, now));
+      fetchExpansions(headRow, true);
+    },
     // something changed since the new expansion was made: HEAD, its default's releases and its expansions are read again
     onStale: () => {
       if (headDefault?.url) forgetRepoUpdates(headDefault.url);
@@ -667,12 +676,16 @@ const CollectionVersionsTab = ({
   // (HEAD's for the HEAD row) and locks what they name (NoticeLocks); so does the external exports dialog, and the
   // rebuild dialog for its expansion's version
   const noticesURL = version => version && (isHeadVersion(version) ? baseRepoURL : version.version_url);
-  const menuNotices = useResourceNoticeLookup(noticesURL(rowMenu.version || expansionMenu.version));
+  // the menu's read stays on its version while the rebuild confirmation it opened is up, so it isn't asked again
+  const menuNotices = useResourceNoticeLookup(noticesURL(rowMenu.version || expansionMenu.version || rebuildExpansion?.__version));
   const lockFor = useNoticeLocks(menuNotices.notices);
   const exportsLockFor = useNoticeLocks(useResourceNotices(noticesURL(externalExportsVersion)));
-  // the rebuild confirmation asks for its version's notices each time it opens; until they answer, it follows those
-  // the menu that opened it had read (__menuNotices), and only without them does its Rebuild wait
-  const rebuildLookup = getRebuildNotices(useResourceNoticeLookup(noticesURL(rebuildExpansion?.__version)), rebuildExpansion?.__menuNotices);
+  // the rebuild confirmation asks for its version's notices each time it opens; until they answer, it follows the
+  // menu's read of them, as soon as that answers (Rebuild chosen before it did included), and only without it does its
+  // Rebuild wait for its own
+  const rebuildLookup = getRebuildNotices(
+    useResourceNoticeLookup(noticesURL(rebuildExpansion?.__version)), menuNotices.pending ? null : menuNotices.notices
+  );
   const rebuildLock = useNoticeLocks(rebuildLookup.notices)('editExpansions');
   const compareVersion = version => {
     const previousVersionURL = getPreviousVersionURL(version);
@@ -788,7 +801,8 @@ const CollectionVersionsTab = ({
   };
 
   // What a newer release adds to an expansion's menu: on HEAD's default, the new expansion with it; on that new
-  // expansion, Compare with the default expansion, and Set as default with its checks once it's compared
+  // expansion, Compare with the default expansion, and Set as default with its checks once it's compared; on any other
+  // made from the default (out of date, found out of date, or an older one), a Set as default that refuses
   const getReleaseMenu = expansion => {
     if (headDefault && expansion.url === headDefault.url) {
       const action = getNewExpansionAction(t, release);
@@ -801,19 +815,25 @@ const CollectionVersionsTab = ({
         onClick: action?.onClick
       }] };
     }
-    if (!release.expansion || expansion.url !== release.expansion.url) return {};
+    const path = release.setDefaultPath?.(expansion);
+    if (path === 'refused')
+      return { setDefaultItem: { label: t('repo.set_as_default'), lock: lockFor('editExpansions'), onClick: release.refuseSetDefault } };
+    if (path !== 'checked') return {};
     const compared = release.phase === 'answered';
+    const failed = release.phase === 'failed';
     const waitReason = getWaitReason(t, release.writeState);
+    let setDefaultTooltip = compared && release.writeState?.disabled ? waitReason : undefined;
+    if (!compared) setDefaultTooltip = t(failed ? 'repo.release_expansion.failed_statement' : 'repo.release_expansion.set_default_waits');
     return {
       leading: [{
         key: 'compare-default', label: t('repo.release_expansion.compare_with_default'), icon: <CompareIcon />,
         disabled: release.phase === 'running', onClick: () => window.open(release.compareURL, '_blank')
       }],
-      // a build that failed keeps the plain Set as default
-      setDefaultItem: release.phase === 'failed' ? null : {
+      // only once it's compared: a build or comparison that didn't finish can't be set as default
+      setDefaultItem: {
         label: t('repo.set_as_default'),
         disabled: !compared || release.settingDefault || Boolean(release.writeState?.disabled),
-        tooltip: compared ? (release.writeState?.disabled ? waitReason : undefined) : t('repo.release_expansion.set_default_waits'),
+        tooltip: setDefaultTooltip,
         lock: release.writeState?.lock,
         onClick: release.setDefault
       }
@@ -835,8 +855,8 @@ const CollectionVersionsTab = ({
           GAService.recordActionEvent('Expansion', 'create_similar_expansion', expansion.mnemonic || expansion.url, { expansion: expansion.url });
           setExpansionFormState({ open: true, version, copyFrom: expansion });
         },
-        // the confirmation starts from the notices this menu has read
-        rebuild: () => setRebuildExpansion({ ...expansion, __version: version, __menuNotices: menuNotices.pending ? null : menuNotices.notices }),
+        // the confirmation follows the notices this menu reads
+        rebuild: () => setRebuildExpansion({ ...expansion, __version: version }),
         viewDetails: () => setDetailsExpansion(expansion),
         reindex: contentType => setReindexTarget({ targetUrl: expansion.url, repoId: expansion.mnemonic, contentType, indexPath: 'index' }),
         remove: () => setDeleteExpansion({ ...expansion, __version: version })
@@ -926,13 +946,16 @@ const CollectionVersionsTab = ({
       event => openRowMenu(event, version),
       Boolean(rowMenu.anchorEl) && getVersionKey(rowMenu.version) === getVersionKey(version)
     ),
-    // what's under a version's line before its expansions: that they're being read, that they couldn't be, or none
+    // what's under a version's line before its expansions: that they couldn't be read (the last read failed, even over
+    // what an earlier one listed), that they're being read, or none
     versionNote: version => {
       const versionKey = getVersionKey(version);
-      if (expansionsByVersion[versionKey]) return expansionsByVersion[versionKey].length ? null : (
-        <Typography sx={{ fontSize: '12px', color: 'secondary.main' }}>{t(hasAccess ? 'repo.no_expansion_editor' : 'repo.no_expansion')}</Typography>
-      );
-      if (!expansionReads.failed[versionKey]) return <CircularProgress size={14} />;
+      if (!expansionReads.failed[versionKey]) {
+        if (!expansionsByVersion[versionKey]) return <CircularProgress size={14} />;
+        return expansionsByVersion[versionKey].length ? null : (
+          <Typography sx={{ fontSize: '12px', color: 'secondary.main' }}>{t(hasAccess ? 'repo.no_expansion_editor' : 'repo.no_expansion')}</Typography>
+        );
+      }
       return (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
           <WarningIcon sx={{ fontSize: '16px', color: 'warning.main' }} />

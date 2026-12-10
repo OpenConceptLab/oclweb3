@@ -3,9 +3,10 @@
 //   1. news: the releases that are now the latest released versions of sources the default expansion resolved to.
 //   2. create(): a new expansion of HEAD with the default's parameters, tagged in its extras, one at a time.
 //   3. phase and outcome: it builds (the tab follows its processing), then it's compared with the default, and the
-//      comparison answers in one of four outcomes; a build or comparison that fails didn't finish.
+//      comparison answers in one of four outcomes, for that build of each; a build or comparison that fails didn't finish.
 //   4. setDefault(): reads again the new expansion, HEAD, the default's resolved-repo-updates and the moved sources' latest
-//      releases, and sets it as default through the tab's own Set as default only if nothing changed.
+//      releases, and sets it as default through the tab's own Set as default only if nothing changed. Any other
+//      expansion made from the default goes the same way (setDefaultPath): refused, with the same one line.
 // Only for someone who can edit the collection: without `canEdit`, or a default, it offers nothing.
 import React from 'react'
 
@@ -14,8 +15,8 @@ import { dropVersion } from '../../common/uri'
 import { TASK_RESULT_QUERY } from '../collections/referenceConversionUtils'
 import { getCompareExpansionsURL } from './releaseUpdates'
 import {
-  findReleaseExpansion, getChanges, getMovedReleases, getOffer, getOutcome, getReleaseExpansionExtras,
-  getReleaseName, getSetDefaultRefusal, getUniqueMnemonic, getUsedVersions,
+  findReleaseExpansion, getBuildFingerprint, getChanges, getMovedReleases, getOffer, getOutcome,
+  getReleaseExpansionExtras, getReleaseName, getSetDefaultPath, getSetDefaultRefusal, getUniqueMnemonic, isOneBeingBuilt,
 } from './releaseExpansion'
 
 const POLL_MS = 3000
@@ -32,8 +33,8 @@ const parse = value => {
   }
 }
 
-// A comparison the API queued is kept for the pair it compares, so an editor who comes back reads its task instead of
-// asking again
+// A comparison the API queued is kept for the pair it compares (each expansion's URL and build), so an editor who comes
+// back reads its task instead of asking again
 const TASK_KEY = 'ocl-release-expansion-task'
 const readSavedTask = pair => {
   try {
@@ -53,12 +54,14 @@ const saveTask = value => {
 }
 
 // `lock` (HEAD's notices), `pending` (still being read) and `processing` are what Set as default and Rebuild follow:
-// creating and setting a default write to HEAD too. onRefresh reads HEAD's expansions again; onStale reads HEAD and the
+// creating and setting a default write to HEAD too. isBuilding(expansion): whether the page knows it's being built (a
+// rebuild it started, or its processing as polled), besides its own is_processing. onCreated(expansion) gets the new
+// expansion as its create answered, for the tab to list it and read HEAD's expansions again; onStale reads HEAD and the
 // default's releases again; onSetDefault(expansion, done) is the tab's Set as default; onCreateRefused(response) and
 // onSetDefaultRefused(reason: 'unconfirmed' or 'changed') say why nothing happened.
 const useReleaseExpansion = ({
   defaultExpansion, expansions = [], repoUpdates, versionURL, head, canEdit, markAsks = false, lock, pending, processing,
-  onRefresh, onStale, onSetDefault, onCreateRefused, onSetDefaultRefused,
+  isBuilding, onCreated, onStale, onSetDefault, onCreateRefused, onSetDefaultRefused,
 }) => {
   const [answer, setAnswer] = React.useState(null) // {pair, counts}
   const [failedPair, setFailedPair] = React.useState(null)
@@ -67,7 +70,7 @@ const useReleaseExpansion = ({
   const [refusedURL, setRefusedURL] = React.useState(null)
   const [settingDefault, setSettingDefault] = React.useState(false)
   const task = React.useRef(null)
-  // every repo version the new expansion used when it was compared: Set as default refuses if it uses others now
+  // the build of the new expansion that was compared ({url, build}): Set as default refuses if it's another one now
   const answeredWith = React.useRef(null)
 
   const active = Boolean(canEdit && defaultExpansion)
@@ -76,14 +79,34 @@ const useReleaseExpansion = ({
   const { expansion: found, stale } = active ?
     findReleaseExpansion(defaultExpansion, expansions, { releases: offer?.releases || [], releasesRead, head }) : {}
   const expansion = found && !stale && refusedURL !== found.url ? found : null
-  const building = Boolean(expansion?.is_processing)
+  const isBeingBuilt = item => Boolean(item && (item.is_processing || isBuilding?.(item)))
+  const building = isBeingBuilt(expansion)
   const buildFailed = Boolean(expansion?.build_failed_at) && !building
-  const pair = expansion ? `${defaultExpansion.url}|${expansion.url}` : null
+  // what the comparison answers for: this build of the default and this build of the new expansion
+  const build = expansion ? getBuildFingerprint(expansion) : null
+  const pair = expansion ? [defaultExpansion.url, getBuildFingerprint(defaultExpansion), expansion.url, build].join('|') : null
+  // one at a time: another expansion made from the default still being built holds off a new one, out of date or not
+  const oneBeingBuilt = active && isOneBeingBuilt(defaultExpansion, expansions, isBeingBuilt)
+  const setDefaultPath = item => getSetDefaultPath(active ? defaultExpansion : null, item, expansion)
+  const refuseSetDefault = () => onSetDefaultRefused?.('changed')
 
   // the new expansion is listed: it's what the chips are about from here
   React.useEffect(() => {
     if(found) setCreating(false)
   }, [found?.url])
+
+  // a build of it the page sees (a rebuild started here or elsewhere) means it's compared again once it ends, even if
+  // its repo versions and counts come out the same
+  React.useEffect(() => {
+    if(!building) return
+    answeredWith.current = null
+    setAnswer(null)
+    setFailedPair(null)
+    if(task.current) {
+      task.current = null
+      saveTask(null)
+    }
+  }, [building, expansion?.url])
 
   // The comparison, once the new expansion is built. A large one answers 202 with a task, whose result is then read;
   // asking again while it runs answers 409 (Already Queued), which means it's still being worked out.
@@ -103,7 +126,7 @@ const useReleaseExpansion = ({
     }
     const settle = result => {
       if(!result?.concepts) return fail()
-      answeredWith.current = { url: expansion.url, versions: getUsedVersions(expansion) }
+      answeredWith.current = { url: expansion.url, build }
       setAnswer({ pair, counts: result })
     }
     const readTask = () => APIService.new().overrideURL(`/tasks/${task.current.id}/`).get(null, null, TASK_RESULT_QUERY, true).then(response => {
@@ -149,7 +172,7 @@ const useReleaseExpansion = ({
   }, [pair, building, buildFailed])
 
   if(!active || (!offer && !expansion && !creating))
-    return { news: null, phase: null, writeState: null }
+    return { news: null, phase: null, writeState: null, setDefaultPath, refuseSetDefault }
 
   const counts = answer?.pair === pair ? answer.counts : null
   let phase = 'offered'
@@ -169,8 +192,8 @@ const useReleaseExpansion = ({
   const moved = expansion && !building ? getMovedReleases(defaultExpansion, expansion) : []
 
   const create = () => {
-    // one at a time: another only once the last didn't finish
-    if(creating || (expansion && phase !== 'failed') || isBlocked()) return
+    // one at a time: another only once the last didn't finish, and none while one made from the default is being built
+    if(creating || oneBeingBuilt || (expansion && phase !== 'failed') || isBlocked()) return
     const names = (offer?.releases || []).map(getReleaseName)
     const mnemonic = getUniqueMnemonic(names.length === 1 ? names[0] : `HEAD ${new Date().toISOString().slice(0, 10)}`, expansions)
     setCreating(true)
@@ -186,7 +209,10 @@ const useReleaseExpansion = ({
           setCreating(false)
           return onCreateRefused?.(response)
         }
-        onRefresh?.()
+        // the answer is the new expansion: listed from it, so a list read that fails after it leaves nothing creating
+        const created = bodyOf(response)
+        if(!created?.url) setCreating(false)
+        onCreated?.(created)
       })
   }
 
@@ -195,7 +221,7 @@ const useReleaseExpansion = ({
     setSettingDefault(true)
     const movedURLs = getMovedReleases(defaultExpansion, expansion)
     Promise.all([
-      APIService.new().overrideURL(expansion.url).get(null, null, { verbose: true }, true),
+      APIService.new().overrideURL(expansion.url).get(null, null, { verbose: true, includeSummary: true }, true),
       APIService.new().overrideURL(headURL).get(null, null, { includeSummary: true }, true),
       APIService.new().overrideURL(`${defaultExpansion.url}resolved-repo-updates/`).get(null, null, {}, true),
       ...movedURLs.map(url => APIService.new().overrideURL(`${dropVersion(url)}latest/`).get(null, null, {}, true)),
@@ -227,10 +253,15 @@ const useReleaseExpansion = ({
     // the releases the new expansion moved to, else those it's for
     releases: moved.length ? moved : (offer?.releases || []),
     writeState,
-    canCreate: ['offered', 'failed'].includes(phase) && !isBlocked(),
+    canCreate: ['offered', 'failed'].includes(phase) && !isBlocked() && !oneBeingBuilt,
+    // why it can't now beyond writeState's: one made from the default is still being built
+    createWait: oneBeingBuilt ? 'building' : null,
     create,
     settingDefault,
     setDefault,
+    // Set as default for any of HEAD's expansions: 'plain', 'checked' (setDefault) or 'refused' (refuseSetDefault)
+    setDefaultPath,
+    refuseSetDefault,
     compareURL: expansion ? getCompareExpansionsURL(versionURL, defaultExpansion, expansion) : null,
   }
 }

@@ -1171,6 +1171,7 @@
       "new_expansion_with": "New expansion with {{release}}",
       "latest_releases": "the latest released versions",
       "waits_for_notices": "One moment: OCL is checking that HEAD can be changed.",
+      "waits_for_build": "One moment: another new expansion is still being built.",
       "news": "{{release}} is now the latest released version.",
       "news_resolved_to": "This expansion's unversioned references resolved to {{version}}.",
       "news_being_built": "A new expansion with it is being built.",

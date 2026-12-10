@@ -55,13 +55,30 @@ export const getReleaseExpansionExtras = (defaultExpansion, releases, head) => (
   [RELEASE_EXPANSION_EXTRAS]: { of: defaultExpansion.url, releases, ...getHeadState(head) },
 })
 
+// Whether an expansion was made for newer releases from this default expansion (its extras name it)
+export const isMadeFrom = (defaultExpansion, expansion) => Boolean(defaultExpansion?.url && expansion?.url) &&
+  expansion.url !== defaultExpansion.url && !expansion.default &&
+  expansion.extras?.[RELEASE_EXPANSION_EXTRAS]?.of === defaultExpansion.url
+
+// One at a time: whether any expansion made from this default is still being built, out of date or not
+// (isBuilding: what the page knows of each one's processing)
+export const isOneBeingBuilt = (defaultExpansion, expansions = [], isBuilding = item => Boolean(item?.is_processing)) =>
+  expansions.some(item => isMadeFrom(defaultExpansion, item) && isBuilding(item))
+
+// How Set as default goes for an expansion of HEAD: 'plain' (the tab's own) for one not made from this default;
+// 'checked' for the new expansion compared now (current), through its checks; 'refused' for any other made from it (out
+// of date, found out of date by Set as default, or an older one), with the same one line
+export const getSetDefaultPath = (defaultExpansion, expansion, current) => {
+  if(!isMadeFrom(defaultExpansion, expansion)) return 'plain'
+  return current?.url === expansion.url ? 'checked' : 'refused'
+}
+
 // The newest expansion made for this default: {expansion, stale}. It's out of date when HEAD changed after it, or, once
 // the default's releases have been read (releasesRead), when they aren't what it was made for: a newer release came
 // out, or the one it used was withdrawn.
 export const findReleaseExpansion = (defaultExpansion, expansions = [], { releases = [], releasesRead = false, head } = {}) => {
   const expansion = expansions
-    .filter(item => item?.url && item.url !== defaultExpansion?.url && !item.default &&
-      item.extras?.[RELEASE_EXPANSION_EXTRAS]?.of === defaultExpansion?.url)
+    .filter(item => isMadeFrom(defaultExpansion, item))
     .sort((a, b) => new Date(b.created_on || 0) - new Date(a.created_on || 0))[0] || null
   if(!expansion) return { expansion: null, stale: false }
   const madeFor = [...(expansion.extras[RELEASE_EXPANSION_EXTRAS].releases || [])].sort()
@@ -77,16 +94,27 @@ export const getUniqueMnemonic = (text, expansions = []) => {
   return mnemonic
 }
 
-// The releases the new expansion uses that the default doesn't
+// The releases the new expansion uses that the default doesn't: released repo versions only, never HEAD or an
+// unreleased one, which have no latest release to read
 export const getMovedReleases = (defaultExpansion, expansion) => {
   const used = new Set((defaultExpansion?.evaluated_source_versions || []).map(version => version.version_url))
-  return (expansion?.evaluated_source_versions || []).map(version => version.version_url).filter(url => !used.has(url))
+  return (expansion?.evaluated_source_versions || [])
+    .filter(version => version.released && version.version !== 'HEAD' && !isHeadURL(version.version_url))
+    .map(version => version.version_url).filter(url => !used.has(url))
 }
 
 // Every repo version an expansion uses, as one string to compare
 export const getUsedVersions = expansion => [
   'evaluated_source_versions', 'evaluated_collection_versions', 'explicit_source_versions', 'explicit_collection_versions',
 ].flatMap(relation => (expansion?.[relation] || []).map(version => version.version_url)).sort().join()
+
+// One build of an expansion, as its JSON tells it: the repo versions it used and its member counts (its summary). A
+// comparison answers for one build: a rebuild that changes either is compared again. The API gives an expansion no
+// build stamp, so a rebuild that changes neither is told only when the page sees it being built.
+export const getBuildFingerprint = expansion => JSON.stringify([
+  getUsedVersions(expansion),
+  Object.entries(expansion?.summary || {}).sort(([a], [b]) => a.localeCompare(b)),
+])
 
 // The four answers, the first that applies, from POST /collections/expansions/$compare/ (the default first, the new
 // expansion second). Same codes means the expansion's codes don't change; a concept's details come from its source.
@@ -124,17 +152,18 @@ export const getChanges = counts => {
 }
 
 // Why Set as default refuses the new expansion, or null. Before it sets it, the page reads again the new expansion
-// (`fresh`), HEAD, the default's resolved-repo-updates and the latest release of each source the new expansion moved
-// to (`latest`: [{url: the release it moved to, response}]). 'unconfirmed' when a read failed; 'changed' when the new
-// expansion isn't the finished build that was compared (answeredWith), HEAD changed, the releases to move to aren't
-// the ones it was made for, or a newer release came out (or the one it uses was retired) since.
+// (`fresh`, with its summary), HEAD, the default's resolved-repo-updates and the latest release of each source the new
+// expansion moved to (`latest`: [{url: the release it moved to, response}]). 'unconfirmed' when a read failed;
+// 'changed' when the new expansion isn't the finished build that was compared (answeredWith: {url, build}, its
+// getBuildFingerprint), HEAD changed, the releases to move to aren't the ones it was made for, or a newer release came
+// out (or the one it uses was retired) since.
 const statusOf = response => response?.status ?? response?.response?.status
 export const getSetDefaultRefusal = ({ defaultExpansion, expansion, answeredWith, fresh, head, repoUpdates, latest = [] }) => {
   if([fresh, head, repoUpdates, ...latest.map(item => item.response)].some(response => statusOf(response) !== 200))
     return 'unconfirmed'
   const current = fresh.data
   const rebuilt = Boolean(current?.is_processing || current?.build_failed_at) ||
-    answeredWith?.url !== expansion?.url || getUsedVersions(current) !== answeredWith?.versions
+    answeredWith?.url !== expansion?.url || getBuildFingerprint(current) !== answeredWith?.build
   const madeFor = [...(expansion?.extras?.[RELEASE_EXPANSION_EXTRAS]?.releases || [])].sort()
   // the resolver skips a retired release, so a retired latest one isn't news
   const released = latest.some(({ url, response }) => response.data?.version_url === url ?

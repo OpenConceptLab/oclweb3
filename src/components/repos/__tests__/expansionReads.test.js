@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
-const { applyExpansionsRead, shouldReadExpansions } = loadModule('components/repos/expansionReads')
+const { EXPANSIONS_QUERY, applyExpansionsRead, shouldReadExpansions, withCreatedExpansion } = loadModule('components/repos/expansionReads')
 
 const EMPTY = {loaded: {}, failed: {}}
 const LIST = [{url: 'e1/'}]
@@ -18,10 +18,35 @@ test("a failed first read isn't taken as no expansions, and isn't read again in 
   assert.deepEqual(applyExpansionsRead(failed, 'v1', LIST), {loaded: {v1: LIST}, failed: {}})
 })
 
-test('a failed refresh keeps what was read', () => {
+test('a failed refresh keeps what was read, and says it failed so the version offers a retry', () => {
   const read = applyExpansionsRead(EMPTY, 'v1', LIST)
-  assert.equal(applyExpansionsRead(read, 'v1', null), read)
-  assert.equal(applyExpansionsRead(read, 'v1', undefined), read)
+  const failed = applyExpansionsRead(read, 'v1', null)
+  assert.deepEqual(failed, {loaded: {v1: LIST}, failed: {v1: true}})
+  assert.equal(failed.loaded.v1, LIST)
+  // failing again changes nothing; a list clears it
+  assert.equal(applyExpansionsRead(failed, 'v1', undefined), failed)
+  assert.deepEqual(applyExpansionsRead(failed, 'v1', LIST, true), {loaded: {v1: LIST}, failed: {}})
+})
+
+test('a new expansion is listed as its create answered, whatever the read after it does', () => {
+  const read = applyExpansionsRead(EMPTY, 'v1', LIST)
+  const created = {url: 'e2/', extras: {}, is_processing: true}
+  const listed = withCreatedExpansion(read, 'v1', created, '2026-12-10T00:00:00Z')
+  assert.deepEqual(listed.loaded.v1, [...LIST, {...created, created_on: '2026-12-10T00:00:00Z'}])
+  // then the read after it fails: still listed, and the version says the read failed
+  assert.deepEqual(applyExpansionsRead(listed, 'v1', null), {loaded: listed.loaded, failed: {v1: true}})
+  // its own created_on when it has one
+  assert.equal(withCreatedExpansion(read, 'v1', {...created, created_on: 'c'}, 'now').loaded.v1[1].created_on, 'c')
+  // listed already, no URL, or a version not read: left alone
+  assert.equal(withCreatedExpansion(listed, 'v1', created, 'now'), listed)
+  assert.equal(withCreatedExpansion(read, 'v1', {}, 'now'), read)
+  assert.equal(withCreatedExpansion(read, 'v2', created, 'now'), read)
+})
+
+test("every expansion of a version is read, not the API's first page", () => {
+  assert.equal(EXPANSIONS_QUERY.limit, 1000)
+  assert.equal(EXPANSIONS_QUERY.verbose, true)
+  assert.equal(EXPANSIONS_QUERY.includeSummary, true)
 })
 
 test('a list with nothing new leaves the cache alone when asked to', () => {

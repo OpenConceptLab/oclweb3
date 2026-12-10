@@ -1179,6 +1179,7 @@
       "new_expansion_with": "Nova expansão com {{release}}",
       "latest_releases": "as versões publicadas mais recentes",
       "waits_for_notices": "Um momento: o OCL está verificando se HEAD pode ser alterado.",
+      "waits_for_build": "Um momento: outra nova expansão ainda está sendo construída.",
       "news": "{{release}} agora é a versão publicada mais recente.",
       "news_resolved_to": "As referências sem versão desta expansão resolveram para {{version}}.",
       "news_being_built": "Uma nova expansão com ela está sendo construída.",

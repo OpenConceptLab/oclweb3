@@ -62,12 +62,13 @@ export const getWaitReason = (t, writeState) => writeState?.lock ||
   { processing: t('repo.action_disabled_while_processing'), pending: t('repo.release_expansion.waits_for_notices') }[writeState?.reason] ||
   undefined
 
-// The new expansion's action, as a tooltip or menu takes it, or null when it isn't offered now
+// The new expansion's action, as a tooltip or menu takes it, or null when it isn't offered now. It waits, too, while
+// another made from the default is still being built (createWait).
 export const getNewExpansionAction = (t, release) => release?.phase && ['offered', 'failed'].includes(release.phase) ? {
   label: getNewExpansionLabel(t, release.news?.releases),
   onClick: release.create,
   disabled: !release.canCreate,
-  reason: getWaitReason(t, release.writeState),
+  reason: getWaitReason(t, release.writeState) || (release.createWait ? t('repo.release_expansion.waits_for_build') : undefined),
 } : null
 
 // What the news on a repo version chip says, for the release it's about

@@ -1,17 +1,30 @@
 import isEqual from 'lodash/isEqual'
 
+// What a version's expansions/ read asks for: every expansion, with its summary and repo versions. The API lists 25 by
+// default and at most 1000 a page; the tab lists every expansion of a version.
+export const EXPANSIONS_QUERY = { includeSummary: true, verbose: true, limit: 1000 }
+
 // What a version's expansions/ read leaves in {loaded, failed}, both by version key. A read that brought no list isn't
-// taken as "no expansions": a failed first read is remembered as failed, so the version says its expansions couldn't be
-// loaded and offers a retry, and isn't read again in a loop; a failed refresh keeps what's cached. A list clears the
+// taken as "no expansions": it's remembered as failed, so the version says its expansions couldn't be loaded and offers
+// a retry, and isn't read again in a loop; a failed refresh keeps what's cached, and says so too. A list clears the
 // failure. onlyIfChanged: a list with nothing new leaves the cache alone, so nothing that was closed opens again.
 export const applyExpansionsRead = (reads, versionKey, data, onlyIfChanged = false) => {
   const { loaded = {}, failed = {} } = reads || {}
   if(!Array.isArray(data))
-    return loaded[versionKey] || failed[versionKey] ? reads : { loaded, failed: { ...failed, [versionKey]: true } }
+    return failed[versionKey] ? reads : { loaded, failed: { ...failed, [versionKey]: true } }
   const stillFailed = { ...failed }
   delete stillFailed[versionKey]
   if(onlyIfChanged && isEqual(loaded[versionKey], data)) return failed[versionKey] ? { loaded, failed: stillFailed } : reads
   return { loaded: { ...loaded, [versionKey]: data }, failed: stillFailed }
+}
+
+// A new expansion, as its create answered (no list read needed to know it), added to its version's cached list: listed
+// from then on, even if the read that follows fails. `now` stands in for its created_on when the answer has none, so it
+// counts as the newest. A version whose list isn't cached, or that lists it already, is left alone.
+export const withCreatedExpansion = (reads, versionKey, expansion, now) => {
+  const list = reads?.loaded?.[versionKey]
+  if(!expansion?.url || !Array.isArray(list) || list.some(item => item?.url === expansion.url)) return reads
+  return { ...reads, loaded: { ...reads.loaded, [versionKey]: [...list, { ...expansion, created_on: expansion.created_on || now }] } }
 }
 
 // Whether a version's expansions are read now: always when forced (a refresh or a retry), else only once, and not again

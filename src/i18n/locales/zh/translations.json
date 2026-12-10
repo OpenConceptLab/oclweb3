@@ -745,6 +745,7 @@
       "new_expansion_with": "使用 {{release}} 新建扩展",
       "latest_releases": "最新发布版本",
       "waits_for_notices": "请稍候：OCL 正在确认 HEAD 可以更改。",
+      "waits_for_build": "请稍候：另一个新扩展仍在构建中。",
       "news": "{{release}} 现在是最新发布版本。",
       "news_resolved_to": "此扩展中未指定版本的引用解析为 {{version}}。",
       "news_being_built": "正在构建使用它的新扩展。",

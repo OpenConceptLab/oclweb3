@@ -8,7 +8,7 @@ const i18next = (await import('i18next')).default
 const {
   RELEASE_EXPANSION_EXTRAS, getOffer, getTargets, findReleaseExpansion, getReleaseExpansionExtras, getUniqueMnemonic,
   getMovedReleases, getOutcome, getChanges, getSetDefaultRefusal, getNewsItems, getShownRepoVersions, getReleaseName,
-  getUsedVersions, isHeadChanged,
+  getBuildFingerprint, getSetDefaultPath, isHeadChanged, isMadeFrom, isOneBeingBuilt,
 } = loadModule('components/repos/releaseExpansion')
 
 const HEAD = '/orgs/O/collections/C/HEAD/'
@@ -25,6 +25,7 @@ const UPDATES = {[CIEL_10]: CIEL_11}
 const HEAD_NOW = {updated_on: '2026-12-01T00:00:00Z', summary: {active_references: 6}}
 const made = (overrides = {}, extras = {}) => ({
   url: `${HEAD}expansions/CIEL-2026-11/`, mnemonic: 'CIEL-2026-11', created_on: '2026-12-02T00:00:00Z',
+  summary: {active_concepts: 10, retired_concepts: 0, active_mappings: 4, retired_mappings: 0},
   evaluated_source_versions: [{url: CIEL, version_url: CIEL_11, version: '2026-11', released: true}],
   extras: {[RELEASE_EXPANSION_EXTRAS]: {of: DEFAULT.url, releases: [CIEL_11], head_updated_on: HEAD_NOW.updated_on, head_references: 6, ...extras}},
   ...overrides,
@@ -77,6 +78,55 @@ test('its ID is the release, made unique among HEAD\'s expansions', () => {
   assert.deepEqual(getMovedReleases(DEFAULT, made()), [CIEL_11])
 })
 
+test('the releases it moved to are releases only: never HEAD or an unreleased repo version', () => {
+  const expansion = made({evaluated_source_versions: [
+    ...made().evaluated_source_versions,
+    {url: '/orgs/O/sources/B/', version_url: '/orgs/O/sources/B/', version: 'HEAD', released: false},
+    {url: '/orgs/O/sources/D/', version_url: '/orgs/O/sources/D/HEAD/', version: 'HEAD'},
+    {url: '/orgs/O/sources/E/', version_url: '/orgs/O/sources/E/v2/', version: 'v2', released: false},
+  ]})
+  assert.deepEqual(getMovedReleases(DEFAULT, expansion), [CIEL_11])
+})
+
+test('Set as default goes through the checks for every expansion made from the default, and only for those', () => {
+  const current = made()
+  const older = made({url: 'older/', created_on: '2026-12-01T00:00:00Z'})
+  assert.equal(isMadeFrom(DEFAULT, current), true)
+  assert.equal(isMadeFrom(DEFAULT, {url: 'other/', extras: {}}), false)
+  assert.equal(isMadeFrom(null, current), false)
+  // the one compared now; any other made from it, out of date or found out of date (no current one), or older
+  assert.equal(getSetDefaultPath(DEFAULT, current, current), 'checked')
+  assert.equal(getSetDefaultPath(DEFAULT, current, null), 'refused')
+  assert.equal(getSetDefaultPath(DEFAULT, older, current), 'refused')
+  // not made from it: the plain Set as default
+  assert.equal(getSetDefaultPath(DEFAULT, {url: 'other/'}, current), 'plain')
+  assert.equal(getSetDefaultPath({url: 'another/'}, current, null), 'plain')
+  assert.equal(getSetDefaultPath(null, current, null), 'plain')
+})
+
+test('one at a time: one made from the default still being built holds off another, out of date or not', () => {
+  const building = made({url: 'older/', is_processing: true, extras: {release_expansion: {of: DEFAULT.url, releases: [CIEL_10]}}})
+  assert.equal(isOneBeingBuilt(DEFAULT, [DEFAULT, building]), true)
+  assert.equal(isOneBeingBuilt(DEFAULT, [DEFAULT, made()]), false)
+  // another expansion being built doesn't
+  assert.equal(isOneBeingBuilt(DEFAULT, [{...DEFAULT, is_processing: true}, {url: 'other/', is_processing: true}]), false)
+  // nor does one made for another default
+  assert.equal(isOneBeingBuilt({url: 'another/'}, [building]), false)
+  // what the page knows of its processing counts too
+  assert.equal(isOneBeingBuilt(DEFAULT, [made()], item => item.url === made().url), true)
+})
+
+test('a build is its repo versions and member counts', () => {
+  const expansion = made()
+  assert.equal(getBuildFingerprint(expansion), getBuildFingerprint({...made(), summary: {...expansion.summary}}))
+  // a code added at a HEAD it uses, then rebuilt: another build
+  assert.notEqual(getBuildFingerprint({...expansion, summary: {...expansion.summary, active_concepts: 11}}), getBuildFingerprint(expansion))
+  assert.notEqual(getBuildFingerprint({...expansion, evaluated_source_versions: []}), getBuildFingerprint(expansion))
+  // the order its summary is given in doesn't matter
+  const reversed = Object.fromEntries(Object.entries(expansion.summary).reverse())
+  assert.equal(getBuildFingerprint({...expansion, summary: reversed}), getBuildFingerprint(expansion))
+})
+
 test('the four answers, the first that applies', () => {
   const counts = (concepts = {}, mappings = {}) => ({concepts, mappings})
   assert.equal(getOutcome(counts({new: 1})), 'different')
@@ -123,7 +173,7 @@ test('the news is inside the evaluated repo version of each released source, and
 test('Set as default refuses when a read fails or anything changed since the comparison', () => {
   const expansion = made()
   const ok = data => ({status: 200, data})
-  const answeredWith = {url: expansion.url, versions: getUsedVersions(expansion)}
+  const answeredWith = {url: expansion.url, build: getBuildFingerprint(expansion)}
   const reads = (overrides = {}) => ({
     defaultExpansion: DEFAULT, expansion, answeredWith,
     fresh: ok(expansion), head: ok(HEAD_NOW), repoUpdates: ok(UPDATES),
@@ -139,6 +189,8 @@ test('Set as default refuses when a read fails or anything changed since the com
   assert.equal(getSetDefaultRefusal(reads({fresh: ok({...expansion, build_failed_at: '2026-12-03'})})), 'changed')
   assert.equal(getSetDefaultRefusal(reads({fresh: ok({...expansion, evaluated_source_versions: []})})), 'changed')
   assert.equal(getSetDefaultRefusal(reads({answeredWith: null})), 'changed')
+  // rebuilt since it was compared, with the same repo versions but a member more
+  assert.equal(getSetDefaultRefusal(reads({fresh: ok({...expansion, summary: {...expansion.summary, active_concepts: 11}})})), 'changed')
   // HEAD changed
   assert.equal(getSetDefaultRefusal(reads({head: ok({...HEAD_NOW, summary: {active_references: 7}})})), 'changed')
   // the releases to move to aren't the ones it was made for
