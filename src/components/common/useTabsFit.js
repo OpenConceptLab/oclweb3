@@ -1,9 +1,9 @@
 import React from 'react'
 
 // The narrowest a tab can be without cutting off its label. The fullWidth variant wraps a label between
-// words, but cuts off a word wider than its tab, and never makes a tab narrower than its min-width.
+// words and centers it, so a word can spill into the tab's padding and still show whole; only a word wider
+// than the tab itself is cut off. A tab is never narrower than its min-width, so too many tabs overflow the strip.
 const getTabMinWidth = tab => {
-  const style = window.getComputedStyle(tab)
   const range = document.createRange()
   const texts = document.createTreeWalker(tab, window.NodeFilter.SHOW_TEXT)
   let longestWord = 0
@@ -14,7 +14,7 @@ const getTabMinWidth = tab => {
       longestWord = Math.max(longestWord, range.getBoundingClientRect().width)
     }
   }
-  return Math.max(parseFloat(style.minWidth) || 0, longestWord + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight))
+  return Math.max(parseFloat(window.getComputedStyle(tab).minWidth) || 0, longestWord)
 }
 
 // fullWidth gives every tab an equal share of the strip
