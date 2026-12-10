@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 const i18next = (await import('i18next')).default
 const {
   getReleaseUpdates, getDeletedLocks, getLocksRecalculated, isReleasedCollectionVersion, getCompareExpansionsURL, pickExpansion,
+  getRepoUpdatesAnswer, withRepoUpdatesRead,
 } = await import('../releaseUpdates.js')
 
 const SOURCE_HEAD = '/orgs/O/sources/S/'
@@ -153,6 +154,20 @@ test('a rebuild works locks out again, except for versions the parameters fix', 
   assert.equal(getLocksRecalculated({built_with: 'latest'}), 'all')
   assert.equal(getLocksRecalculated({built_with: null}), 'all')
   assert.equal(getLocksRecalculated(null), null)
+})
+
+test('a failed resolved-repo-updates read keeps the last answer, or none', () => {
+  const answer = {[SOURCE_V1]: SOURCE_V2}
+  const kept = {[SOURCE_HEAD]: answer}
+  // an answer replaces the last one, an empty one too: nothing moves
+  assert.deepEqual(withRepoUpdatesRead({}, SOURCE_HEAD, {status: 200, data: answer}), kept)
+  assert.deepEqual(withRepoUpdatesRead(kept, SOURCE_HEAD, {status: 200, data: {}}), {[SOURCE_HEAD]: {}})
+  // a refusal, a network error, or no answer at all leaves what was read before
+  for(const failed of [{response: {status: 503, data: {detail: 'Down'}}}, {message: 'Network Error'}, null, undefined, 'Network Error', {status: 200, data: null}])
+    assert.equal(withRepoUpdatesRead(kept, SOURCE_HEAD, failed), kept)
+  // with nothing read before, it still counts as not read
+  assert.equal(withRepoUpdatesRead({}, SOURCE_HEAD, {response: {status: 500}})[SOURCE_HEAD], undefined)
+  assert.equal(getRepoUpdatesAnswer({status: 404, data: {}}), null)
 })
 
 test('the newer-releases line of the table without the marks is in each language', async () => {

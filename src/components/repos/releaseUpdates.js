@@ -36,6 +36,21 @@ export const getReleaseUpdates = (expansion, repoUpdates) => {
     .sort((a, b) => UPDATE_CASES.indexOf(a.case) - UPDATE_CASES.indexOf(b.case))
 }
 
+// A resolved-repo-updates read (raw): its answer, {old URL: new URL} and empty when nothing moves, or null when the read
+// failed (any other status than 200, or no answer), which says nothing about the releases
+export const getRepoUpdatesAnswer = response => {
+  const status = response?.status ?? response?.response?.status
+  const data = response?.data
+  return status === 200 && data && typeof data === 'object' && !Array.isArray(data) ? data : null
+}
+
+// The answers kept by expansion URL, after a read: a failed one isn't taken for no updates, so the last answer stays
+// (or there's still none, and the releases count as not read)
+export const withRepoUpdatesRead = (answers, url, response) => {
+  const answer = getRepoUpdatesAnswer(response)
+  return answer ? { ...answers, [url]: answer } : answers
+}
+
 // URL form: /<orgs|users>/<owner>/<sources|collections>/<short_code>/<version>/
 export const getRepoName = url => (url || '').split('/').filter(Boolean)[3] || url
 

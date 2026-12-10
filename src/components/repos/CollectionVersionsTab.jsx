@@ -61,6 +61,7 @@ import { getDefaultExpansionHealthStatus, isCheckingHealth, pollHealth } from '.
 import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
 import { EXPANSIONS_QUERY, applyExpansionsRead, shouldReadExpansions, withCreatedExpansion } from './expansionReads';
 import { NEW_EXPANSION, REFERENCES, SIMILAR, getMarkWords } from './markWords';
+import { withRepoUpdatesRead } from './releaseUpdates';
 import useReleaseExpansion from './useReleaseExpansion';
 import ExternalExportsDialog from './ExternalExportsDialog';
 import ClearProcessingDialog from './ClearProcessingDialog';
@@ -336,13 +337,11 @@ const CollectionVersionsTab = ({
     fetchedRepoUpdatesRef.current.add(expansion.url);
 
     const versionURL = getVersionEndpoint(version);
+    // raw, so a failed read isn't taken for no updates: the last answer stays, or the releases count as not read
     APIService.new()
       .overrideURL(`${versionURL}expansions/${expansion.mnemonic}/resolved-repo-updates/`)
-      .get()
-      .then(response => {
-        const data = response?.data || {};
-        setRepoUpdatesByExpansion(prev => ({ ...prev, [expansion.url]: data }));
-      });
+      .get(null, null, {}, true)
+      .then(response => setRepoUpdatesByExpansion(prev => withRepoUpdatesRead(prev, expansion.url, response)));
   }, [hasAccess]);
 
   // Only fetch resolved-repo-updates for each visible row's default expansion,
