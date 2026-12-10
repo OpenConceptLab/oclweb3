@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseError, getReleaseWait, withBuildFailedAt } = await import('../defaultExpansion.js')
+const { findDefaultExpansion, getDefaultExpansionLabel, getReleaseError, getReleaseWait, isDefaultBuildFailed } = await import('../defaultExpansion.js')
 
 const t = key => key
 const V1 = '/orgs/OCL/collections/Panel/v1/'
@@ -92,14 +92,19 @@ test("a refused release says the API's reason, and a generic error only without 
   assert.equal(getReleaseError(t, 'Network Error'), 'common.generic_error')
 })
 
-test("a build read since the expansions were listed updates only that expansion's build_failed_at", () => {
+test("the default expansion's own build read stands over the list's, even when the list doesn't have it", () => {
   const FAILED_AT = '2026-12-01T10:00:00Z'
+  const version = {...NONE, expansion_url: SECOND.url}
   const listed = [FIRST, {...SECOND, build_failed_at: null}]
-  const failed = withBuildFailedAt(listed, SECOND.url, FAILED_AT)
-  assert.deepEqual(failed, [FIRST, {...SECOND, build_failed_at: FAILED_AT}])
-  assert.deepEqual(withBuildFailedAt(failed, SECOND.url, null), listed)
-  // nothing changes, or nothing to change: the same list
-  assert.equal(withBuildFailedAt(listed, SECOND.url, undefined), listed)
-  assert.equal(withBuildFailedAt(listed, `${V1}expansions/third/`, FAILED_AT), listed)
-  assert.equal(withBuildFailedAt(undefined, SECOND.url, FAILED_AT), undefined)
+  assert.equal(isDefaultBuildFailed(version, listed, {}), false)
+  assert.equal(isDefaultBuildFailed(version, [FIRST, {...SECOND, build_failed_at: FAILED_AT}], {}), true)
+  // read since the list: failed elsewhere, or rebuilt elsewhere
+  assert.equal(isDefaultBuildFailed(version, listed, {[SECOND.url]: {buildFailedAt: FAILED_AT}}), true)
+  assert.equal(isDefaultBuildFailed(version, [{...SECOND, build_failed_at: FAILED_AT}], {[SECOND.url]: {buildFailedAt: null}}), false)
+  // a list that failed to load, or hasn't loaded yet
+  for(const expansions of [[], undefined])
+    assert.equal(isDefaultBuildFailed(version, expansions, {[SECOND.url]: {buildFailedAt: FAILED_AT}}), true)
+  // another expansion's read, or a version with no default, isn't this one's
+  assert.equal(isDefaultBuildFailed(version, listed, {[FIRST.url]: {buildFailedAt: FAILED_AT}}), false)
+  assert.equal(isDefaultBuildFailed(NONE, listed, {[SECOND.url]: {buildFailedAt: FAILED_AT}}), false)
 })

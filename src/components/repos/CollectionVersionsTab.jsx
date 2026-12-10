@@ -53,7 +53,7 @@ import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionRowList from './ExpansionRowList';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import ExpansionHealthChip from './ExpansionHealthChip';
-import { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, withBuildFailedAt } from './defaultExpansion';
+import { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, isDefaultBuildFailed } from './defaultExpansion';
 import { getHealthChips, getVersionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
 import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
 import ExternalExportsDialog from './ExternalExportsDialog';
@@ -169,6 +169,8 @@ const CollectionVersionsTab = ({
   const [isLoadingVersions, setIsLoadingVersions] = React.useState(true);
 
   const [loadedExpansions, setLoadedExpansions] = React.useState({});
+  // a default expansion's build_failed_at read since its version's list, by URL, until a build of it starts or ends
+  const [buildReads, setBuildReads] = React.useState({});
   const [loadingByVersion, setLoadingByVersion] = React.useState({});
   const [repoUpdatesByExpansion, setRepoUpdatesByExpansion] = React.useState({});
   const [processingStatusByExpansion, setProcessingStatusByExpansion] = React.useState({});
@@ -421,6 +423,7 @@ const CollectionVersionsTab = ({
   const markExpansionProcessing = React.useCallback(url => {
     if (!url) return;
     clearProcessedCleanup(url);
+    setBuildReads(prev => withoutExpansionState(prev, url));
     setProcessingStatusByExpansion(prev => {
       if (prev[url]?.state === 'processing') return prev;
       return { ...prev, [url]: { state: 'processing' } };
@@ -444,6 +447,7 @@ const CollectionVersionsTab = ({
     forgetRepoUpdates(url);
     clearProcessingPoll(url);
     clearProcessedCleanup(url);
+    setBuildReads(prev => withoutExpansionState(prev, url));
     setProcessingStatusByExpansion(prev => ({ ...prev, [url]: { state: 'processed', processedAt: Date.now() } }));
     processedCleanupRef.current[url] = window.setTimeout(() => {
       setProcessingStatusByExpansion(prev => {
@@ -673,12 +677,7 @@ const CollectionVersionsTab = ({
       if (!isProcessing) {
         // a build may have failed, or been rebuilt, elsewhere since the expansions were read
         readExpansion(url).then(data => {
-          if (!mountedRef.current || !data) return;
-          const versionKey = getVersionKey(version);
-          setLoadedExpansions(prev => {
-            const expansions = withBuildFailedAt(prev[versionKey], url, data.build_failed_at);
-            return expansions === prev[versionKey] ? prev : { ...prev, [versionKey]: expansions };
-          });
+          if (mountedRef.current && data) setBuildReads(prev => ({ ...prev, [url]: { buildFailedAt: data.build_failed_at || null } }));
         });
         return;
       }
@@ -702,7 +701,7 @@ const CollectionVersionsTab = ({
     return getVersionMenuItems({
       t, version, expansions, hasAccess, lockFor,
       // HEAD is never released, so it waits for nothing
-      releaseWait: isHeadVersion(version) ? null : getReleaseWait(t, version, defaultProcessing, Boolean(defaultExpansion.build_failed_at)),
+      releaseWait: isHeadVersion(version) ? null : getReleaseWait(t, version, defaultProcessing, isDefaultBuildFailed(version, expansions, buildReads)),
       on: {
         explore: onVersionChange,
         viewAttributes: setAttributesVersion,

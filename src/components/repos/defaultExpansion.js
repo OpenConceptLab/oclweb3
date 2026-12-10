@@ -27,9 +27,10 @@ export const getReleaseWait = (t, version, isDefaultProcessing, isDefaultBuildFa
 // What a refused release says: the API's reason (its body is the response here), or a generic error
 export const getReleaseError = (t, response) => response?.detail || response?.data?.detail || t('common.generic_error')
 
-// The expansions with the one at `url` given this build_failed_at; the same list when nothing changes
-export const withBuildFailedAt = (expansions, url, buildFailedAt) => {
-  const index = expansions?.findIndex(expansion => expansion.url === url) ?? -1
-  if(index < 0 || (expansions[index].build_failed_at || null) === (buildFailedAt || null)) return expansions
-  return expansions.map((expansion, i) => (i === index ? {...expansion, build_failed_at: buildFailedAt || null} : expansion))
+// Whether the default expansion failed its last build: by its own read since the list (buildReads, by URL), else the list's
+export const isDefaultBuildFailed = (version, expansions, buildReads) => {
+  const url = version?.expansion_url
+  if(!url) return false
+  const read = buildReads?.[url]
+  return Boolean(read ? read.buildFailedAt : findDefaultExpansion(version, expansions)?.build_failed_at)
 }
