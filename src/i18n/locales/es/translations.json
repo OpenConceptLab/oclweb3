@@ -825,7 +825,8 @@
       "evaluated_statement": "Las referencias sin versión se resolvieron a {{repo}} {{version}}.",
       "evaluated_line": "Es una versión de repositorio evaluada: el bloqueo de versión las mantiene en ella hasta que la expansión se evalúe de nuevo.",
       "both_statement": "Una referencia nombra {{repo}} {{version}}, y las referencias sin versión se resolvieron a ella.",
-      "both_line": "Es a la vez una versión de repositorio explícita y evaluada de esta expansión."
+      "both_line": "Es a la vez una versión de repositorio explícita y evaluada de esta expansión.",
+      "open": "Abrir {{repo}} {{version}}"
     },
     "release_expansion": {
       "new_expansion_with": "Nueva expansión con {{release}}",

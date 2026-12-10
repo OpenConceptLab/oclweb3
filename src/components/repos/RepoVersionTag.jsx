@@ -15,7 +15,8 @@ import { getRepoVersionKind } from './expansionRepoVersions'
 //   "explicit" icon; an evaluated one (unversioned references resolved to it) has the lock, because version locking
 //   keeps them on it: it's the glossary's locked repo version;
 // - `news`, the news that a newer release is now the latest released version, as the new-release icon at its end.
-// Its words are in its InfoTip: the news when there's some ({statement, line, action}), else what its kind means.
+// Its words are in its InfoTip: the news when there's some ({statement, line, action}), else what its kind means. The
+// chip links to its repo version, so on a phone, where a tap opens the words, they lead there too.
 
 // The kind's icon
 export const KIND_ICONS = { explicit: ExplicitIcon, evaluated: LockIcon, both: LockIcon }
@@ -42,6 +43,9 @@ const RepoVersionTag = ({ item, news }) => {
     statement: t(`repo.repo_version_kind.${kind}_statement`, { repo, version: versionName, ...UNESCAPED }),
     line: t(`repo.repo_version_kind.${kind}_line`, { repo, ...UNESCAPED }),
   }
+  // where the chip itself leads (BaseEntityChip's href)
+  const href = version.version_url || version.url
+  const link = href ? { href, label: t('repo.repo_version_kind.open', { repo, version: versionName, ...UNESCAPED }) } : null
   const label = (
     <span style={{ display: 'flex', alignItems: 'center' }} className='entity-label'>
       <span className='entity-id'><b>{repo}</b></span>
@@ -51,7 +55,7 @@ const RepoVersionTag = ({ item, news }) => {
     </span>
   )
   return (
-    <InfoTip statement={words.statement} line={words.line} action={words.action}>
+    <InfoTip statement={words.statement} line={words.line} action={words.action} link={link}>
       {/* the chip passes no ref on, so the tooltip holds on to a span around it */}
       <span style={{ display: 'inline-flex', maxWidth: '100%', minWidth: 0 }} data-repo-version={version.version_url}>
         <BaseEntityChip

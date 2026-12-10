@@ -1165,7 +1165,8 @@
       "evaluated_statement": "Unversioned references resolved to {{repo}} {{version}}.",
       "evaluated_line": "It's an evaluated repo version: version locking keeps them on it until the expansion is evaluated again.",
       "both_statement": "A reference names {{repo}} {{version}}, and unversioned references resolved to it.",
-      "both_line": "It's both an explicit and an evaluated repo version of this expansion."
+      "both_line": "It's both an explicit and an evaluated repo version of this expansion.",
+      "open": "Open {{repo}} {{version}}"
     },
     "release_expansion": {
       "new_expansion_with": "New expansion with {{release}}",

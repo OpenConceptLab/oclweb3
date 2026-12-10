@@ -18,6 +18,7 @@ const theme = createTheme({components: {MuiModal: {defaultProps: {disablePortal:
 const render = element => renderToStaticMarkup(h(ThemeProvider, {theme}, element)).replace(/<style[^>]*>.*?<\/style>/g, '')
 
 const { MarkChip, ComparisonChip, RepoVersionTags, getNewExpansionLabel } = loadModule('components/repos/ExpansionChips')
+const { InfoTipWords } = loadModule('components/common/InfoTip')
 const ExpansionsUnderVersions = loadComponent('components/repos/ExpansionsUnderVersions')
 const RebuildExpansionDialog = loadComponent('components/repos/RebuildExpansionDialog')
 const CollectionVersionsTab = loadComponent('components/repos/CollectionVersionsTab')
@@ -57,6 +58,26 @@ test("an expansion's line: its one mark, its repo versions by kind, and how a ne
   assert.deepEqual([...html.matchAll(/data-comparison="(\w+)"/g)].map(match => match[1]), ['running', 'failed', 'different'])
   assert.match(html, />Different codes</)
   assert.doesNotMatch(html, />(Check|Use it)</)
+})
+
+test("on a phone, a repo version chip's sheet still leads to its repo version", () => {
+  // a phone, with the closed sheet in the markup
+  const phone = createTheme({components: {
+    MuiModal: {defaultProps: {disablePortal: true}},
+    MuiUseMediaQuery: {defaultProps: {defaultMatches: true}},
+    MuiDrawer: {defaultProps: {ModalProps: {keepMounted: true}}},
+  }})
+  const html = renderToStaticMarkup(h(ThemeProvider, {theme: phone}, h(RepoVersionTags, {expansion: DEFAULT, release: release('offered')})))
+    .replace(/<style[^>]*>.*?<\/style>/g, '')
+  // the explicit one: its link is the sheet's only one; the evaluated one with news: its link under the news' action
+  assert.match(html, /<a [^>]*href="\/orgs\/O\/sources\/S\/v1\/"[^>]*>Open S v1<\/a>/)
+  assert.match(html, />New expansion with CIEL 2026-11<[^]*<a [^>]*href="\/orgs\/CIEL\/sources\/CIEL\/2026-10\/"[^>]*>Open CIEL 2026-10<\/a>/)
+  // on a desktop the chip is the link, and its words name none
+  assert.doesNotMatch(render(h(RepoVersionTags, {expansion: DEFAULT, release: release('offered')})), />Open /)
+  // the words alone: the link with an action, and as the only one
+  const words = render(h(InfoTipWords, {statement: 'S', action: {label: 'Act', onClick() {}}, link: {href: '/x/', label: 'Open x'}}))
+  assert.match(words, />Act<[^]*href="\/x\/"[^>]*>Open x</)
+  assert.doesNotMatch(render(h(InfoTipWords, {statement: 'S', link: {href: '/x/', label: 'Open x'}})), /<button/)
 })
 
 test('the layout lists each version, then its expansions, under one heading', () => {

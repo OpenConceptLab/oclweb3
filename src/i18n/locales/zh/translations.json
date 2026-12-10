@@ -739,7 +739,8 @@
       "evaluated_statement": "未指定版本的引用解析为 {{repo}} {{version}}。",
       "evaluated_line": "这是一个已评估仓库版本：版本锁定会让这些引用保持在此版本，直到扩展被重新评估。",
       "both_statement": "有引用指定了 {{repo}} {{version}}，且未指定版本的引用也解析为它。",
-      "both_line": "它既是此扩展的显式仓库版本，也是已评估仓库版本。"
+      "both_line": "它既是此扩展的显式仓库版本，也是已评估仓库版本。",
+      "open": "打开 {{repo}} {{version}}"
     },
     "release_expansion": {
       "new_expansion_with": "使用 {{release}} 新建扩展",

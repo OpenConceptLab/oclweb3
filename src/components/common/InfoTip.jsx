@@ -1,5 +1,5 @@
 import React from 'react'
-import { Box, Button, Drawer, Typography } from '@mui/material'
+import { Box, Button, Drawer, Link, Typography } from '@mui/material'
 import useMediaQuery from '@mui/material/useMediaQuery'
 
 import HTMLTooltip from './HTMLTooltip'
@@ -8,7 +8,9 @@ import HTMLTooltip from './HTMLTooltip'
 // action as a text button. On a desktop it's TBv3's HTMLTooltip. A phone has no hover, so a tap opens the same words in
 // a sheet at the bottom of the screen, over the page rather than instead of it.
 // `action`: {label, onClick, disabled, reason}; while it waits, `reason` says why under it.
-export const InfoTipWords = ({ statement, line, action, onDone }) => (
+// `link`: {label, href}, where the element itself leads (a chip that's a link). On a phone the tap opens the sheet
+// instead, so the sheet shows it as a text link under the action; on a desktop the element is still the link.
+export const InfoTipWords = ({ statement, line, action, link, onDone }) => (
   <Box data-testid='info-tip'>
     <Typography component='p' sx={{ fontSize: '14px', fontWeight: 600, lineHeight: 1.35, color: 'surface.dark', m: 0 }}>
       {statement}
@@ -37,11 +39,24 @@ export const InfoTipWords = ({ statement, line, action, onDone }) => (
         )}
       </>
     )}
+    {link?.href && (
+      <Link
+        href={link.href}
+        underline='hover'
+        onClick={event => {
+          event.stopPropagation()
+          onDone?.()
+        }}
+        sx={{ display: 'block', width: 'fit-content', fontSize: '13px', mt: action ? 0.5 : 0.75 }}
+      >
+        {link.label}
+      </Link>
+    )}
   </Box>
 )
 
 // `children` is one element that takes a ref (wrap one that doesn't in a span)
-const InfoTip = ({ statement, line, action, children }) => {
+const InfoTip = ({ statement, line, action, link, children }) => {
   const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'))
   const [open, setOpen] = React.useState(false)
   if(!statement) return children
@@ -57,7 +72,7 @@ const InfoTip = ({ statement, line, action, children }) => {
       })}
       <Drawer anchor='bottom' open={open} onClose={() => setOpen(false)} PaperProps={{ sx: { borderRadius: '16px 16px 0 0' } }}>
         <Box sx={{ px: 2.5, pt: 2.5, pb: 3 }}>
-          <InfoTipWords statement={statement} line={line} action={action} onDone={() => setOpen(false)} />
+          <InfoTipWords statement={statement} line={line} action={action} link={link} onDone={() => setOpen(false)} />
         </Box>
       </Drawer>
     </>
