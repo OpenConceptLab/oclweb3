@@ -4,10 +4,12 @@
 //   2. create(): a new expansion of HEAD with the default's parameters, tagged in its extras, one at a time.
 //   3. phase and outcome: it builds (the tab follows its processing), then it's compared with the default, and the
 //      comparison answers in one of four outcomes, for that build of each; a build or comparison that fails didn't finish.
-//   4. setDefault(): reads again the new expansion, HEAD, the default's resolved-repo-updates and the moved sources' latest
-//      releases, and sets it as default through the tab's own Set as default only if nothing changed. Any other
-//      expansion made from the default goes the same way (setDefaultPath): refused, with the same one line.
-// Only for someone who can edit the collection: without `canEdit`, or a default, it offers nothing.
+//   4. setDefault(): reads again the new expansion, the default expansion, HEAD, the default's resolved-repo-updates and
+//      the moved sources' latest releases, and sets it as default through the tab's own Set as default only if nothing
+//      changed. Any other expansion made for newer releases, from whichever default, goes the same way (setDefaultPath):
+//      refused, with the same one line.
+// Only for someone who can edit the collection (`canEdit`, which also says the page shows this at all): without it it
+// offers nothing and every Set as default is the tab's own; without a default, it offers nothing either.
 import React from 'react'
 
 import APIService from '../../services/APIService'
@@ -55,10 +57,11 @@ const saveTask = value => {
 
 // `lock` (HEAD's notices), `pending` (still being read) and `processing` are what Set as default and Rebuild follow:
 // creating and setting a default write to HEAD too. isBuilding(expansion): whether the page knows it's being built (a
-// rebuild it started, or its processing as polled), besides its own is_processing. onCreated(expansion) gets the new
-// expansion as its create answered, for the tab to list it and read HEAD's expansions again; onStale reads HEAD and the
-// default's releases again; onSetDefault(expansion, done) is the tab's Set as default; onCreateRefused(response) and
-// onSetDefaultRefused(reason: 'unconfirmed' or 'changed') say why nothing happened.
+// rebuild it started, or its processing as polled), besides its own is_processing; the default's too.
+// onCreated(expansion) gets the new expansion as its create answered, for the tab to list it and read HEAD's expansions
+// again; onStale reads HEAD, the default's releases and HEAD's expansions again; onSetDefault(expansion, done) is the
+// tab's Set as default; onCreateRefused(response) and onSetDefaultRefused(reason: 'unconfirmed' or 'changed') say why
+// nothing happened.
 const useReleaseExpansion = ({
   defaultExpansion, expansions = [], repoUpdates, versionURL, head, canEdit, markAsks = false, lock, pending, processing,
   isBuilding, onCreated, onStale, onSetDefault, onCreateRefused, onSetDefaultRefused,
@@ -81,13 +84,15 @@ const useReleaseExpansion = ({
   const expansion = found && !stale && refusedURL !== found.url ? found : null
   const isBeingBuilt = item => Boolean(item && (item.is_processing || isBuilding?.(item)))
   const building = isBeingBuilt(expansion)
+  // a default being built isn't compared with: the comparison waits until it's built
+  const defaultBuilding = active && isBeingBuilt(defaultExpansion)
   const buildFailed = Boolean(expansion?.build_failed_at) && !building
   // what the comparison answers for: this build of the default and this build of the new expansion
   const build = expansion ? getBuildFingerprint(expansion) : null
   const pair = expansion ? [defaultExpansion.url, getBuildFingerprint(defaultExpansion), expansion.url, build].join('|') : null
   // one at a time: another expansion made from the default still being built holds off a new one, out of date or not
   const oneBeingBuilt = active && isOneBeingBuilt(defaultExpansion, expansions, isBeingBuilt)
-  const setDefaultPath = item => getSetDefaultPath(active ? defaultExpansion : null, item, expansion)
+  const setDefaultPath = item => canEdit ? getSetDefaultPath(active ? defaultExpansion : null, item, expansion) : 'plain'
   const refuseSetDefault = () => onSetDefaultRefused?.('changed')
 
   // the new expansion is listed: it's what the chips are about from here
@@ -111,7 +116,7 @@ const useReleaseExpansion = ({
   // The comparison, once the new expansion is built. A large one answers 202 with a task, whose result is then read;
   // asking again while it runs answers 409 (Already Queued), which means it's still being worked out.
   React.useEffect(() => {
-    if(!pair || building || buildFailed) return
+    if(!pair || building || buildFailed || defaultBuilding) return
     if(task.current?.pair !== pair) task.current = readSavedTask(pair)
     let timer = null
     let isCurrent = true
@@ -126,7 +131,7 @@ const useReleaseExpansion = ({
     }
     const settle = result => {
       if(!result?.concepts) return fail()
-      answeredWith.current = { url: expansion.url, build }
+      answeredWith.current = { url: expansion.url, build, defaultBuild: getBuildFingerprint(defaultExpansion) }
       setAnswer({ pair, counts: result })
     }
     const readTask = () => APIService.new().overrideURL(`/tasks/${task.current.id}/`).get(null, null, TASK_RESULT_QUERY, true).then(response => {
@@ -169,7 +174,7 @@ const useReleaseExpansion = ({
       isCurrent = false
       clearTimeout(timer)
     }
-  }, [pair, building, buildFailed])
+  }, [pair, building, buildFailed, defaultBuilding])
 
   if(!active || (!offer && !expansion && !creating))
     return { news: null, phase: null, writeState: null, setDefaultPath, refuseSetDefault }
@@ -222,21 +227,22 @@ const useReleaseExpansion = ({
     const movedURLs = getMovedReleases(defaultExpansion, expansion)
     Promise.all([
       APIService.new().overrideURL(expansion.url).get(null, null, { verbose: true, includeSummary: true }, true),
+      APIService.new().overrideURL(defaultExpansion.url).get(null, null, { verbose: true, includeSummary: true }, true),
       APIService.new().overrideURL(headURL).get(null, null, { includeSummary: true }, true),
       APIService.new().overrideURL(`${defaultExpansion.url}resolved-repo-updates/`).get(null, null, {}, true),
       ...movedURLs.map(url => APIService.new().overrideURL(`${dropVersion(url)}latest/`).get(null, null, {}, true)),
-    ]).then(([fresh, headRead, updates, ...latest]) => {
+    ]).then(([fresh, freshDefault, headRead, updates, ...latest]) => {
       const refusal = getSetDefaultRefusal({
-        defaultExpansion, expansion, answeredWith: answeredWith.current, fresh, head: headRead, repoUpdates: updates,
-        latest: latest.map((response, index) => ({ url: movedURLs[index], response })),
+        defaultExpansion, expansion, answeredWith: answeredWith.current, fresh, freshDefault, head: headRead,
+        repoUpdates: updates, latest: latest.map((response, index) => ({ url: movedURLs[index], response })),
       })
       if(refusal) {
         setSettingDefault(false)
-        if(refusal === 'changed') {
-          setRefusedURL(expansion.url)
-          onStale?.()
-        }
-        return onSetDefaultRefused?.(refusal)
+        // out of date: it isn't offered any more
+        if(refusal === 'changed') setRefusedURL(expansion.url)
+        // what changed is read again; a default being built then holds Set as default off until it's built and compared
+        if(refusal !== 'unconfirmed') onStale?.()
+        return onSetDefaultRefused?.(refusal === 'changed' ? 'changed' : 'unconfirmed')
       }
       onSetDefault(expansion, () => setSettingDefault(false))
     })

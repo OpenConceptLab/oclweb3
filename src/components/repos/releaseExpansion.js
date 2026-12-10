@@ -65,12 +65,16 @@ export const isMadeFrom = (defaultExpansion, expansion) => Boolean(defaultExpans
 export const isOneBeingBuilt = (defaultExpansion, expansions = [], isBuilding = item => Boolean(item?.is_processing)) =>
   expansions.some(item => isMadeFrom(defaultExpansion, item) && isBuilding(item))
 
-// How Set as default goes for an expansion of HEAD: 'plain' (the tab's own) for one not made from this default;
-// 'checked' for the new expansion compared now (current), through its checks; 'refused' for any other made from it (out
-// of date, found out of date by Set as default, or an older one), with the same one line
+// Whether an expansion was made for newer releases, from whichever default (its extras say so)
+export const isReleaseExpansion = expansion => Boolean(expansion?.extras?.[RELEASE_EXPANSION_EXTRAS])
+
+// How Set as default goes for an expansion of HEAD: 'plain' (the tab's own) for one not made for newer releases, an old
+// default included. One made for them, from whichever default, goes only through the checks: 'checked' for the new
+// expansion made from HEAD's current default and compared now (current); 'refused' for any other (out of date, found out
+// of date by Set as default, an older one, or one made from a default HEAD no longer has), with the same one line.
 export const getSetDefaultPath = (defaultExpansion, expansion, current) => {
-  if(!isMadeFrom(defaultExpansion, expansion)) return 'plain'
-  return current?.url === expansion.url ? 'checked' : 'refused'
+  if(!isReleaseExpansion(expansion) || expansion.default || expansion.url === defaultExpansion?.url) return 'plain'
+  return isMadeFrom(defaultExpansion, expansion) && current?.url === expansion.url ? 'checked' : 'refused'
 }
 
 // The newest expansion made for this default: {expansion, stale}. It's out of date when HEAD changed after it, or, once
@@ -152,25 +156,34 @@ export const getChanges = counts => {
 }
 
 // Why Set as default refuses the new expansion, or null. Before it sets it, the page reads again the new expansion
-// (`fresh`, with its summary), HEAD, the default's resolved-repo-updates and the latest release of each source the new
-// expansion moved to (`latest`: [{url: the release it moved to, response}]). 'unconfirmed' when a read failed;
-// 'changed' when the new expansion isn't the finished build that was compared (answeredWith: {url, build}, its
-// getBuildFingerprint), HEAD changed, the releases to move to aren't the ones it was made for, or a newer release came
-// out (or the one it uses was retired) since.
+// (`fresh`, with its summary), the default expansion (`freshDefault`, the same way), HEAD, the default's
+// resolved-repo-updates and the latest release of each source the new expansion moved to (`latest`: [{url: the release
+// it moved to, response}]). The first that applies:
+// - 'unconfirmed' when a read failed;
+// - 'changed' when HEAD's default isn't the one the new expansion was made from, the new expansion isn't the finished
+//   build that was compared (answeredWith: {url, build}, its getBuildFingerprint), HEAD changed, the releases to move
+//   to aren't the ones it was made for, or a newer release came out (or the one it uses was retired) since;
+// - 'default' when the default expansion is being built, its last build failed, or it isn't the build that was compared
+//   (answeredWith.defaultBuild): the new expansion may still be right once the default is built and compared again.
 const statusOf = response => response?.status ?? response?.response?.status
-export const getSetDefaultRefusal = ({ defaultExpansion, expansion, answeredWith, fresh, head, repoUpdates, latest = [] }) => {
-  if([fresh, head, repoUpdates, ...latest.map(item => item.response)].some(response => statusOf(response) !== 200))
+const isBuildUnfinished = expansion => Boolean(expansion?.is_processing || expansion?.build_failed_at)
+export const getSetDefaultRefusal = ({ defaultExpansion, expansion, answeredWith, fresh, freshDefault, head, repoUpdates, latest = [] }) => {
+  if([fresh, freshDefault, head, repoUpdates, ...latest.map(item => item.response)].some(response => statusOf(response) !== 200))
     return 'unconfirmed'
   const current = fresh.data
-  const rebuilt = Boolean(current?.is_processing || current?.build_failed_at) ||
+  const rebuilt = isBuildUnfinished(current) ||
     answeredWith?.url !== expansion?.url || getBuildFingerprint(current) !== answeredWith?.build
   const madeFor = [...(expansion?.extras?.[RELEASE_EXPANSION_EXTRAS]?.releases || [])].sort()
   // the resolver skips a retired release, so a retired latest one isn't news
   const released = latest.some(({ url, response }) => response.data?.version_url === url ?
     Boolean(response.data?.retired) : !response.data?.retired)
-  const changed = rebuilt || isHeadChanged(expansion, head.data) ||
+  const otherDefault = !head.data?.expansion_url || head.data.expansion_url !== expansion?.extras?.[RELEASE_EXPANSION_EXTRAS]?.of
+  const changed = otherDefault || rebuilt || isHeadChanged(expansion, head.data) ||
     !isEqual(getTargets(defaultExpansion, repoUpdates.data), madeFor) || released
-  return changed ? 'changed' : null
+  if(changed) return 'changed'
+  const defaultRebuilt = isBuildUnfinished(freshDefault.data) ||
+    getBuildFingerprint(freshDefault.data) !== answeredWith?.defaultBuild
+  return defaultRebuilt ? 'default' : null
 }
 
 // Which of the default's repo versions carries the news of each release: the evaluated repo version of that release's

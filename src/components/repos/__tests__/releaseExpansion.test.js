@@ -88,7 +88,7 @@ test('the releases it moved to are releases only: never HEAD or an unreleased re
   assert.deepEqual(getMovedReleases(DEFAULT, expansion), [CIEL_11])
 })
 
-test('Set as default goes through the checks for every expansion made from the default, and only for those', () => {
+test('Set as default goes through the checks for every expansion made for newer releases, from whichever default', () => {
   const current = made()
   const older = made({url: 'older/', created_on: '2026-12-01T00:00:00Z'})
   assert.equal(isMadeFrom(DEFAULT, current), true)
@@ -98,10 +98,16 @@ test('Set as default goes through the checks for every expansion made from the d
   assert.equal(getSetDefaultPath(DEFAULT, current, current), 'checked')
   assert.equal(getSetDefaultPath(DEFAULT, current, null), 'refused')
   assert.equal(getSetDefaultPath(DEFAULT, older, current), 'refused')
-  // not made from it: the plain Set as default
+  // made from a default HEAD no longer has, once another is set as default, or when HEAD has none
+  const newDefault = {url: `${HEAD}expansions/CIEL-2026-12/`, default: true}
+  assert.equal(getSetDefaultPath(newDefault, current, null), 'refused')
+  assert.equal(getSetDefaultPath({url: 'another/'}, current, null), 'refused')
+  assert.equal(getSetDefaultPath(null, current, null), 'refused')
+  // one made for newer releases that is now the default has no Set as default to go through
+  assert.equal(getSetDefaultPath(current, current, null), 'plain')
+  // not made for newer releases, an old default included: the plain Set as default
   assert.equal(getSetDefaultPath(DEFAULT, {url: 'other/'}, current), 'plain')
-  assert.equal(getSetDefaultPath({url: 'another/'}, current, null), 'plain')
-  assert.equal(getSetDefaultPath(null, current, null), 'plain')
+  assert.equal(getSetDefaultPath(newDefault, {...DEFAULT, default: false}, null), 'plain')
 })
 
 test('one at a time: one made from the default still being built holds off another, out of date or not', () => {
@@ -173,16 +179,18 @@ test('the news is inside the evaluated repo version of each released source, and
 test('Set as default refuses when a read fails or anything changed since the comparison', () => {
   const expansion = made()
   const ok = data => ({status: 200, data})
-  const answeredWith = {url: expansion.url, build: getBuildFingerprint(expansion)}
+  const answeredWith = {url: expansion.url, build: getBuildFingerprint(expansion), defaultBuild: getBuildFingerprint(DEFAULT)}
+  const head = ok({...HEAD_NOW, expansion_url: DEFAULT.url})
   const reads = (overrides = {}) => ({
     defaultExpansion: DEFAULT, expansion, answeredWith,
-    fresh: ok(expansion), head: ok(HEAD_NOW), repoUpdates: ok(UPDATES),
+    fresh: ok(expansion), freshDefault: ok(DEFAULT), head, repoUpdates: ok(UPDATES),
     latest: [{url: CIEL_11, response: ok({version_url: CIEL_11, retired: false})}],
     ...overrides,
   })
   assert.equal(getSetDefaultRefusal(reads()), null)
   // a read that failed
   assert.equal(getSetDefaultRefusal(reads({head: {response: {status: 500}}})), 'unconfirmed')
+  assert.equal(getSetDefaultRefusal(reads({freshDefault: {response: {status: 500}}})), 'unconfirmed')
   assert.equal(getSetDefaultRefusal(reads({latest: [{url: CIEL_11, response: {status: 404}}]})), 'unconfirmed')
   // the new expansion rebuilt, being built, failed, or never compared
   assert.equal(getSetDefaultRefusal(reads({fresh: ok({...expansion, is_processing: true})})), 'changed')
@@ -192,13 +200,22 @@ test('Set as default refuses when a read fails or anything changed since the com
   // rebuilt since it was compared, with the same repo versions but a member more
   assert.equal(getSetDefaultRefusal(reads({fresh: ok({...expansion, summary: {...expansion.summary, active_concepts: 11}})})), 'changed')
   // HEAD changed
-  assert.equal(getSetDefaultRefusal(reads({head: ok({...HEAD_NOW, summary: {active_references: 7}})})), 'changed')
+  assert.equal(getSetDefaultRefusal(reads({head: ok({...head.data, summary: {active_references: 7}})})), 'changed')
+  // HEAD's default is no longer the one it was made from, or HEAD has none
+  assert.equal(getSetDefaultRefusal(reads({head: ok({...head.data, expansion_url: `${HEAD}expansions/other/`})})), 'changed')
+  assert.equal(getSetDefaultRefusal(reads({head: ok({...head.data, expansion_url: null})})), 'changed')
   // the releases to move to aren't the ones it was made for
   assert.equal(getSetDefaultRefusal(reads({repoUpdates: ok({[CIEL_10]: `${CIEL}2026-12/`})})), 'changed')
   // a newer release came out, or the one it uses was retired; a retired newer one isn't news
   assert.equal(getSetDefaultRefusal(reads({latest: [{url: CIEL_11, response: ok({version_url: `${CIEL}2026-12/`})}]})), 'changed')
   assert.equal(getSetDefaultRefusal(reads({latest: [{url: CIEL_11, response: ok({version_url: CIEL_11, retired: true})}]})), 'changed')
   assert.equal(getSetDefaultRefusal(reads({latest: [{url: CIEL_11, response: ok({version_url: `${CIEL}2026-12/`, retired: true})}]})), null)
+  // the default expansion is being built, its last build failed, or it was rebuilt since the comparison
+  assert.equal(getSetDefaultRefusal(reads({freshDefault: ok({...DEFAULT, is_processing: true})})), 'default')
+  assert.equal(getSetDefaultRefusal(reads({freshDefault: ok({...DEFAULT, build_failed_at: '2026-12-03'})})), 'default')
+  assert.equal(getSetDefaultRefusal(reads({freshDefault: ok({...DEFAULT, summary: {active_concepts: 9}})})), 'default')
+  // something about the new expansion itself goes first: it isn't offered any more
+  assert.equal(getSetDefaultRefusal(reads({freshDefault: ok({...DEFAULT, is_processing: true}), answeredWith: null})), 'changed')
 })
 
 test('every string about a new expansion for newer releases is in each language', async () => {

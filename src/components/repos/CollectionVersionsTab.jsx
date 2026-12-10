@@ -587,7 +587,8 @@ const CollectionVersionsTab = ({
     repoUpdates: headDefault ? repoUpdatesByExpansion[headDefault.url] : null,
     versionURL: headRow ? getVersionEndpoint(headRow) : '',
     head: headRow,
-    canEdit: hasAccess,
+    // with the marks off, none of this shows, and every Set as default is the tab's own
+    canEdit: showMarks && hasAccess,
     markAsks: headMark?.action === NEW_EXPANSION,
     lock: headLock,
     pending: headNotices.pending,
@@ -800,10 +801,12 @@ const CollectionVersionsTab = ({
     return showMarks ? items.filter(item => item.key !== 'manage-expansions') : items;
   };
 
-  // What a newer release adds to an expansion's menu: on HEAD's default, the new expansion with it; on that new
-  // expansion, Compare with the default expansion, and Set as default with its checks once it's compared; on any other
-  // made from the default (out of date, found out of date, or an older one), a Set as default that refuses
-  const getReleaseMenu = expansion => {
+  // What a newer release adds to the menu of one of HEAD's expansions: on HEAD's default, the new expansion with it; on
+  // that new expansion, Compare with the default expansion, and Set as default with its checks once it's compared; on
+  // any other made for newer releases, from whichever default, a Set as default that refuses. Both wait while the page
+  // knows HEAD or its default is being built.
+  const getReleaseMenu = (expansion, version) => {
+    if (!isHeadVersion(version)) return {};
     if (headDefault && expansion.url === headDefault.url) {
       const action = getNewExpansionAction(t, release);
       const building = ['creating', 'running'].includes(release.phase);
@@ -817,7 +820,11 @@ const CollectionVersionsTab = ({
     }
     const path = release.setDefaultPath?.(expansion);
     if (path === 'refused')
-      return { setDefaultItem: { label: t('repo.set_as_default'), lock: lockFor('editExpansions'), onClick: release.refuseSetDefault } };
+      return { setDefaultItem: {
+        label: t('repo.set_as_default'), disabled: headProcessing,
+        tooltip: headProcessing ? t('repo.action_disabled_while_processing') : undefined,
+        lock: lockFor('editExpansions'), onClick: release.refuseSetDefault
+      } };
     if (path !== 'checked') return {};
     const compared = release.phase === 'answered';
     const failed = release.phase === 'failed';
@@ -848,7 +855,7 @@ const CollectionVersionsTab = ({
       t, expansion, hasAccess, lockFor,
       processing: isExpansionProcessing(expansion) || isVersionProcessing(version) || getExpansionProcessingState(expansion) === 'processing',
       getReindexWip: contentType => reindexWip[getReindexKey(expansion.url, contentType)],
-      ...(hasAccess ? getReleaseMenu(expansion) : {}),
+      ...(hasAccess ? getReleaseMenu(expansion, version) : {}),
       on: {
         setDefault: () => onMarkExpansionDefault(version, expansion),
         createSimilar: () => {
