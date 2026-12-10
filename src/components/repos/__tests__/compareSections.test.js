@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { loadComponent, loadModule } from '../../../common/__tests__/loadComponent.js'
 
 const {
-  diffOrder, getFilters, getDefaultSelected, hasNoChanges, getFieldOrder, getChangeLabel
+  diffOrder, getFilters, getDefaultSelected, hasNoChanges, getFieldOrder, getChangeLabel, getRows
 } = loadModule('components/repos/VersionResourcesComparison')
 const DiffFilterList = loadComponent('components/repos/DiffFilterList')
 
@@ -23,7 +23,7 @@ const currentAPI = counts({new: 2, removed: 0, changed_total: 1, changed_retired
 const renderFilters = changelog => {
   const filters = getFilters(changelog, 'concepts')
   return renderToStaticMarkup(createElement(DiffFilterList, {
-    fieldOrder: getFieldOrder(changelog, filters), filterDefinitions: {}, counts: filters, selected: [], onChange: () => {}
+    fieldOrder: getFieldOrder(filters), filterDefinitions: {}, counts: filters, selected: [], onChange: () => {}
   }))
 }
 
@@ -36,13 +36,15 @@ test('when unretired codes are the only change, the list opens on them', () => {
   assert.equal(filters.changed_unretired, 2)
   assert.equal(getDefaultSelected(filters), 'changed_unretired')
   assert.equal(hasNoChanges(filters), false)
-  assert.ok(getFieldOrder(unretiredOnly, filters).includes('changed_unretired'))
+  assert.ok(getFieldOrder(filters).includes('changed_unretired'))
+  const rows = getRows(unretiredOnly, 'concepts', [getDefaultSelected(filters)], [])
+  assert.deepEqual(rows.map(row => [row.id, getChangeLabel(row.section, row.change)]), [['A', 'Unretired'], ['B', 'Unretired']])
 })
 
 test('with an API that has no unretired count, Compare is as it was', () => {
   const filters = getFilters(currentAPI, 'concepts')
   assert.equal('changed_unretired' in filters, false)
-  assert.deepEqual(getFieldOrder(currentAPI, filters), OLD_ORDER)
+  assert.deepEqual(getFieldOrder(filters), OLD_ORDER)
   assert.equal(getDefaultSelected(filters), 'new')
   // a missing count is never taken for one above zero
   assert.equal(getDefaultSelected(getFilters(counts({new: 0, changed_retired: 0, changed_major: 3}), 'concepts')), 'changed_major')
@@ -57,8 +59,9 @@ test('the Unretired filter shows its count', () => {
   assert.equal(markup.includes('NaN'), false)
 })
 
-test('the filters are all there while the comparison loads', () => {
-  assert.deepEqual(getFieldOrder(false, {}), diffOrder)
+test('until a response counts unretired codes, there is no Unretired filter', () => {
+  // loading, or queued by an API that may not count them
+  assert.deepEqual(getFieldOrder({}), OLD_ORDER)
 })
 
 test('a comparison with no changes says so', () => {

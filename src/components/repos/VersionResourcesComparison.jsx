@@ -83,9 +83,23 @@ export const getDefaultSelected = filters => diffOrder.find(field => get(filters
 
 export const hasNoChanges = filters => Object.values(filters).every(count => !count)
 
-// An API that has no Unretired count counts an unretired code as new: then show no Unretired filter
-export const getFieldOrder = (changelog, filters) =>
-  changelog && !has(filters, 'changed_unretired') ? without(diffOrder, 'changed_unretired') : diffOrder
+// An API that has no Unretired count counts an unretired code as new: show the filter only once a response counts it
+export const getFieldOrder = filters =>
+  has(filters, 'changed_unretired') ? diffOrder : without(diffOrder, 'changed_unretired')
+
+// The table's rows: each change of the selected sections, and the mappings of those expanded
+export const getRows = (changelog, resource, selected, expanded) => {
+  let items = []
+  map(selected, section => {
+    map(changelog?.[resource]?.[section], (change, id) => {
+      const mappingChangesKeys = keys(change?.mappings || {})
+      items.push({type: 'main', id, section, change, mappingChangesKeys})
+      if(expanded?.includes(id) && mappingChangesKeys.length > 0)
+        items.push({type: 'detail', id, section, change, mappingChangesKeys})
+    })
+  })
+  return items
+}
 
 const ROW_SKELETON_COUNT = 4
 
@@ -177,20 +191,10 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
     getBaseURLs(changelog, expansion1?.url, expansion2?.url) :
     getBaseURLs(changelog, version1?.version_url, version2?.version_url)
 
-  const flatItems = React.useMemo(() => {
-    if(!changelog || !resource)
-      return []
-    let items = []
-    map(selected, section => {
-      map(changelog[resource]?.[section], (change, id) => {
-        const mappingChangesKeys = keys(change?.mappings || {})
-        items.push({type: 'main', id, section, change, mappingChangesKeys})
-        if(expanded?.includes(id) && mappingChangesKeys.length > 0)
-          items.push({type: 'detail', id, section, change, mappingChangesKeys})
-      })
-    })
-    return items
-  }, [selected, changelog, expanded, resource])
+  const flatItems = React.useMemo(
+    () => changelog && resource ? getRows(changelog, resource, selected, expanded) : [],
+    [selected, changelog, expanded, resource]
+  )
 
   const fixedHeaderContent = () => (
     <TableRow>
@@ -331,7 +335,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
       <>
         <div className='col-xs-3 split' style={{width: '250px', padding: '0 8px', height: 'calc(var(--app-height) - 175px)', overflow: 'auto', borderRight: '0.3px solid', borderColor: COLORS.surface.n90}}>
           <DiffFilterList
-            fieldOrder={getFieldOrder(changelog, filters)}
+            fieldOrder={getFieldOrder(filters)}
             filterDefinitions={sections}
             counts={filters}
             selected={selected}
