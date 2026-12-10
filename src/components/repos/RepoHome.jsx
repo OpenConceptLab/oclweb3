@@ -24,6 +24,7 @@ import { WHITE } from '../../common/colors';
 
 import { OperationsContext } from '../app/LayoutContext';
 import CommonTabs from '../common/CommonTabs';
+import useTabsFit from '../common/useTabsFit';
 import Search from '../search/Search';
 import useDefaultFiltersOpen from '../../hooks/useDefaultFiltersOpen';
 import DeleteEntityDialog from '../common/DeleteEntityDialog'
@@ -126,8 +127,9 @@ const RepoHome = () => {
   const [releaseTarget, setReleaseTarget] = React.useState(false)
   // On a narrow screen the summary would leave the tab too little room, so it starts closed there
   const isWide = useMediaQuery(theme => theme.breakpoints.up('md'), {noSsr: true}) // eslint-disable-line spellcheck/spell-checker
-  // on a phone the tabs are wider than the strip, so it scrolls instead of cutting off the last tabs
-  const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'))
+  // when the tabs can't share the strip's width without cutting off a label, the strip scrolls instead,
+  // with no arrows: one would sit beside the summary's own toggle
+  const [tabStripRef, tabsFit] = useTabsFit(tabs)
   const [showSummary, setShowSummary] = React.useState(isWide)
   const [addReferencesOpen, setAddReferencesOpen] = React.useState(false)
   const [searchReloadKey, setSearchReloadKey] = React.useState(0)
@@ -721,8 +723,8 @@ const RepoHome = () => {
                 releaseWait={releaseWait}
                 onActionsOpen={refreshDefaultProcessing}
               />
-              <div className='padding-0 col-xs-12' style={{width: isSplitView ? '100%' : (showSummary ? 'calc(100% - 272px)' : 'calc(100% - 12px)')}}>
-                <CommonTabs TABS={tabs} value={tab} onChange={onTabChange} {...(isPhone && {variant: 'scrollable'})} />
+              <div ref={tabStripRef} className='padding-0 col-xs-12' style={{width: isSplitView ? '100%' : (showSummary ? 'calc(100% - 272px)' : 'calc(100% - 12px)')}}>
+                <CommonTabs TABS={tabs} value={tab} onChange={onTabChange} {...(!tabsFit && {variant: 'scrollable', scrollButtons: false})} />
                 {
                   repo?.id && requiresExpansionSelection && !canRenderSearch &&
                     <div style={{padding: '12px 16px', borderBottom: '1px solid rgba(224, 224, 224, 1)', minHeight: '56px', display: 'flex', alignItems: 'center'}}>
