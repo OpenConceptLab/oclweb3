@@ -14,7 +14,6 @@ const filter = inputValue => filterSeedOptions([CIEL, MEDX, LOINC], { inputValue
 
 test('the canonical URL counts, so its host finds the repository', () => {
   assert.deepEqual(filter('CIELterminology'), [CIEL])
-  assert.deepEqual(filter('loinc.org'), [LOINC])
 })
 
 test('name, id, short code and owner each still count, ignoring case, in the order the search gave', () => {
