@@ -45,6 +45,8 @@ test('with an API that has no unretired count, Compare is as it was', () => {
   const filters = getFilters(currentAPI, 'concepts')
   assert.equal('changed_unretired' in filters, false)
   assert.deepEqual(getFieldOrder(filters), OLD_ORDER)
+  // nor while a response is loading, or queued by an API that may not count them
+  assert.deepEqual(getFieldOrder({}), OLD_ORDER)
   assert.equal(getDefaultSelected(filters), 'new')
   // a missing count is never taken for one above zero
   assert.equal(getDefaultSelected(getFilters(counts({new: 0, changed_retired: 0, changed_major: 3}), 'concepts')), 'changed_major')
@@ -57,11 +59,6 @@ test('the Unretired filter shows its count', () => {
   const markup = renderFilters(unretiredOnly)
   assert.match(markup, /diff-filter-checkbox-changed_unretired.*?>2</)
   assert.equal(markup.includes('NaN'), false)
-})
-
-test('until a response counts unretired codes, there is no Unretired filter', () => {
-  // loading, or queued by an API that may not count them
-  assert.deepEqual(getFieldOrder({}), OLD_ORDER)
 })
 
 test('a comparison with no changes says so', () => {

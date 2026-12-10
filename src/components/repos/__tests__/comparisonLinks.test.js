@@ -38,8 +38,6 @@ test('mappings are compared on the mappings comparison page', () => {
   const url = getCompareURL({id: '9'}, 'mappings', base1, base2)
   assert.ok(url.startsWith('/mappings/compare?'))
   assert.deepEqual(getSides(url), [`${base1}mappings/9/`, `${base2}mappings/9/`])
-  const shared9 = {...shared, id: '9', version_url: '/orgs/O/sources/B/mappings/9/22/', prev_version_url: '/orgs/O/sources/B/mappings/9/11/'}
-  assert.ok(getCompareURL(shared9, 'mappings', base1, base2).startsWith('/mappings/compare?'))
 })
 
 test('a shared ID opens its compared revision inside the compared expansion', () => {

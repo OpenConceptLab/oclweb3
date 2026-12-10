@@ -23,7 +23,6 @@ import startCase from 'lodash/startCase'
 import map from 'lodash/map'
 import keys from 'lodash/keys'
 import without from 'lodash/without'
-import has from 'lodash/has'
 
 import APIService from '../../services/APIService'
 import GAService from '../../services/GAService'
@@ -68,9 +67,6 @@ export const getChangeLabel = (section, change, mappingChangesKeys = []) => {
   return change?.retired && ['new', 'removed'].includes(section) ? `${label} (retired)` : label
 }
 
-// Rows with an older and a newer revision of the same member
-const COMPARED_SECTIONS = ['changed_retired', 'changed_unretired', 'changed_major', 'changed_minor']
-
 export const getFilters = (data, resource) => {
   let filters = {}
   forEach(get(data?.meta?.diff, resource), (count, field) => field !== 'changed_total' ? filters[field] = count : null)
@@ -85,7 +81,7 @@ export const hasNoChanges = filters => Object.values(filters).every(count => !co
 
 // An API that has no Unretired count counts an unretired code as new: show the filter only once a response counts it
 export const getFieldOrder = filters =>
-  has(filters, 'changed_unretired') ? diffOrder : without(diffOrder, 'changed_unretired')
+  'changed_unretired' in filters ? diffOrder : without(diffOrder, 'changed_unretired')
 
 // The table's rows: each change of the selected sections, and the mappings of those expanded
 export const getRows = (changelog, resource, selected, expanded) => {
@@ -261,7 +257,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
 
     const isExpanded = expanded?.includes(id)
     const sourceLabel = getSourceLabel(change)
-    const compareURL = COMPARED_SECTIONS.includes(section) &&
+    const compareURL = ['changed_retired', 'changed_unretired', 'changed_major', 'changed_minor'].includes(section) &&
       getCompareURL(change, resource, ...baseURLs)
     return (
       <React.Fragment>
