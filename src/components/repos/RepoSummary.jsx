@@ -116,7 +116,7 @@ const RepoSummary = ({ repo, summary, failed, show, onShow }) => {
 
   return (
     <div className='col-xs-12 padding-0'>
-      <IconButton size='small' onClick={onShow} sx={show ? {marginLeft: '-28px', marginTop: '-4px', ...buttonSx} : {marginLeft: '-12px', marginTop: '12px', ...buttonSx}}>
+      <IconButton size='small' onClick={onShow} aria-label={t('common.summary')} aria-expanded={show} sx={show ? {marginLeft: '-28px', marginTop: '-4px', ...buttonSx} : {marginLeft: '-12px', marginTop: '12px', ...buttonSx}}>
     {show ? <HideIcon sx={{fontSize: '12px'}} /> : <HideIcon sx={{fontSize: '12px', transform: 'rotate(180deg)'}} />}
         </IconButton>
       <div style={{display: show ? undefined : 'none', marginTop: '-27px'}}>
