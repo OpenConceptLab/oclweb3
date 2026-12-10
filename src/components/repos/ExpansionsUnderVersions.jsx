@@ -133,7 +133,7 @@ const PhoneLayout = ({ ctx, versions }) => (
 const ExpansionsUnderVersions = ({ ctx, versions }) => {
   const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'))
   return (
-    <TableContainer data-layout='c1' sx={{ flex: 1, minHeight: 0, overflowX: isPhone ? 'hidden' : 'auto' }}>
+    <TableContainer data-layout='expansions-under-versions' sx={{ flex: 1, minHeight: 0, overflowX: isPhone ? 'hidden' : 'auto' }}>
       {isPhone ? <PhoneLayout ctx={ctx} versions={versions} /> : <DesktopLayout ctx={ctx} versions={versions} />}
     </TableContainer>
   )
