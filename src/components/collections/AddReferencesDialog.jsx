@@ -30,6 +30,7 @@ import ReferenceOutcomes from '../common/ReferenceOutcomes'
 import { groupReferenceResults } from '../common/referenceResults'
 import { getAddOutcomes, formatAddSummary, getAddDetail } from '../common/referenceOutcomeUtils'
 import { showRefusalNotice } from '../common/LimitNotice'
+import { getErrorBodyDetail } from '../../common/utils'
 import ReferenceVersionHint from './ReferenceVersionHint'
 import { getReferenceBasePath, getExpressionToSeed } from './referenceExpression'
 
@@ -236,7 +237,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
           setResults('pending')
           if (onSuccess) onSuccess()
         } else if (!showRefusalNotice(response)) {
-          setError((response?.detail || response?.error) || t('common.something_went_wrong'))
+          setError(getErrorBodyDetail(response) || t('common.something_went_wrong'))
         }
       })
       .catch(() => {
@@ -470,7 +471,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
           </Box>
         )}
         {/* Request error */}
-        {error && <Alert severity="error">{error}</Alert>}
+        {error && <Alert severity="error" sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{error}</Alert>}
         {/* Results */}
         {hasResults && (
           <Box>
