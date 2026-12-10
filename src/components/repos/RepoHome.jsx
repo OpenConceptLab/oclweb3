@@ -127,7 +127,7 @@ const RepoHome = () => {
   // On a narrow screen the summary would leave the tab too little room, so it starts closed there
   const isWide = useMediaQuery(theme => theme.breakpoints.up('md'), {noSsr: true}) // eslint-disable-line spellcheck/spell-checker
   // on a phone the tabs are wider than the strip, so it scrolls instead of cutting off the last tabs
-  const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'), {noSsr: true}) // eslint-disable-line spellcheck/spell-checker
+  const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'))
   const [showSummary, setShowSummary] = React.useState(isWide)
   const [addReferencesOpen, setAddReferencesOpen] = React.useState(false)
   const [searchReloadKey, setSearchReloadKey] = React.useState(0)
