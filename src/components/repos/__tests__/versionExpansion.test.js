@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 const {
-  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload, getExpansionURLPayload, createWaitsForExpansion } = await import('../versionExpansion.js')
+  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload, getExpansionURLPayload, createWaitsForExpansion,
+  getReferencesFromChoices, getReferencesFromPayload } = await import('../versionExpansion.js')
 
 const create = {edit: false, isCollection: true}
 const head = '/orgs/MyOrg/collections/MyCollection/HEAD/expansions/autoexpand-HEAD/'
@@ -72,4 +73,29 @@ test('a new collection version that builds an expansion is released once that is
   // an edit (the page says when it waits), and a source version, don't wait here
   assert.equal(waits({edit: true}), false)
   assert.equal(waits({isCollection: false}), false)
+})
+
+test('copying an older version\'s references offers lock when that version has an expansion, whatever HEAD has', () => {
+  const v1 = {id: 'v1', expansion_url: '/orgs/MyOrg/collections/MyCollection/v1/expansions/autoexpand-v1/'}
+  assert.deepEqual(getExpansionChoices({...create, lockToggle: true, headExpansionURL: null, referencesFrom: v1}), ['lock', 'latest', 'none'])
+  assert.deepEqual(getExpansionChoices({...create, lockToggle: true, headExpansionURL: head, referencesFrom: {id: 'v0', expansion_url: null}}), ['latest', 'none'])
+  assert.deepEqual(getExpansionChoices({...create, lockToggle: false, headExpansionURL: head, referencesFrom: v1}), ['latest', 'none'])
+  assert.equal(getDefaultExpansion({...create, lockToggle: true, headExpansionURL: null, referencesFrom: v1}), 'lock')
+})
+
+test('the versions to copy references from leave out HEAD, inactive versions and those still being built, newest first', () => {
+  const versions = [
+    {id: 'HEAD', created_at: '2026-12-01'},
+    {id: 'v1', created_at: '2026-01-01'},
+    {id: 'v2', created_at: '2026-06-01'},
+    {id: 'v3', created_at: '2026-07-01', is_processing: true},
+    {id: 'v4', created_at: '2026-08-01', is_active: false},
+  ]
+  assert.deepEqual(getReferencesFromChoices(versions).map(version => version.id), ['v2', 'v1'])
+  assert.deepEqual(getReferencesFromChoices(undefined), [])
+})
+
+test('the references choice is sent only for an older version', () => {
+  assert.deepEqual(getReferencesFromPayload(null), {})
+  assert.deepEqual(getReferencesFromPayload({id: 'v1'}), {references_from: 'v1'})
 })

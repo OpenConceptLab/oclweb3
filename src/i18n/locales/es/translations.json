@@ -616,7 +616,11 @@
         "latest": "Evaluar desde cero",
         "latest_help": "Evalúa de nuevo todas las referencias. Las referencias sin versión usan la última versión publicada de cada repositorio, o su HEAD si no tiene ninguna.",
         "none": "Sin expansión",
-        "none_help": "Crea la versión sin expansión. Puede agregar una más tarde."
+        "none_help": "Crea la versión sin expansión. Puede agregar una más tarde.",
+        "references_from": "Referencias de",
+        "references_from_help": "La versión cuyas referencias copia esta versión. Por defecto, las de HEAD; las de una versión anterior permiten rehacer esa versión sin los cambios posteriores de HEAD. Ninguna de las dos versiones cambia.",
+        "lock_from": "Copiar los parámetros de {{version}}",
+        "lock_from_help": "Usa los parámetros de expansión de {{version}}, incluidas las versiones que usa su expansión, para que los miembros de esta versión coincidan con los de {{version}}, aunque una versión que usó esté retirada."
       }
     },
     "repo_version": "Versión del repositorio",

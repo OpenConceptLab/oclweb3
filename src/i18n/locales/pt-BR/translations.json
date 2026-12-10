@@ -843,7 +843,11 @@
         "latest": "Avaliar do zero",
         "latest_help": "Avalia todas as referências novamente. Referências sem versão usam a versão publicada mais recente de cada repositório, ou o HEAD se não houver nenhuma.",
         "none": "Sem expansão",
-        "none_help": "Cria a versão sem expansão. Você pode adicionar uma depois."
+        "none_help": "Cria a versão sem expansão. Você pode adicionar uma depois.",
+        "references_from": "Referências de",
+        "references_from_help": "A versão cujas referências esta versão copia. Por padrão, as do HEAD; as de uma versão anterior permitem refazer essa versão sem as mudanças posteriores do HEAD. Nenhuma das duas versões muda.",
+        "lock_from": "Copiar os parâmetros de {{version}}",
+        "lock_from_help": "Usa os parâmetros de expansão de {{version}}, incluindo as versões usadas pela sua expansão, para que os membros desta versão correspondam aos de {{version}}, mesmo que uma versão usada esteja aposentada."
       },
       "update_dialog": {
         "title": "Atualizar {{resourceType}}: {{resourceId}}",
