@@ -310,22 +310,29 @@ export const refreshCurrentUserCache = (callback, onFailure) => {
   });
 }
 
+const isReasonsByKey = detail => {
+  const reasons = Object.values(detail)
+  return reasons.length > 0 && reasons.every(reason => reason && typeof reason === 'object' && !Array.isArray(reason))
+}
+
 const normalizeErrorDetail = detail => {
   if(Array.isArray(detail))
     return detail.join(' ')
+  // A body keyed by what was refused, as {expression: {filter: [why]}}: a line for each, with its key
+  if(detail && typeof detail === 'object' && isReasonsByKey(detail))
+    return Object.entries(detail).map(([key, reason]) => `${key}: ${normalizeErrorDetail(reason)}`).join('\n')
   if(detail && typeof detail === 'object')
     return Object.values(detail).flat().join(' ')
   return detail
 }
 
+const getBodyReason = data => data?.detail || data?.error || data?.__all__ || data
+
 // The reason an API request failed, from whichever field the API put it in, as text
-export const getErrorDetail = response => normalizeErrorDetail(
-  response?.response?.data?.detail ||
-  response?.response?.data?.error ||
-  response?.response?.data?.__all__ ||
-  response?.response?.data ||
-  response?.message
-)
+export const getErrorDetail = response => normalizeErrorDetail(getBodyReason(response?.response?.data) || response?.message)
+
+// The reason in the body of a refused request, as text; none for a body the API didn't write as JSON
+export const getErrorBodyDetail = body => isObject(body) ? normalizeErrorDetail(getBodyReason(body)) : undefined
 
 export const replaceCurrentUserCacheWith = data => localStorage.setItem('user', JSON.stringify(data));
 
