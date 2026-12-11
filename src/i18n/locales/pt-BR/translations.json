@@ -934,6 +934,7 @@
     "select_different_version_or_expansion": "Esta versão e expansão são idênticas em ambos os lados. Escolha uma expansão ou versão diferente para ver uma comparação.",
     "select_different_version": "Esta versão é idêntica em ambos os lados. Escolha uma versão diferente para ver uma comparação.",
     "no_content_differences": "Nenhuma diferença foi encontrada entre estas duas versões.",
+    "mapping_listed_under_concept": "Também listado sob o conceito {{concept}} na aba Conceitos",
     "properties_filters_subheader": "Propriedades do repositório",
     "additional_metadata_filters_subheader": "Metadados adicionais",
     "stage_seeded_concepts": "Conceitos semeados",
