@@ -20,6 +20,22 @@ const BOOLEAN_PARAMETERS = ['activeOnly']
 
 const withoutSlash = url => String(url || '').replace(/\/+$/, '')
 
+// The keys an expansion stores (oclapi2's default_expansion_parameters): a create refuses any other
+export const STORED_PARAMETERS = [
+  'filter', 'date', 'count', 'offset', 'includeDesignations', 'activeOnly', 'includeDefinition', 'excludeNested',
+  'excludeNotForUI', 'excludePostCoordinated', 'exclude-system', 'system-version', 'check-system-version', 'force-system-version',
+]
+// Stored parameters as the API reads them: spaces dropped from their keys (a key written without them wins), and only
+// the keys it stores
+const normalize = parameters => {
+  const normalized = {}
+  Object.entries(parameters || {}).forEach(([key, value]) => {
+    const name = String(key).replace(/ /g, '')
+    if(STORED_PARAMETERS.includes(name) && (!(name in normalized) || name === key)) normalized[name] = value
+  })
+  return normalized
+}
+
 // A list parameter's entries, from what the API stores (comma-separated) or what the screen holds (one per line)
 export const getEntries = value => (Array.isArray(value) ? value : String(value || '').split(/[,\n]/))
   .map(entry => String(entry).trim()).filter(Boolean)
@@ -38,7 +54,7 @@ const toFields = (parameters = {}) => Object.fromEntries(SHOWN_PARAMETERS.map(na
 // The parameters a preset starts from, as the screen shows them, with `hidden`: the stored parameters the screen
 // doesn't show, sent as they are
 export const getPresetParameters = (preset, base) => {
-  const stored = base?.parameters && typeof base.parameters === 'object' ? base.parameters : {}
+  const stored = base?.parameters && typeof base.parameters === 'object' ? normalize(base.parameters) : {}
   const hidden = Object.fromEntries(Object.entries(stored).filter(([name]) => !SHOWN_PARAMETERS.includes(name)))
   if(!base) return { fields: toFields({}), hidden: {} }
   if(preset === LATEST) return { fields: toFields({ ...stored, [SYSTEM_VERSION]: '' }), hidden }
@@ -69,7 +85,7 @@ export const getCreatePayload = ({ mnemonic, canonicalURL, fields = {}, hidden =
       else delete parameters[name]
       return
     }
-    const text = name === SYSTEM_VERSION || name === 'exclude-system' ? getEntries(value).join(',') : String(value ?? '').trim()
+    const text = [SYSTEM_VERSION, 'exclude-system', 'date'].includes(name) ? getEntries(value).join(',') : String(value ?? '').trim()
     if(text) parameters[name] = text
     else delete parameters[name]
   })
@@ -101,11 +117,21 @@ export const getPinnedRepoVersions = value => getEntries(value).map(entry => {
 // Whether a create from these goes through the new expansion for newer releases (useReleaseExpansion), so it's
 // compared with the default and set as default through its checks: on HEAD, from HEAD's default, with latest and no
 // repo version named (one named isn't the releases it'd be tagged with), while there's news of newer releases
-export const isReleaseCreate = ({ isHead, base, headDefault, preset, pinned, release }) => Boolean(
-  isHead && base?.url && headDefault?.url && base.url === headDefault.url && preset === LATEST && !pinned &&
-  release?.news?.releases?.length
+export const isLatestFromHeadDefault = ({ isHead, base, headDefault, preset, pinned }) => Boolean(
+  isHead && base?.url && headDefault?.url && base.url === headDefault.url && preset === LATEST && !pinned
 )
+export const isReleaseCreate = args => isLatestFromHeadDefault(args) && Boolean(args.release?.news?.releases?.length)
 
 // Whether the date parameter is one OCL can apply: YYYY, YYYY-MM, YYYY-MM-DD, or a date and time; several comma-separated
 const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01])([T ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?)?)?$/
-export const isValidDate = value => getEntries(value).every(entry => DATE.test(entry))
+// a day that exists in its month (no February 30), and a time Date can read
+const isRealDay = entry => {
+  const [year, month, day] = entry.slice(0, 10).split('-').map(Number)
+  if(!day) return true
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day && (entry.length <= 10 || !isNaN(Date.parse(entry.replace(' ', 'T'))))
+}
+export const isValidDate = value => getEntries(value).every(entry => DATE.test(entry) && isRealDay(entry))
+
+// An ID the API takes: letters, digits, and - . _ @
+export const isValidID = value => /^[a-zA-Z0-9\-._@]+$/.test(String(value || '').trim())

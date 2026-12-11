@@ -1404,7 +1404,10 @@
       "canonical_url": "URL canônica",
       "id_required": "O ID é obrigatório",
       "created": "Expansão criada.",
-      "date_invalid": "Use AAAA, AAAA-MM ou AAAA-MM-DD."
+      "date_invalid": "Use AAAA, AAAA-MM ou AAAA-MM-DD.",
+      "id_invalid": "Use apenas letras, dígitos e - . _ @.",
+      "checking_releases": "Um momento: o OCL está verificando se há publicações mais recentes.",
+      "waits_for_expansions": "Um momento: as expansões desta versão estão sendo lidas."
     }
   },
   "org": {

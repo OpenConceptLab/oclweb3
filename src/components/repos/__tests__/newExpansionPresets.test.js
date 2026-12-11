@@ -5,7 +5,7 @@ import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 const {
   LATEST, MATCH, SAME, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getPresets, getResolvedPins, getSuggestedID,
-  isPresetUnchanged, isReleaseCreate, isValidDate,
+  isPresetUnchanged, isReleaseCreate, isValidDate, isValidID,
 } = loadModule('components/repos/newExpansionPresets')
 
 const CIEL_10 = '/orgs/CIEL/sources/CIEL/2026-10/'
@@ -80,4 +80,15 @@ test('a repo version named in Latest makes it a plain create, and the date takes
   assert.equal(isValidDate('2026, 2026-11, 2026-11-25, 2026-11-25T10:00:00Z'), true)
   assert.equal(isValidDate('yesterday'), false)
   assert.equal(isValidDate('2026-13'), false)
+})
+
+test('second review: stored keys as the API reads them, real days, and IDs the API takes', () => {
+  const legacy = {...BASE, parameters: {'system - version': CIEL_10, unknownKey: 1, activeOnly: true}}
+  // the key with spaces is system-version: Latest clears it rather than passing it on hidden; an unknown key isn't sent
+  assert.deepEqual(getPresetParameters(LATEST, legacy).hidden, {})
+  assert.equal(getPresetParameters(SAME, legacy).fields['system-version'], CIEL_10)
+  assert.equal(isValidDate('2026-02-30'), false)
+  assert.equal(isValidDate('2026-02-28T10:00:00Z'), true)
+  assert.equal(isValidID('my expansion'), false)
+  assert.equal(isValidID('CIEL-2026-11_v.2@x'), true)
 })

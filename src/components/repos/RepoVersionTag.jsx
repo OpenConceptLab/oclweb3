@@ -43,7 +43,8 @@ const RepoVersionTag = ({ item, news }) => {
   const words = news || {
     statement: t(`repo.repo_version_kind.${kind}_statement`, { repo, version: versionName, ...UNESCAPED }),
     // an evaluated one the parameters name (system-version) stays in a new expansion with the same parameters
-    line: t(`repo.repo_version_kind.${kind === 'evaluated' && item.lock === 'kept' ? 'evaluated_named' : kind}_line`, { repo, ...UNESCAPED }),
+    // (sources only: system-version doesn't reach a collection version)
+    line: t(`repo.repo_version_kind.${kind === 'evaluated' && item.lock === 'kept' && !String(version.version_url || version.url).includes('/collections/') ? 'evaluated_named' : kind}_line`, { repo, ...UNESCAPED }),
   }
   // where the chip itself leads (BaseEntityChip's href)
   const href = version.version_url || version.url

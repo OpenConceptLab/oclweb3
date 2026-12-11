@@ -930,7 +930,10 @@
       "canonical_url": "规范 URL",
       "id_required": "ID 为必填项",
       "created": "扩展已创建。",
-      "date_invalid": "请使用 YYYY、YYYY-MM 或 YYYY-MM-DD。"
+      "date_invalid": "请使用 YYYY、YYYY-MM 或 YYYY-MM-DD。",
+      "id_invalid": "只能使用字母、数字和 - . _ @。",
+      "checking_releases": "请稍候：OCL 正在检查更新的发布版本。",
+      "waits_for_expansions": "请稍候：正在读取此版本的扩展。"
     }
   },
   "org": {

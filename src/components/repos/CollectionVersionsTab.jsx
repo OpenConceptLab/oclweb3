@@ -53,7 +53,7 @@ import DeleteEntityDialog from '../common/DeleteEntityDialog';
 import EntityAttributesDialog from '../common/EntityAttributesDialog';
 import ExpansionForm from './ExpansionForm';
 import NewExpansion from './NewExpansion';
-import { LATEST, SAME, isReleaseCreate } from './newExpansionPresets';
+import { LATEST, SAME, isLatestFromHeadDefault, isReleaseCreate } from './newExpansionPresets';
 import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionsUnderVersions from './ExpansionsUnderVersions';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
@@ -638,8 +638,6 @@ const CollectionVersionsTab = ({
   // Every "New Expansion…" opens the New Expansion screen, from the version it's for and the expansion its preset starts
   // from (none: the latest released versions, from no parameters). With the marks off, it's the expansion form as before.
   const openNewExpansion = (version, base = null, preset = LATEST) => {
-    if (base && preset === SAME)
-      GAService.recordActionEvent('Expansion', 'create_similar_expansion', base.mnemonic || base.url, { expansion: base.url });
     // the old form starts blank, but for Create similar
     if (!showMarks) return setExpansionFormState({ open: true, version, copyFrom: preset === SAME ? base : null });
     setNewExpansionState({ open: true, version, start: { base, preset } });
@@ -651,6 +649,10 @@ const CollectionVersionsTab = ({
     isHead: isHeadVersion(newExpansionState.version), base, headDefault, preset, pinned, release
   });
   const getReleaseWait = choice => {
+    // whether there's news isn't known until HEAD's default's newer releases are read: it waits for them
+    const isHead = isHeadVersion(newExpansionState.version);
+    if (headDefault && repoUpdatesByExpansion[headDefault.url] === undefined && isLatestFromHeadDefault({ ...choice, isHead, headDefault }))
+      return t('repo.new_expansion_screen.checking_releases');
     if (!isReleaseChoice(choice) || release.canCreate) return null;
     if (release.phase === 'answered')
       return t('repo.release_expansion.news_made', { mnemonic: release.expansion?.mnemonic, interpolation: { escapeValue: false } });
@@ -829,8 +831,14 @@ const CollectionVersionsTab = ({
         remove: onDeleteVersion
       }
     });
-    // with every expansion listed under its version, there are none to show or hide
-    return showMarks ? items.filter(item => item.key !== 'manage-expansions') : items;
+    // with every expansion listed under its version, there are none to show or hide; New Expansion… starts from the
+    // version's default, so it waits until that's read (or says it couldn't be)
+    if (!showMarks) return items;
+    const waitsForDefault = Boolean(version.expansion_url) && !findDefaultExpansion(version, expansions);
+    const failed = Boolean(expansionReads.failed[getVersionKey(version)]);
+    return items.filter(item => item.key !== 'manage-expansions').map(item => (item.key === 'new-expansion' && waitsForDefault ? {
+      ...item, disabled: true, tooltip: t(failed ? 'repo.expansions_not_loaded' : 'repo.new_expansion_screen.waits_for_expansions')
+    } : item));
   };
 
   // What a newer release adds to the menu of one of HEAD's expansions: on HEAD's default, the new expansion with it; on
@@ -883,7 +891,12 @@ const CollectionVersionsTab = ({
       ...(hasAccess ? getReleaseMenu(expansion, version) : {}),
       on: {
         setDefault: () => onMarkExpansionDefault(version, expansion),
-        createSimilar: () => openNewExpansion(version, expansion, getPresetFor(expansion)),
+        createSimilar: () => {
+          const preset = getPresetFor(expansion);
+          if (preset === SAME)
+            GAService.recordActionEvent('Expansion', 'create_similar_expansion', expansion.mnemonic || expansion.url, { expansion: expansion.url });
+          openNewExpansion(version, expansion, preset);
+        },
         // the confirmation follows the notices this menu reads
         rebuild: () => setRebuildExpansion({ ...expansion, __version: version }),
         viewDetails: () => setDetailsExpansion(expansion),

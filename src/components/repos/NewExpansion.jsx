@@ -17,7 +17,7 @@ import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 import { useResourceNoticeLookup } from '../common/useNotices'
 import {
   LATEST, SYSTEM_VERSION, getCreatePayload, getEntries, getPresetParameters, getPresets, getSuggestedID, isPresetUnchanged,
-  isValidDate,
+  isValidDate, isValidID,
 } from './newExpansionPresets'
 
 // The New Expansion screen: where every "New Expansion…" leads (the versions tab's menus, a chip's news, a mark's
@@ -124,6 +124,7 @@ const NewExpansion = ({
     if(disabled) return
     const payload = getCreatePayload({ mnemonic, canonicalURL, fields, hidden })
     if(!payload.mnemonic) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_required') }))
+    if(!isValidID(payload.mnemonic)) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_invalid') }))
     if(!isValidDate(fields.date)) return setState(prev => ({ ...prev, dateError: t('repo.new_expansion_screen.date_invalid') }))
     setState(prev => ({ ...prev, saving: true }))
     GAService.recordUpsertEvent('Expansion', false)
@@ -243,7 +244,7 @@ const NewExpansion = ({
               onChange={event => setState(prev => ({ ...prev, mnemonic: event.target.value, mnemonicTouched: true, error: null }))}
               fullWidth
               sx={fieldSx}
-              slotProps={{ htmlInput: { pattern: '[a-zA-Z0-9-._@]+', spellCheck: false } }}
+              slotProps={{ htmlInput: { spellCheck: false } }}
             />
             <ParameterField name={SYSTEM_VERSION} value={fields[SYSTEM_VERSION]} onChange={setField} rows={2} />
             <FormControlLabel
