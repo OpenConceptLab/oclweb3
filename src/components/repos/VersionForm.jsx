@@ -162,8 +162,9 @@ class VersionForm extends FormComponent {
     this.setState({expansionDialog: false, expansion: null})
   }
 
-  // The version whose references the new one copies, which the expansion choices name: HEAD unless another is chosen
-  getReferencesSource = () => this.state.referencesFrom?.id || 'HEAD'
+  // The version whose references the new one copies, as the expansion choices name it: HEAD unless another is chosen
+  getReferencesSource = () => this.state.referencesFrom?.id ?
+    this.props.t('repo.version.expansion_dialog.source_version', {version: this.state.referencesFrom.id}) : 'HEAD'
 
   // Which references the new version copies. Only HEAD's when the collection has no other version to copy.
   renderReferences = () => {

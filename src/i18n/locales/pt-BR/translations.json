@@ -841,9 +841,9 @@
         "edit_title": "Editar versão de {{resourceType}}: {{version}}",
         "references": {
           "label": "Referências",
-          "head": "Referências atuais do HEAD",
-          "version": "Referências de {{version}}",
-          "released_version": "Referências de {{version}} (publicada)",
+          "head": "HEAD (referências atuais)",
+          "version": "Versão {{version}}",
+          "released_version": "Versão {{version}} (publicada)",
           "helper_text": "Uma nova versão salva uma cópia das referências do HEAD. Para refazer uma versão anterior sem as mudanças feitas no HEAD desde então, por exemplo para corrigir uma publicação, copie as referências dessa versão. Nem essa versão nem o HEAD mudam.",
           "failed": "Não foi possível carregar as versões desta coleção, então por enquanto a nova versão só pode copiar as referências do HEAD."
         }
@@ -852,12 +852,13 @@
         "title": "Criar a versão {{version}}",
         "intro": "Escolha como o OCL constrói a expansão: os conceitos e mapeamentos encontrados ao avaliar suas referências.",
         "lock": "Igualar a expansão de {{source}}",
-        "lock_help": "Avalia as referências com os parâmetros da expansão de {{source}} e as mesmas versões de fontes e conjuntos de valores que ela usou, mesmo as aposentadas desde então, para que os membros correspondam aos de {{source}}. Uma reconstrução mantém essas versões.",
+        "lock_help": "Avalia as referências com os parâmetros dessa expansão e as mesmas versões de fontes e conjuntos de valores que ela usou, mesmo as aposentadas desde então, para que os membros correspondam aos de {{source}}. Uma reconstrução mantém essas versões.",
         "latest": "Avaliar com as publicações mais recentes",
         "latest_help": "Avalia todas as referências novamente com os parâmetros da expansão do HEAD. Uma referência que não indica versão usa a versão publicada mais recente de sua fonte ou conjunto de valores, ou o HEAD se não houver nenhuma, a menos que esses parâmetros indiquem uma.",
         "none": "Não construir uma expansão",
         "none_help": "Cria a versão sem expansão. Você pode construir uma depois.",
-        "submit": "Criar versão"
+        "submit": "Criar versão",
+        "source_version": "a versão {{version}}"
       },
       "update_dialog": {
         "title": "Atualizar {{resourceType}}: {{resourceId}}",
