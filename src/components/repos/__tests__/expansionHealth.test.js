@@ -261,7 +261,7 @@ test("chips use the rules page's labels, with the count after them", async () =>
   const labels = {
     inconsistent_resolution: 'Mixed versions of a source',
     duplicate_repo_versions: 'Source recorded twice',
-    locked_version_deleted: 'Locked version deleted',
+    locked_version_deleted: 'Repo version deleted',
     filter_not_applied: 'Unsupported filter',
     resource_versioned_references: 'Resource-versioned references',
     unresolved_references: 'References not resolved',

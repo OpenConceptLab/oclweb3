@@ -117,6 +117,9 @@ test('layout C2: each version a group, its expansions in columns that line up, a
   assert.equal([...cards.matchAll(/data-expansion=/g)].length, 2)
   assert.match(cards, />Contains<[^]*e counts[^]*>Resolved repo versions<[^]*its repo versions[^]*>Status<[^]*a mark/)
   assert.equal([...cards.matchAll(/>Status</g)].length, 1)
+  // a version's only auto-expansion is named too: the column holds nothing else
+  const auto = render(h(ExpansionsUnderVersions, {ctx: {...ctx, expansionsOf: () => [{url: 'a/', mnemonic: 'autoexpand-v1'}], isAuto: () => true}, versions: [{id: 'v1'}]}))
+  assert.match(auto, />autoexpand-v1</)
 })
 
 test('the Rebuild dialog says one phrase and one line, and its Rebuild is ready once the notices are read', () => {

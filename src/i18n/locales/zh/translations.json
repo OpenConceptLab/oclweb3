@@ -676,7 +676,7 @@
       "chip_no_members": "无成员",
       "chip_inconsistent_resolution_other": "源的版本混杂（{{count}}）",
       "chip_duplicate_repo_versions_other": "源被重复记录（{{count}}）",
-      "chip_locked_version_deleted_other": "锁定版本已删除（{{count}}）",
+      "chip_locked_version_deleted_other": "资源库版本已删除（{{count}}）",
       "chip_resource_versioned_references_other": "资源版本引用（{{count}}）",
       "chip_unresolved_references_other": "引用未解析（{{count}}）",
       "chip_filter_not_applied_other": "不支持的筛选条件（{{count}}）",

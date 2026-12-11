@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next'
 // under its version, with the same column names as labels, so nothing scrolls sideways.
 // The tab passes `ctx`, what it knows how to draw; this only lays it out, so another layout is another component taking
 // the same `ctx`:
-//   keyOf(version), expansionsOf(version) (the default first), isAuto(expansion, version),
+//   keyOf(version), expansionsOf(version) (the default first),
 //   versionTitle(version), status(version), versionKebab(version), versionNote(version) (loading, couldn't be loaded,
 //   or no expansion), expansionIcon(expansion, version), parts(version, expansion): {contains, repoVersions, status},
 //   expansionKebab(version, expansion)
@@ -32,19 +32,16 @@ const DefaultChip = () => {
   return <Chip size='small' icon={<DefaultIcon sx={{ fontSize: '14px !important' }} />} label={t('common.default')} sx={{ height: '22px', fontWeight: 600 }} />
 }
 
-// An expansion's name. "Default" shows only when the version has several; an auto-expansion that's the only one goes
-// unnamed, so a collection that expands itself hardly shows its expansion at all.
+// An expansion's name, always: in C2 it's the first column's only content (an icon alone read as a missing name). "Default"
+// shows only when the version has several.
 const ExpansionName = ({ ctx, version, expansion }) => {
   const several = ctx.expansionsOf(version).length > 1
-  const named = several || !ctx.isAuto(expansion, version)
   return (
     <Stack component='span' direction='row' sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 0.75, rowGap: 0.5, minWidth: 0 }}>
       {ctx.expansionIcon(expansion, version)}
-      {named && (
-        <Typography component='span' sx={{ fontSize: '13px', fontWeight: 700, color: 'primary.main', overflowWrap: 'anywhere' }}>
-          {expansion.mnemonic}
-        </Typography>
-      )}
+      <Typography component='span' sx={{ fontSize: '13px', fontWeight: 700, color: 'primary.main', overflowWrap: 'anywhere' }}>
+        {expansion.mnemonic}
+      </Typography>
       {several && expansion.default && <DefaultChip />}
     </Stack>
   )
