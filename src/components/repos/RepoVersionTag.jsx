@@ -28,7 +28,7 @@ const UNESCAPED = { interpolation: { escapeValue: false } }
 
 // The news inside the chip, at its end
 const NewsMark = () => (
-  <span className='news' style={{ display: 'inline-flex', marginLeft: '6px' }}>
+  <span className='news' style={{ display: 'inline-flex', marginLeft: '6px', flexShrink: 0 }}>
     <NewsIcon sx={{ fontSize: '16px !important', color: 'primary.main !important' }} />
   </span>
 )
@@ -42,7 +42,8 @@ const RepoVersionTag = ({ item, news }) => {
   const KindIcon = KIND_ICONS[kind]
   const words = news || {
     statement: t(`repo.repo_version_kind.${kind}_statement`, { repo, version: versionName, ...UNESCAPED }),
-    line: t(`repo.repo_version_kind.${kind}_line`, { repo, ...UNESCAPED }),
+    // an evaluated one the parameters name (system-version) stays in a new expansion with the same parameters
+    line: t(`repo.repo_version_kind.${kind === 'evaluated' && item.lock === 'kept' ? 'evaluated_named' : kind}_line`, { repo, ...UNESCAPED }),
   }
   // where the chip itself leads (BaseEntityChip's href)
   const href = version.version_url || version.url
@@ -51,7 +52,7 @@ const RepoVersionTag = ({ item, news }) => {
     <span style={{ display: 'flex', alignItems: 'center' }} className='entity-label'>
       <span className='entity-id'><b>{repo}</b></span>
       <span className='divider-span' />
-      <span className='entity-type'>{versionName}</span>
+      <span className='entity-type' style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{versionName}</span>
       {news && <NewsMark />}
     </span>
   )

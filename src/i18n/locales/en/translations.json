@@ -1167,7 +1167,8 @@
       "evaluated_line": "A new expansion evaluates them again, against the latest released version of {{repo}}.",
       "both_statement": "A versioned reference locks this expansion to {{repo}} {{version}}.",
       "both_line": "Unversioned references to {{repo}} resolved to it too.",
-      "open": "Open {{repo}} {{version}}"
+      "open": "Open {{repo}} {{version}}",
+      "evaluated_named_line": "The expansion's parameters name it, so a new expansion with the same parameters uses it again."
     },
     "release_expansion": {
       "waits_for_notices": "One moment: OCL is checking that HEAD can be changed.",
@@ -1368,7 +1369,12 @@
         }
       },
       "checking": "One moment: OCL is checking that this version can be changed.",
-      "create": "Create Expansion"
+      "create": "Create Expansion",
+      "id_label": "ID",
+      "canonical_url": "Canonical URL",
+      "id_required": "ID is required",
+      "created": "Expansion created.",
+      "date_invalid": "Use YYYY, YYYY-MM or YYYY-MM-DD."
     }
   },
   "org": {

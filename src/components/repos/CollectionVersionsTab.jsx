@@ -640,15 +640,22 @@ const CollectionVersionsTab = ({
   const openNewExpansion = (version, base = null, preset = LATEST) => {
     if (base && preset === SAME)
       GAService.recordActionEvent('Expansion', 'create_similar_expansion', base.mnemonic || base.url, { expansion: base.url });
-    if (!showMarks) return setExpansionFormState({ open: true, version, copyFrom: base });
+    // the old form starts blank, but for Create similar
+    if (!showMarks) return setExpansionFormState({ open: true, version, copyFrom: preset === SAME ? base : null });
     setNewExpansionState({ open: true, version, start: { base, preset } });
   };
-  // A new expansion of HEAD from its default, with the latest released versions, while there's news of newer releases
-  // and none made for it is being built or compared: it's the new expansion for newer releases (useReleaseExpansion),
-  // compared with the default and set as default through its checks. Any other is a plain create.
-  const isReleaseChoice = ({ base, preset }) => ['offered', 'failed'].includes(release.phase) && isReleaseCreate({
-    isHead: isHeadVersion(newExpansionState.version), base, headDefault, preset, release
+  // A new expansion of HEAD from its default, with the latest released versions and no repo version named, while there's
+  // news of newer releases: it's the new expansion for newer releases (useReleaseExpansion), compared with the default
+  // and set as default through its checks, one at a time (getReleaseWait says why it waits). Any other is a plain create.
+  const isReleaseChoice = ({ base, preset, pinned }) => isReleaseCreate({
+    isHead: isHeadVersion(newExpansionState.version), base, headDefault, preset, pinned, release
   });
+  const getReleaseWait = choice => {
+    if (!isReleaseChoice(choice) || release.canCreate) return null;
+    if (release.phase === 'answered')
+      return t('repo.release_expansion.news_made', { mnemonic: release.expansion?.mnemonic, interpolation: { escapeValue: false } });
+    return getWaitReason(t, release.writeState) || t('repo.release_expansion.waits_for_build');
+  };
   // the preset an expansion's own New Expansion… starts from: the latest released versions for HEAD's default with news
   const getPresetFor = expansion => (headDefault && expansion.url === headDefault.url && release.news ? LATEST : SAME);
 
@@ -1338,8 +1345,7 @@ const CollectionVersionsTab = ({
           start={newExpansionState.start}
           releases={release.news?.releases || []}
           onCreate={(payload, choice) => (isReleaseChoice(choice) ? release.create(payload) : undefined)}
-          getWait={choice => (isReleaseChoice(choice) && !release.canCreate ?
-            (getWaitReason(t, release.writeState) || t('repo.release_expansion.waits_for_build')) : null)}
+          getWait={getReleaseWait}
           onCreated={() => {
             refreshSelectedExpansions(newExpansionState.version);
             onDataChange?.();

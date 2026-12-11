@@ -99,8 +99,13 @@ export const getPinnedRepoVersions = value => getEntries(value).map(entry => {
 })
 
 // Whether a create from these goes through the new expansion for newer releases (useReleaseExpansion), so it's
-// compared with the default and set as default through its checks: on HEAD, from HEAD's default, with latest, while
-// there's news of newer releases
-export const isReleaseCreate = ({ isHead, base, headDefault, preset, release }) => Boolean(
-  isHead && base?.url && headDefault?.url && base.url === headDefault.url && preset === LATEST && release?.news?.releases?.length
+// compared with the default and set as default through its checks: on HEAD, from HEAD's default, with latest and no
+// repo version named (one named isn't the releases it'd be tagged with), while there's news of newer releases
+export const isReleaseCreate = ({ isHead, base, headDefault, preset, pinned, release }) => Boolean(
+  isHead && base?.url && headDefault?.url && base.url === headDefault.url && preset === LATEST && !pinned &&
+  release?.news?.releases?.length
 )
+
+// Whether the date parameter is one OCL can apply: YYYY, YYYY-MM, YYYY-MM-DD, or a date and time; several comma-separated
+const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01])([T ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?)?)?$/
+export const isValidDate = value => getEntries(value).every(entry => DATE.test(entry))

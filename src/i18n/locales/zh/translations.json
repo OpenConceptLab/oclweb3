@@ -742,7 +742,8 @@
       "evaluated_line": "新扩展会针对 {{repo}} 的最新发布版本重新评估它们。",
       "both_statement": "一个带版本的引用将此扩展锁定在 {{repo}} {{version}}。",
       "both_line": "指向 {{repo}} 的无版本引用也解析到它。",
-      "open": "打开 {{repo}} {{version}}"
+      "open": "打开 {{repo}} {{version}}",
+      "evaluated_named_line": "扩展的参数指定了它，因此使用相同参数的新扩展会再次使用它。"
     },
     "release_expansion": {
       "waits_for_notices": "请稍候：OCL 正在确认 HEAD 可以更改。",
@@ -924,7 +925,12 @@
         }
       },
       "checking": "请稍候：OCL 正在检查此版本是否可以更改。",
-      "create": "创建扩展"
+      "create": "创建扩展",
+      "id_label": "ID",
+      "canonical_url": "规范 URL",
+      "id_required": "ID 为必填项",
+      "created": "扩展已创建。",
+      "date_invalid": "请使用 YYYY、YYYY-MM 或 YYYY-MM-DD。"
     }
   },
   "org": {

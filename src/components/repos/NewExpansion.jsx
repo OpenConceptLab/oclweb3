@@ -16,7 +16,8 @@ import { showRefusalNotice } from '../common/LimitNotice'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 import { useResourceNoticeLookup } from '../common/useNotices'
 import {
-  LATEST, SYSTEM_VERSION, getCreatePayload, getPresetParameters, getPresets, getSuggestedID, isPresetUnchanged,
+  LATEST, SYSTEM_VERSION, getCreatePayload, getEntries, getPresetParameters, getPresets, getSuggestedID, isPresetUnchanged,
+  isValidDate,
 } from './newExpansionPresets'
 
 // The New Expansion screen: where every "New Expansion…" leads (the versions tab's menus, a chip's news, a mark's
@@ -53,13 +54,14 @@ const getStartState = ({ start, expansions, releases }) => {
   }
 }
 
-const ParameterField = ({ name, value, onChange, rows }) => {
+const ParameterField = ({ name, value, onChange, rows, error }) => {
   const { t } = useTranslation()
   return (
     <TextField
       id={`new-expansion-${name}`}
       label={t(`repo.new_expansion_screen.parameters.${name}.label`)}
-      helperText={t(`repo.new_expansion_screen.parameters.${name}.help`)}
+      error={Boolean(error)}
+      helperText={error || t(`repo.new_expansion_screen.parameters.${name}.help`)}
       value={value}
       onChange={event => onChange(name, event.target.value)}
       multiline={Boolean(rows)}
@@ -79,11 +81,16 @@ const NewExpansion = ({
   const { setAlert } = React.useContext(OperationsContext) || {}
   const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'))
   const [state, setState] = React.useState(() => getStartState({ start, expansions, releases }))
-  const { base, preset, fields, hidden, canonicalURL, mnemonic, error, saving } = state
+  const { base, preset, fields, hidden, canonicalURL, mnemonic, error, dateError, saving } = state
+  // each opening is a session: a create answers only the session that sent it
+  const session = React.useRef(0)
 
   // each time it opens, from where it was opened
   React.useEffect(() => {
-    if(open) setState(getStartState({ start, expansions, releases }))
+    if(open) {
+      session.current += 1
+      setState(getStartState({ start, expansions, releases }))
+    }
   }, [open])
 
   // Create follows the notices of the version it's for (HEAD's for HEAD): locked when they lock its expansions' edits,
@@ -101,11 +108,13 @@ const NewExpansion = ({
       error: null,
     }
   })
-  const setField = (name, value) => setState(prev => ({ ...prev, fields: { ...prev.fields, [name]: value } }))
+  const setField = (name, value) => setState(prev => ({ ...prev, fields: { ...prev.fields, [name]: value }, ...(name === 'date' ? { dateError: null } : {}) }))
+  // what the caller needs to know of the choice: where it starts, and whether it names repo versions
+  const choice = { base, preset, pinned: getEntries(fields[SYSTEM_VERSION]).length > 0 }
 
   const presets = getPresets(base)
   const changed = !isPresetUnchanged(preset, base, fields)
-  const waitReason = getWait?.({ base, preset }) || (destination.pending ? t('repo.new_expansion_screen.checking') : null)
+  const waitReason = getWait?.(choice) || (destination.pending ? t('repo.new_expansion_screen.checking') : null)
   const disabled = saving || Boolean(waitReason) || Boolean(createLock)
   const baseName = base?.mnemonic || ''
 
@@ -114,19 +123,25 @@ const NewExpansion = ({
     event.stopPropagation()
     if(disabled) return
     const payload = getCreatePayload({ mnemonic, canonicalURL, fields, hidden })
-    if(!payload.mnemonic) return setState(prev => ({ ...prev, error: t('repo.version.expansion_form.id_required') }))
+    if(!payload.mnemonic) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_required') }))
+    if(!isValidDate(fields.date)) return setState(prev => ({ ...prev, dateError: t('repo.new_expansion_screen.date_invalid') }))
     setState(prev => ({ ...prev, saving: true }))
     GAService.recordUpsertEvent('Expansion', false)
-    const handled = onCreate?.(payload, { base, preset })
+    const sent = session.current
+    const isCurrent = () => sent === session.current
+    const handled = onCreate?.(payload, choice)
     if(handled) return Promise.resolve(handled).then(done => {
+      if(!isCurrent()) return
       setState(prev => ({ ...prev, saving: false }))
       if(done) onClose()
     })
     APIService.new().overrideURL(getVersionEndpoint(version)).appendToUrl('expansions/').post(payload).then(response => {
+      const ok = response?.status === 200 || response?.status === 201
+      if(ok) onCreated?.(response?.data || payload)
+      if(!isCurrent()) return
       setState(prev => ({ ...prev, saving: false }))
-      if(response?.status === 200 || response?.status === 201) {
-        setAlert?.({ severity: 'success', message: t('repo.version.expansion_form.created') })
-        onCreated?.(response?.data || payload)
+      if(ok) {
+        setAlert?.({ severity: 'success', message: t('repo.new_expansion_screen.created') })
         onClose()
       } else if(!showRefusalNotice(response)) {
         setAlert?.({
@@ -149,12 +164,13 @@ const NewExpansion = ({
       fullScreen={isPhone}
       fullWidth
       maxWidth='sm'
+      aria-labelledby='new-expansion-title'
       sx={{ '.MuiDialog-paper': { backgroundColor: 'surface.n92', borderRadius: isPhone ? 0 : '28px' } }}
     >
       <Box component='form' onSubmit={onSubmit} data-testid='new-expansion' sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%' }}>
         <Stack direction='row' sx={{ alignItems: 'flex-start', gap: 1, px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 3 } }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography component='h2' sx={{ fontSize: '22px', fontWeight: 700, color: 'surface.dark', lineHeight: 1.3 }}>
+            <Typography component='h2' id='new-expansion-title' sx={{ fontSize: '22px', fontWeight: 700, color: 'surface.dark', lineHeight: 1.3 }}>
               {t('repo.new_expansion_screen.title')}
             </Typography>
             <Typography sx={{ fontSize: '14px', color: 'surface.contrastText', mt: 0.25 }}>
@@ -220,7 +236,7 @@ const NewExpansion = ({
               id='new-expansion-id'
               required
               size='small'
-              label={t('repo.version.form.id.label')}
+              label={t('repo.new_expansion_screen.id_label')}
               value={mnemonic}
               error={Boolean(error)}
               helperText={error || t('repo.new_expansion_screen.id_help')}
@@ -246,13 +262,13 @@ const NewExpansion = ({
             />
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
               <ParameterField name='filter' value={fields.filter} onChange={setField} />
-              <ParameterField name='date' value={fields.date} onChange={setField} />
+              <ParameterField name='date' value={fields.date} onChange={setField} error={dateError} />
             </Box>
             <ParameterField name='exclude-system' value={fields['exclude-system']} onChange={setField} rows={2} />
             <TextField
               id='new-expansion-canonical-url'
               size='small'
-              label={t('repo.canonical_url')}
+              label={t('repo.new_expansion_screen.canonical_url')}
               value={canonicalURL}
               onChange={event => setState(prev => ({ ...prev, canonicalURL: event.target.value }))}
               fullWidth

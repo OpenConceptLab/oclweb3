@@ -5,7 +5,7 @@ import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 const {
   LATEST, MATCH, SAME, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getPresets, getResolvedPins, getSuggestedID,
-  isPresetUnchanged, isReleaseCreate,
+  isPresetUnchanged, isReleaseCreate, isValidDate,
 } = loadModule('components/repos/newExpansionPresets')
 
 const CIEL_10 = '/orgs/CIEL/sources/CIEL/2026-10/'
@@ -71,4 +71,13 @@ test("a new expansion of HEAD from its default, with the latest released version
   assert.equal(isReleaseCreate({...args, isHead: false}), false)
   assert.equal(isReleaseCreate({...args, release: {news: null}}), false)
   assert.equal(isReleaseCreate({...args, base: {url: 'other/'}}), false)
+})
+
+test('a repo version named in Latest makes it a plain create, and the date takes only what OCL can apply', () => {
+  const release = {news: {releases: ['/orgs/CIEL/sources/CIEL/2026-11/']}}
+  assert.equal(isReleaseCreate({isHead: true, base: BASE, headDefault: BASE, preset: LATEST, pinned: true, release}), false)
+  assert.equal(isValidDate(''), true)
+  assert.equal(isValidDate('2026, 2026-11, 2026-11-25, 2026-11-25T10:00:00Z'), true)
+  assert.equal(isValidDate('yesterday'), false)
+  assert.equal(isValidDate('2026-13'), false)
 })

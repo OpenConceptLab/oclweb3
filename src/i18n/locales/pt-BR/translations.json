@@ -1175,7 +1175,8 @@
       "evaluated_line": "Uma nova expansão as avalia de novo, com a última versão publicada de {{repo}}.",
       "both_statement": "Uma referência com versão fixa esta expansão em {{repo}} {{version}}.",
       "both_line": "As referências sem versão a {{repo}} também foram resolvidas para ela.",
-      "open": "Abrir {{repo}} {{version}}"
+      "open": "Abrir {{repo}} {{version}}",
+      "evaluated_named_line": "Os parâmetros da expansão a nomeiam, então uma nova expansão com os mesmos parâmetros a usa de novo."
     },
     "release_expansion": {
       "waits_for_notices": "Um momento: o OCL está verificando se HEAD pode ser alterado.",
@@ -1398,7 +1399,12 @@
         }
       },
       "checking": "Um momento: o OCL está verificando se esta versão pode ser alterada.",
-      "create": "Criar expansão"
+      "create": "Criar expansão",
+      "id_label": "ID",
+      "canonical_url": "URL canônica",
+      "id_required": "O ID é obrigatório",
+      "created": "Expansão criada.",
+      "date_invalid": "Use AAAA, AAAA-MM ou AAAA-MM-DD."
     }
   },
   "org": {
