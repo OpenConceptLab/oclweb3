@@ -618,17 +618,18 @@
           "head": "HEAD (referencias actuales)",
           "version": "Versión {{version}}",
           "released_version": "Versión {{version}} (publicada)",
-          "helper_text": "Una nueva versión guarda una copia de las referencias de HEAD. Para rehacer una versión anterior sin los cambios hechos a HEAD desde entonces, por ejemplo para corregir una publicación, copie en su lugar las referencias de esa versión. Ni esa versión ni HEAD cambian.",
+          "helper_text": "Copia las referencias de HEAD. Elija una versión anterior para rehacerla sin los cambios posteriores de HEAD.",
+          "helper_text_version": "Copia las referencias de la versión {{version}}. Ni esa versión ni HEAD cambian.",
           "failed": "No se pudieron cargar las versiones de esta colección, así que por ahora la nueva versión solo puede copiar las referencias de HEAD."
         }
       },
       "expansion_dialog": {
         "title": "Crear la versión {{version}}",
-        "intro": "Elija cómo OCL construye su expansión: los conceptos y mapeos que se obtienen al evaluar sus referencias.",
+        "intro": "Elija cómo OCL construye la expansión de esta versión.",
         "lock": "Igualar la expansión de {{source}}",
-        "lock_help": "Evalúa las referencias con los parámetros de esa expansión y las mismas versiones de fuentes y conjuntos de valores que usó, incluso las retiradas desde entonces, para que los miembros coincidan con los de {{source}}. Una reconstrucción conserva esas versiones.",
-        "latest": "Evaluar con las últimas publicaciones",
-        "latest_help": "Evalúa de nuevo todas las referencias con los parámetros de la expansión de HEAD. Una referencia que no indica versión usa la última versión publicada de su fuente o conjunto de valores, o su HEAD si no tiene ninguna, salvo que esos parámetros indiquen una.",
+        "lock_help": "Usa los parámetros y las versiones de repositorio bloqueadas de esa expansión, incluso las retiradas.",
+        "latest": "Usar las últimas versiones publicadas",
+        "latest_help": "Resuelve cada referencia sin versión a la última versión publicada de su repositorio, o a HEAD si no tiene ninguna.",
         "none": "No construir una expansión",
         "none_help": "Crea la versión sin expansión. Puede construir una más tarde.",
         "submit": "Crear versión",

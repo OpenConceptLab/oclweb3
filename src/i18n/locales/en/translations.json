@@ -865,17 +865,18 @@
           "head": "HEAD (current references)",
           "version": "Version {{version}}",
           "released_version": "Version {{version}} (released)",
-          "helper_text": "A new version saves a copy of HEAD's references. To remake an earlier version without the changes made to HEAD since, such as to fix a release, copy that version's references instead. Neither that version nor HEAD changes.",
+          "helper_text": "Copies HEAD's references. Pick an earlier version to remake it without HEAD's later changes.",
+          "helper_text_version": "Copies the references of version {{version}}. Neither it nor HEAD changes.",
           "failed": "Couldn't load this collection's versions, so the new version can only copy HEAD's references for now."
         }
       },
       "expansion_dialog": {
         "title": "Create version {{version}}",
-        "intro": "Choose how OCL builds its expansion: the concepts and mappings found by evaluating its references.",
+        "intro": "Choose how OCL builds this version's expansion.",
         "lock": "Match the expansion of {{source}}",
-        "lock_help": "Evaluates the references with that expansion's parameters and the same source and value set versions it used, even ones retired since, so the members match those of {{source}}. A rebuild keeps those versions.",
-        "latest": "Evaluate with the latest releases",
-        "latest_help": "Evaluates every reference again with the parameters of HEAD's expansion. A reference that names no version uses the latest released version of its source or value set, or its HEAD if it has none, unless those parameters name one.",
+        "lock_help": "Uses that expansion's parameters and locked repo versions, even retired ones.",
+        "latest": "Use the latest released versions",
+        "latest_help": "Resolves each unversioned reference to the latest released version of its repository, or HEAD if it has none.",
         "none": "Don't build an expansion",
         "none_help": "Creates the version with no expansion. You can build one later.",
         "submit": "Create version",

@@ -189,7 +189,7 @@ class VersionForm extends FormComponent {
         label={t('repo.version.form.references.label')}
         value={referencesFrom?.id || 'HEAD'}
         onChange={this.onReferencesFromChange}
-        helperText={t('repo.version.form.references.helper_text')}
+        helperText={referencesFrom ? t('repo.version.form.references.helper_text_version', {version: referencesFrom.id}) : t('repo.version.form.references.helper_text')}
       >
         <MenuItem value='HEAD'>{t('repo.version.form.references.head')}</MenuItem>
         {
