@@ -859,21 +859,26 @@
         },
         "new_title": "New {{resourceType}} Version: {{version}}",
         "edit_title": "Edit {{resourceType}} Version: {{version}}",
-        "semantic_search": "OCL Semantic Search (vectorize this version's concepts)"
+        "semantic_search": "OCL Semantic Search (vectorize this version's concepts)",
+        "references": {
+          "label": "References",
+          "head": "HEAD's current references",
+          "version": "{{version}}'s references",
+          "released_version": "{{version}}'s references (released)",
+          "helper_text": "A new version saves a copy of HEAD's references. To remake an earlier version without the changes made to HEAD since, such as to fix a release, copy that version's references instead. Neither that version nor HEAD changes.",
+          "failed": "Couldn't load this collection's versions, so the new version can only copy HEAD's references for now."
+        }
       },
       "expansion_dialog": {
-        "title": "Expansion for this version",
-        "lock": "Copy HEAD's parameters",
-        "lock_help": "Uses HEAD's expansion parameters, including the versions HEAD's expansion uses, so this version's members match HEAD's. Value sets referenced without a version keep the versions HEAD's expansion used, on a rebuild too.",
-        "latest": "Evaluate from scratch",
-        "latest_help": "Evaluates every reference again. References without a version use each repository's latest released version, or its HEAD if it has no release.",
-        "none": "No expansion",
-        "none_help": "Creates the version without an expansion. You can add one later.",
-        "references_from": "References from",
-        "references_from_help": "The version whose references this version copies. HEAD's are the default; an older version's let you remake that version without HEAD's later changes. Neither version changes.",
-        "lock_from": "Copy {{version}}'s parameters",
-        "lock_from_help": "Uses {{version}}'s expansion parameters, including the versions its expansion uses, so this version's members match {{version}}'s, even where a version it used is retired.",
-        "references_from_failed": "Couldn't load this collection's versions, so only HEAD's references can be copied for now."
+        "title": "Create version {{version}}",
+        "intro": "Choose how OCL builds its expansion: the concepts and mappings found by evaluating its references.",
+        "lock": "Match {{source}}'s expansion",
+        "lock_help": "Evaluates the references with the parameters of {{source}}'s expansion and the same source and value set versions it used, even ones retired since, so the members match {{source}}'s. A rebuild keeps those versions.",
+        "latest": "Evaluate with the latest releases",
+        "latest_help": "Evaluates every reference again with the parameters of HEAD's expansion. A reference that names no version uses the latest released version of its source or value set, or its HEAD if it has none, unless those parameters name one.",
+        "none": "Don't build an expansion",
+        "none_help": "Creates the version with no expansion. You can build one later.",
+        "submit": "Create version"
       },
       "update_dialog": {
         "title": "Update {{resourceType}}: {{resourceId}}",

@@ -584,21 +584,26 @@
     "version": {
       "form": {
         "new_title": "新建{{resourceType}}版本：{{version}}",
-        "edit_title": "编辑{{resourceType}}版本：{{version}}"
+        "edit_title": "编辑{{resourceType}}版本：{{version}}",
+        "references": {
+          "label": "引用",
+          "head": "HEAD 当前的引用",
+          "version": "{{version}} 的引用",
+          "released_version": "{{version}} 的引用（已发布）",
+          "helper_text": "新版本会保存 HEAD 引用的副本。若要重新生成较早的版本而不包含此后对 HEAD 的更改（例如修复某个发布版本），请改为复制该版本的引用。该版本和 HEAD 都不会改变。",
+          "failed": "无法加载此集合的版本，因此新版本目前只能复制 HEAD 的引用。"
+        }
       },
       "expansion_dialog": {
-        "title": "此版本的扩展",
-        "lock": "复制 HEAD 的参数",
-        "lock_help": "使用 HEAD 的扩展参数，包括 HEAD 扩展所用的版本，使此版本的成员与 HEAD 一致。未指定版本引用的值集保留 HEAD 扩展所用的版本，重建时也是如此。",
-        "latest": "从头评估",
-        "latest_help": "重新评估每个引用。没有版本的引用使用每个存储库最新发布的版本；如果没有发布版本，则使用其 HEAD。",
-        "none": "不扩展",
-        "none_help": "创建不带扩展的版本。之后可以再添加。",
-        "references_from": "引用来源",
-        "references_from_help": "此版本复制其引用的版本。默认使用 HEAD 的引用；使用较早版本的引用可以在不含 HEAD 后续更改的情况下重新生成该版本。两个版本都不会改变。",
-        "lock_from": "复制 {{version}} 的参数",
-        "lock_from_help": "使用 {{version}} 的扩展参数，包括其扩展所用的版本，使此版本的成员与 {{version}} 一致，即使所用的某个版本已停用。",
-        "references_from_failed": "无法加载此集合的版本，因此目前只能复制 HEAD 的引用。"
+        "title": "创建版本 {{version}}",
+        "intro": "选择 OCL 如何构建其扩展：即评估其引用所得到的概念和映射。",
+        "lock": "与 {{source}} 的扩展一致",
+        "lock_help": "使用 {{source}} 扩展的参数以及它所用的相同源和值集版本（包括此后已停用的版本）评估引用，使成员与 {{source}} 一致。重建时保留这些版本。",
+        "latest": "按最新发布版本评估",
+        "latest_help": "使用 HEAD 扩展的参数重新评估每个引用。未指定版本的引用使用其源或值集的最新发布版本；如果没有发布版本，则使用其 HEAD，除非这些参数指定了版本。",
+        "none": "不构建扩展",
+        "none_help": "创建不带扩展的版本。之后可以再构建。",
+        "submit": "创建版本"
       }
     },
     "repo_version": "仓库版本",

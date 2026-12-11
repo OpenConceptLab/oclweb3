@@ -612,21 +612,26 @@
     "version": {
       "form": {
         "new_title": "Nueva versión de {{resourceType}}: {{version}}",
-        "edit_title": "Editar versión de {{resourceType}}: {{version}}"
+        "edit_title": "Editar versión de {{resourceType}}: {{version}}",
+        "references": {
+          "label": "Referencias",
+          "head": "Referencias actuales de HEAD",
+          "version": "Referencias de {{version}}",
+          "released_version": "Referencias de {{version}} (publicada)",
+          "helper_text": "Una nueva versión guarda una copia de las referencias de HEAD. Para rehacer una versión anterior sin los cambios hechos a HEAD desde entonces, por ejemplo para corregir una publicación, copie en su lugar las referencias de esa versión. Ni esa versión ni HEAD cambian.",
+          "failed": "No se pudieron cargar las versiones de esta colección, así que por ahora la nueva versión solo puede copiar las referencias de HEAD."
+        }
       },
       "expansion_dialog": {
-        "title": "Expansión para esta versión",
-        "lock": "Copiar los parámetros de HEAD",
-        "lock_help": "Usa los parámetros de expansión de HEAD, incluidas las versiones que usa la expansión de HEAD, para que los miembros de esta versión coincidan con los de HEAD. Los conjuntos de valores referenciados sin versión conservan las versiones que usó la expansión de HEAD, también al reconstruir.",
-        "latest": "Evaluar desde cero",
-        "latest_help": "Evalúa de nuevo todas las referencias. Las referencias sin versión usan la última versión publicada de cada repositorio, o su HEAD si no tiene ninguna.",
-        "none": "Sin expansión",
-        "none_help": "Crea la versión sin expansión. Puede agregar una más tarde.",
-        "references_from": "Referencias de",
-        "references_from_help": "La versión cuyas referencias copia esta versión. Por defecto, las de HEAD; las de una versión anterior permiten rehacer esa versión sin los cambios posteriores de HEAD. Ninguna de las dos versiones cambia.",
-        "lock_from": "Copiar los parámetros de {{version}}",
-        "lock_from_help": "Usa los parámetros de expansión de {{version}}, incluidas las versiones que usa su expansión, para que los miembros de esta versión coincidan con los de {{version}}, aunque una versión que usó esté retirada.",
-        "references_from_failed": "No se pudieron cargar las versiones de esta colección, así que por ahora solo se pueden copiar las referencias de HEAD."
+        "title": "Crear la versión {{version}}",
+        "intro": "Elija cómo OCL construye su expansión: los conceptos y mapeos que se obtienen al evaluar sus referencias.",
+        "lock": "Igualar la expansión de {{source}}",
+        "lock_help": "Evalúa las referencias con los parámetros de la expansión de {{source}} y las mismas versiones de fuentes y conjuntos de valores que usó, incluso las retiradas desde entonces, para que los miembros coincidan con los de {{source}}. Una reconstrucción conserva esas versiones.",
+        "latest": "Evaluar con las últimas publicaciones",
+        "latest_help": "Evalúa de nuevo todas las referencias con los parámetros de la expansión de HEAD. Una referencia que no indica versión usa la última versión publicada de su fuente o conjunto de valores, o su HEAD si no tiene ninguna, salvo que esos parámetros indiquen una.",
+        "none": "No construir una expansión",
+        "none_help": "Crea la versión sin expansión. Puede construir una más tarde.",
+        "submit": "Crear versión"
       }
     },
     "repo_version": "Versión del repositorio",
