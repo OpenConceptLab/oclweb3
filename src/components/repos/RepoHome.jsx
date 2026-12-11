@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation, useHistory } from 'react-router-dom';
 import { useTranslation } from 'react-i18next'
 import Paper from '@mui/material/Paper'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import orderBy from 'lodash/orderBy'
 import find from 'lodash/find'
 import compact from 'lodash/compact'
@@ -23,6 +24,7 @@ import { WHITE } from '../../common/colors';
 
 import { OperationsContext } from '../app/LayoutContext';
 import CommonTabs from '../common/CommonTabs';
+import useTabsFit from '../common/useTabsFit';
 import Search from '../search/Search';
 import useDefaultFiltersOpen from '../../hooks/useDefaultFiltersOpen';
 import DeleteEntityDialog from '../common/DeleteEntityDialog'
@@ -47,7 +49,7 @@ import { fetchOwner, isVersionMissing } from './utils';
 import ReferenceHome from '../references/ReferenceHome'
 import AddReferencesDialog from '../collections/AddReferencesDialog'
 import ExpansionDropDown from './ExpansionDropDown';
-import { getReleaseWait } from './defaultExpansion';
+import { getReleaseError, getReleaseWait } from './defaultExpansion';
 import LimitNotice, { refreshNotices, showRefusalNotice } from '../common/LimitNotice';
 import { NoticeLocksProvider, LockTooltip, useNoticeLocks } from '../common/NoticeLocks';
 import { refreshNoticesWhenTaskEnds, useResourceNotices } from '../common/useNotices';
@@ -123,7 +125,12 @@ const RepoHome = () => {
   const [deleteTarget, setDeleteTarget] = React.useState(false)
   const [deletingRepo, setDeletingRepo] = React.useState(false)
   const [releaseTarget, setReleaseTarget] = React.useState(false)
-  const [showSummary, setShowSummary] = React.useState(true)
+  // On a narrow screen the summary would leave the tab too little room, so it starts closed there
+  const isWide = useMediaQuery(theme => theme.breakpoints.up('md'), {noSsr: true}) // eslint-disable-line spellcheck/spell-checker
+  // when the tabs can't share the strip's width without cutting off a label or a tab, the strip scrolls instead.
+  // From sm up, MUI shows its scroll arrows while a tab is out of view, so a mouse can reach it; on a phone it hides them
+  const [tabStripRef, tabsFit] = useTabsFit(tabs)
+  const [showSummary, setShowSummary] = React.useState(isWide)
   const [addReferencesOpen, setAddReferencesOpen] = React.useState(false)
   const [searchReloadKey, setSearchReloadKey] = React.useState(0)
   const [defaultFiltersOpen, onFiltersOpenChange] = useDefaultFiltersOpen()
@@ -606,8 +613,7 @@ const RepoHome = () => {
       else if(response?.status === 202 || response?.detail === 'Already Queued' || response?.__all__ === 'Already Queued') {
         setAlert({severity: 'warning', message: t('errors.already_queued')})
       } else if(!showRefusalNotice(response)) {
-        // a refusal's body is the response here (not raw), as when a release waits for its expansion's build
-        setAlert({severity: 'error', message: response?.detail || response?.data?.detail || t('common.generic_error')})
+        setAlert({severity: 'error', message: getReleaseError(t, response)})
       }
     })
   }
@@ -635,18 +641,18 @@ const RepoHome = () => {
   const canRelease = isCollection && isVersion && currentUserHasAccess()
   // a released version is never waited on (getReleaseWait), so its default expansion isn't read
   const readsDefault = version => (version && !version.released ? version : null)
-  const { processing: defaultProcessing, refresh: refreshDefaultProcessing } = useDefaultExpansionProcessing(canRelease ? readsDefault(currentRepo) : null)
-  const releaseWait = canRelease ? getReleaseWait(t, currentRepo, defaultProcessing) : null
+  const { processing: defaultProcessing, buildFailed: defaultBuildFailed, refresh: refreshDefaultProcessing } = useDefaultExpansionProcessing(canRelease ? readsDefault(currentRepo) : null)
+  const releaseWait = canRelease ? getReleaseWait(t, currentRepo, defaultProcessing, defaultBuildFailed) : null
   // the versions an open edit form and release confirmation act on (a Versions row may open either for another
   // version, and both can be open), each read when it opens
   const toLiveVersion = target => (isCollection && target) ?
     (target.version_url === currentRepo?.version_url ? currentRepo : target) : null
   const formVersion = toLiveVersion(versionForm?.edit ? versionForm.version : null)
-  const { processing: formDefaultProcessing } = useDefaultExpansionProcessing(readsDefault(formVersion))
-  const formReleaseWait = formVersion ? getReleaseWait(t, formVersion, formDefaultProcessing) : null
+  const { processing: formDefaultProcessing, buildFailed: formDefaultBuildFailed } = useDefaultExpansionProcessing(readsDefault(formVersion))
+  const formReleaseWait = formVersion ? getReleaseWait(t, formVersion, formDefaultProcessing, formDefaultBuildFailed) : null
   const confirmVersion = toLiveVersion(releaseTarget || null)
-  const { processing: confirmDefaultProcessing } = useDefaultExpansionProcessing(readsDefault(confirmVersion))
-  const confirmReleaseWait = confirmVersion ? getReleaseWait(t, confirmVersion, confirmDefaultProcessing) : null
+  const { processing: confirmDefaultProcessing, buildFailed: confirmDefaultBuildFailed } = useDefaultExpansionProcessing(readsDefault(confirmVersion))
+  const confirmReleaseWait = confirmVersion ? getReleaseWait(t, confirmVersion, confirmDefaultProcessing, confirmDefaultBuildFailed) : null
   // The repository's notices (OpenConceptLab/ocl_online#702), HEAD's and, on a version's page, that version's: a strip
   // at the top of the panel for the version shown while a state lasts, and locks on the edit actions they name
   // (NoticeLocks). The panel's contents are sized from --app-height, so inside it that is the page's height less the
@@ -717,8 +723,8 @@ const RepoHome = () => {
                 releaseWait={releaseWait}
                 onActionsOpen={refreshDefaultProcessing}
               />
-              <div className='padding-0 col-xs-12' style={{width: isSplitView ? '100%' : (showSummary ? 'calc(100% - 272px)' : 'calc(100% - 12px)')}}>
-                <CommonTabs TABS={tabs} value={tab} onChange={onTabChange} />
+              <div ref={tabStripRef} className='padding-0 col-xs-12' style={{width: isSplitView ? '100%' : (showSummary ? 'calc(100% - 272px)' : 'calc(100% - 12px)')}}>
+                <CommonTabs TABS={tabs} value={tab} onChange={onTabChange} {...(!tabsFit && {variant: 'scrollable'})} />
                 {
                   repo?.id && requiresExpansionSelection && !canRenderSearch &&
                     <div style={{padding: '12px 16px', borderBottom: '1px solid rgba(224, 224, 224, 1)', minHeight: '56px', display: 'flex', alignItems: 'center'}}>

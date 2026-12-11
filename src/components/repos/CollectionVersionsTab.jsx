@@ -53,7 +53,7 @@ import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionRowList from './ExpansionRowList';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import ExpansionHealthChip from './ExpansionHealthChip';
-import { findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait } from './defaultExpansion';
+import { createBuildReadGuard, findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, isDefaultBuildFailed } from './defaultExpansion';
 import { getHealthChips, getVersionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
 import { getVersionWarning, showsExpansionMarks } from './expansionMarks';
 import ExternalExportsDialog from './ExternalExportsDialog';
@@ -76,7 +76,7 @@ import GAService from '../../services/GAService';
 import { PROCESSING_POLL_INTERVAL_MS, useProcessingVersions } from '../../hooks/useProcessingState';
 import useQueuedTasks from '../../hooks/useQueuedTasks';
 import { PROCESSING_QUERY_PARAMS, isProcessing as isExpansionProcessing, isVersionProcessing } from './processingStages';
-import { readProcessing } from '../../hooks/useDefaultExpansionProcessing';
+import { readExpansion, readProcessing } from '../../hooks/useDefaultExpansionProcessing';
 import {
   REPO_VERSIONS_PAGE_SIZE,
   bodyCellSx,
@@ -169,6 +169,9 @@ const CollectionVersionsTab = ({
   const [isLoadingVersions, setIsLoadingVersions] = React.useState(true);
 
   const [loadedExpansions, setLoadedExpansions] = React.useState({});
+  // a default expansion's build_failed_at read since its version's list, by URL, until a build of it starts or ends
+  const [buildReads, setBuildReads] = React.useState({});
+  const buildReadGuardRef = React.useRef(createBuildReadGuard());
   const [loadingByVersion, setLoadingByVersion] = React.useState({});
   const [repoUpdatesByExpansion, setRepoUpdatesByExpansion] = React.useState({});
   const [processingStatusByExpansion, setProcessingStatusByExpansion] = React.useState({});
@@ -421,6 +424,8 @@ const CollectionVersionsTab = ({
   const markExpansionProcessing = React.useCallback(url => {
     if (!url) return;
     clearProcessedCleanup(url);
+    buildReadGuardRef.current.invalidate(url);
+    setBuildReads(prev => withoutExpansionState(prev, url));
     setProcessingStatusByExpansion(prev => {
       if (prev[url]?.state === 'processing') return prev;
       return { ...prev, [url]: { state: 'processing' } };
@@ -444,6 +449,8 @@ const CollectionVersionsTab = ({
     forgetRepoUpdates(url);
     clearProcessingPoll(url);
     clearProcessedCleanup(url);
+    buildReadGuardRef.current.invalidate(url);
+    setBuildReads(prev => withoutExpansionState(prev, url));
     setProcessingStatusByExpansion(prev => ({ ...prev, [url]: { state: 'processed', processedAt: Date.now() } }));
     processedCleanupRef.current[url] = window.setTimeout(() => {
       setProcessingStatusByExpansion(prev => {
@@ -668,8 +675,16 @@ const CollectionVersionsTab = ({
     setRowMenu({ anchorEl: event.currentTarget, version });
     const url = version?.expansion_url;
     if (!url || processingStatusRef.current[url]?.state === 'processing') return;
+    const isLatest = buildReadGuardRef.current.start(url);
     readProcessing(url).then(isProcessing => {
-      if (!mountedRef.current || !isProcessing) return;
+      if (!mountedRef.current || isProcessing === null || !isLatest()) return;
+      if (!isProcessing) {
+        // a build may have failed, or been rebuilt, elsewhere since the expansions were read
+        readExpansion(url).then(data => {
+          if (mountedRef.current && data && isLatest()) setBuildReads(prev => ({ ...prev, [url]: { buildFailedAt: data.build_failed_at || null } }));
+        });
+        return;
+      }
       markExpansionProcessing(url);
       ensureProcessingPoll(version, { url });
       fetchExpansions(version, true, true);
@@ -686,10 +701,11 @@ const CollectionVersionsTab = ({
     const expansions = expansionsByVersion[getVersionKey(version)] || [];
     // by the URL the version names, so a status read before its expansions are in counts
     const defaultExpansion = findDefaultExpansion(version, expansions) || { url: version.expansion_url };
+    const defaultProcessing = Boolean(version.expansion_url) && getExpansionProcessingState(defaultExpansion) === 'processing';
     return getVersionMenuItems({
       t, version, expansions, hasAccess, lockFor,
       // HEAD is never released, so it waits for nothing
-      releaseWait: isHeadVersion(version) ? null : getReleaseWait(t, version, Boolean(version.expansion_url) && getExpansionProcessingState(defaultExpansion) === 'processing'),
+      releaseWait: isHeadVersion(version) ? null : getReleaseWait(t, version, defaultProcessing, isDefaultBuildFailed(version, expansions, buildReads)),
       on: {
         explore: onVersionChange,
         viewAttributes: setAttributesVersion,

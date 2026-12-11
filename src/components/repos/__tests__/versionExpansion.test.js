@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const {
   shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload, getExpansionURLPayload, createWaitsForExpansion,
-  getReferencesFromChoices, getReferencesFromPayload, collectAllPages, getPageItems } = await import('../versionExpansion.js')
+  waitsForToggles, getReferencesFromChoices, getReferencesFromPayload, collectAllPages, getPageItems } = await import('../versionExpansion.js')
 
 const create = {edit: false, isCollection: true}
 const head = '/orgs/MyOrg/collections/MyCollection/HEAD/expansions/autoexpand-HEAD/'
@@ -121,4 +121,15 @@ test('a failed page is an error, not the last page, whether HTTP or network', as
 
   const responses = {1: {status: 200, data: [{id: 'v3'}, {id: 'v2'}]}, 2: {status: 502, detail: 'Bad gateway'}}
   await assert.rejects(collectAllPages(async page => getPageItems(responses[page]), 2), /Bad gateway/)
+})
+
+test('a new collection version waits for the toggles while they load, and not once they have or failed', () => {
+  assert.equal(waitsForToggles({...create, togglesLoaded: false}), true)
+  assert.equal(waitsForToggles({...create, togglesLoaded: true}), false)
+})
+
+test('edits, source versions and a form with no toggles state never wait', () => {
+  assert.equal(waitsForToggles({edit: true, isCollection: true, togglesLoaded: false}), false)
+  assert.equal(waitsForToggles({edit: false, isCollection: false, togglesLoaded: false}), false)
+  assert.equal(waitsForToggles({...create, togglesLoaded: undefined}), false)
 })

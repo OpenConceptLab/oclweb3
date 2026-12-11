@@ -55,7 +55,7 @@ const QuotaDialog = ({open, onClose, errorCode, limit, meter, surface, notice}) 
               rel='noopener noreferrer'
               variant='contained'
               endIcon={<OpenInNewIcon />}
-              sx={{textTransform: 'none', borderRadius: '100px', flexShrink: 0, '&, &:hover, &:focus, &:active': {color: 'primary.contrastText', textDecoration: 'none'}, '&:focus:not(:focus-visible)': {outline: 'none'}}}
+              sx={{textTransform: 'none', borderRadius: '100px', flexShrink: 0, '&, &:hover, &:focus, &:active': {color: 'primary.contrastText', textDecoration: 'none'}}}
             >
               {action.label}
             </Button>

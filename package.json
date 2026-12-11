@@ -1,6 +1,6 @@
 {
   "name": "ocl-web",
-  "version": "3.0.72-alpha",
+  "version": "3.0.76-alpha",
   "private": true,
   "main": "index.js",
   "homepage": ".",

@@ -1,6 +1,9 @@
 // How a new collection version's expansion is chosen. The popup is asked only with the lock toggle on.
 export const shouldAskForExpansion = ({edit, isCollection, lockToggle}) => Boolean(!edit && isCollection && lockToggle)
 
+// A new collection version's Submit waits for the toggles, which decide the popup; false only while they're loading
+export const waitsForToggles = ({edit, isCollection, togglesLoaded}) => Boolean(!edit && isCollection && togglesLoaded === false)
+
 export const shouldShowAutoexpand = ({edit, isCollection, lockToggle}) => Boolean(isCollection && (edit || !lockToggle))
 
 // `referencesFrom`: an older version whose references the new one copies, null for HEAD's. Its lock is copied in HEAD's

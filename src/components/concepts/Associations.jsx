@@ -180,7 +180,6 @@ const Associations = ({concept, source, repoSummary, mappings, reverseMappings, 
   const hierarchyMapType = isChild => (
     <span>
       <span>{isChild ? t('mapping.has_child') : t('mapping.has_parent')}</span>
-      {!isChild && <sup>-1</sup>}
       {hierarchyMeaning && <span style={{display: 'block'}}>{`(${hierarchyMeaning})`}</span>}
     </span>
   )

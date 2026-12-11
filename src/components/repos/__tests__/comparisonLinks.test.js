@@ -25,7 +25,19 @@ test('an ID that one source uses opens in the compared expansions', () => {
   assert.equal(getViewURL(unique, 'new', ...args), base2 + 'concepts/7/')
   assert.equal(getViewURL(unique, 'removed', ...args), base1 + 'concepts/7/')
   assert.equal(getViewURL(unique, 'changed_retired', ...args), base1 + 'concepts/7/')
-  assert.equal(getCompareURL(unique, ...args), `/concepts/compare?lhs=${base1}concepts/7/&rhs=${base2}concepts/7/`)
+  assert.deepEqual(getSides(getCompareURL(unique, ...args)), [`${base1}concepts/7/`, `${base2}concepts/7/`])
+})
+
+test('an ID that one source uses is compared as it is, whatever its characters', () => {
+  ['a%20b', 'a&b', 'a b'].forEach(id => assert.deepEqual(
+    getSides(getCompareURL({id}, ...args)), [`${base1}concepts/${id}/`, `${base2}concepts/${id}/`]
+  ))
+})
+
+test('mappings are compared on the mappings comparison page', () => {
+  const url = getCompareURL({id: '9'}, 'mappings', base1, base2)
+  assert.ok(url.startsWith('/mappings/compare?'))
+  assert.deepEqual(getSides(url), [`${base1}mappings/9/`, `${base2}mappings/9/`])
 })
 
 test('a shared ID opens its compared revision inside the compared expansion', () => {
@@ -35,6 +47,11 @@ test('a shared ID opens its compared revision inside the compared expansion', ()
   const removed = {...shared, version_url: shared.prev_version_url, prev_version_url: undefined}
   assert.equal(getViewURL(removed, 'removed', ...args), older)
   assert.deepEqual(getSides(getCompareURL(shared, ...args)), [older, newer])
+})
+
+test('an unretired code opens on the newer side, where it is active', () => {
+  assert.equal(getViewURL(unique, 'changed_unretired', ...args), base2 + 'concepts/7/')
+  assert.equal(getViewURL(shared, 'changed_unretired', ...args), newer)
 })
 
 test('a retired shared ID with no older revision opens on its own side', () => {
