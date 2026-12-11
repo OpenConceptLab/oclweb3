@@ -83,6 +83,25 @@ export const hasNoChanges = filters => Object.values(filters).every(count => !co
 export const getFieldOrder = filters =>
   'changed_unretired' in filters ? diffOrder : without(diffOrder, 'changed_unretired')
 
+export const getMappingsUnderConcepts = (changelog, section) => {
+  let items = []
+  forEach(changelog?.concepts, (conceptChanges, conceptSection) => {
+    forEach(conceptChanges, (conceptChange, conceptId) => {
+      forEach(conceptChange?.mappings?.[section], mapping => {
+        items.push({
+          type: 'main',
+          id: `${conceptSection}/${conceptId}/${mapping.source || ''}/${mapping.id}`,
+          section,
+          change: mapping,
+          mappingChangesKeys: [],
+          concept: conceptChange?.id || conceptId,
+        })
+      })
+    })
+  })
+  return items
+}
+
 // The table's rows: each change of the selected sections, and the mappings of those expanded
 export const getRows = (changelog, resource, selected, expanded) => {
   let items = []
@@ -93,6 +112,8 @@ export const getRows = (changelog, resource, selected, expanded) => {
       if(expanded?.includes(id) && mappingChangesKeys.length > 0)
         items.push({type: 'detail', id, section, change, mappingChangesKeys})
     })
+    if(resource === 'mappings')
+      items.push(...getMappingsUnderConcepts(changelog, section))
   })
   return items
 }
@@ -209,7 +230,7 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
   )
 
   const itemContent = (_index, item) => {
-    const { type, id, section, change, mappingChangesKeys } = item
+    const { type, id, section, change, mappingChangesKeys, concept } = item
 
     if(type === 'detail') {
       return (
@@ -274,6 +295,10 @@ const VersionResourcesComparison = ({version1, version2, resource, isCollection,
           {
             sourceLabel &&
               <Typography component='div' sx={{fontSize: '12px', color: 'secondary.main'}}>{sourceLabel}</Typography>
+          }
+          {
+            concept &&
+              <Typography component='div' sx={{fontSize: '12px', color: 'text.secondary'}}>{t('repo.mapping_listed_under_concept', {concept})}</Typography>
           }
         </TableCell>
         <TableCell>{change.display_name}</TableCell>
