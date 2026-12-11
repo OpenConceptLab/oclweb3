@@ -879,7 +879,7 @@
     },
     "new_expansion_screen": {
       "title": "新建扩展",
-      "line": "属于此集合的版本 {{version}}。",
+      "line": "用于此集合的版本 {{version}}。",
       "line_new_version": "随新版本 {{version}} 一起构建。",
       "start_from": "起点",
       "base": "作为起点的扩展",
@@ -890,11 +890,11 @@
           "line": "每个无版本引用都解析到其资源库的最新发布版本。"
         },
         "match": {
-          "label": "与 {{expansion}} 相同的资源库版本",
-          "line": "无版本引用解析到 {{expansion}} 使用的资源库版本，见下方。"
+          "label": "相同的资源库版本",
+          "line": "无版本引用解析到它使用的资源库版本，见下方。"
         },
         "same": {
-          "label": "与 {{expansion}} 相同的参数",
+          "label": "相同的参数",
           "line": "复制其参数，可按需修改。"
         }
       },

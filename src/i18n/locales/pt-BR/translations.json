@@ -1353,7 +1353,7 @@
     },
     "new_expansion_screen": {
       "title": "Nova expansão",
-      "line": "Da versão {{version}} desta coleção.",
+      "line": "Para a versão {{version}} desta coleção.",
       "line_new_version": "Criada com a nova versão {{version}}.",
       "start_from": "Começar de",
       "base": "Expansão de partida",
@@ -1364,11 +1364,11 @@
           "line": "Cada referência sem versão é resolvida para a última versão publicada do seu repositório."
         },
         "match": {
-          "label": "As mesmas versões de repositório que {{expansion}}",
-          "line": "As referências sem versão são resolvidas para as versões de repositório que {{expansion}} usou, indicadas abaixo."
+          "label": "As mesmas versões de repositório",
+          "line": "As referências sem versão são resolvidas para as versões de repositório que ela usou, indicadas abaixo."
         },
         "same": {
-          "label": "Os mesmos parâmetros que {{expansion}}",
+          "label": "Os mesmos parâmetros",
           "line": "Uma cópia dos seus parâmetros, para mudar o que precisar."
         }
       },

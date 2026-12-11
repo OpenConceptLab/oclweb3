@@ -108,7 +108,9 @@ const DesktopLayout = ({ ctx, versions }) => {
   )
 }
 
-// A card's labeled values: the desktop's column names on the left, sized to the longest, each value wrapping beside it
+// A card's labeled values, under the desktop's column names: a short value beside its name, and the repo versions
+// under theirs, across the card, so a chip keeps its full width and the news at its end
+const STACKED = ['repo_versions']
 const Pairs = ({ parts }) => {
   const { t } = useTranslation()
   const values = { contains: parts.contains, repo_versions: parts.repoVersions, status: parts.status }
@@ -117,7 +119,12 @@ const Pairs = ({ parts }) => {
   return (
     // eslint-disable-next-line spellcheck/spell-checker
     <Box sx={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', columnGap: 1.5, rowGap: 0.75, mt: 0.75 }}>
-      {shown.map(column => (
+      {shown.map(column => STACKED.includes(column) ? (
+        <Box key={column} sx={{ gridColumn: '1 / -1', minWidth: 0 }}>
+          <Typography component='span' sx={{ ...labelSx, display: 'block', pt: 0, mb: 0.5 }}>{t(`repo.expansion_columns.${column}`)}</Typography>
+          <Inline>{values[column]}</Inline>
+        </Box>
+      ) : (
         <React.Fragment key={column}>
           <Typography component='span' sx={labelSx}>{t(`repo.expansion_columns.${column}`)}</Typography>
           <Box sx={{ minWidth: 0 }}><Inline>{values[column]}</Inline></Box>

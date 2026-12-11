@@ -1323,7 +1323,7 @@
     },
     "new_expansion_screen": {
       "title": "New Expansion",
-      "line": "Of version {{version}} of this collection.",
+      "line": "For version {{version}} of this collection.",
       "line_new_version": "Built with the new version {{version}}.",
       "start_from": "Start from",
       "base": "Expansion to start from",
@@ -1334,11 +1334,11 @@
           "line": "Each unversioned reference resolves to the latest released version of its repo."
         },
         "match": {
-          "label": "Same repo versions as {{expansion}}",
-          "line": "Unversioned references resolve to the repo versions {{expansion}} used, named below."
+          "label": "Same repo versions",
+          "line": "Unversioned references resolve to the repo versions it used, named below."
         },
         "same": {
-          "label": "Same parameters as {{expansion}}",
+          "label": "Same parameters",
           "line": "A copy of its parameters, to change as you need."
         }
       },

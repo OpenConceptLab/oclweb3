@@ -166,7 +166,8 @@ const NewExpansion = ({
 
         <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: { xs: 2, sm: 3 }, pt: 2, pb: 1 }}>
           <Typography component='h3' sx={sectionSx}>{t('repo.new_expansion_screen.start_from')}</Typography>
-          {expansions.length > 1 && (
+          {/* the expansion a preset starts from, named here so the presets needn't repeat it */}
+          {base && expansions.some(item => item.url === base.url) && (
             <TextField
               select
               size='small'

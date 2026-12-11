@@ -1004,9 +1004,11 @@ const CollectionVersionsTab = ({
       const isHeadDefault = Boolean(headDefault) && expansion.url === headDefault.url;
       const compared = release.expansion?.url === expansion.url && ['running', 'failed', 'answered'].includes(release.phase);
       return {
+        // on a narrow screen it wraps between the two counts, never inside one
         contains: (
-          <Typography component="span" sx={{ fontSize: '12px', color: 'secondary.main', whiteSpace: 'nowrap' }}>
-            {getCountText(expansion, 'concepts')} · {getCountText(expansion, 'mappings')}
+          <Typography component="span" sx={{ fontSize: '12px', color: 'secondary.main' }}>
+            <span style={{ whiteSpace: 'nowrap' }}>{getCountText(expansion, 'concepts')} ·</span>{' '}
+            <span style={{ whiteSpace: 'nowrap' }}>{getCountText(expansion, 'mappings')}</span>
           </Typography>
         ),
         repoVersions: (
