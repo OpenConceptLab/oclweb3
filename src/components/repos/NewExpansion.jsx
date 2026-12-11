@@ -1,0 +1,287 @@
+import React from 'react'
+import {
+  Box, Button, Checkbox, Dialog, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, TextField, Typography,
+} from '@mui/material'
+import { LockOutlined as LockIcon } from '@mui/icons-material'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { get, values } from 'lodash'
+import { useTranslation } from 'react-i18next'
+
+import APIService from '../../services/APIService'
+import GAService from '../../services/GAService'
+import { dropVersion } from '../../common/utils'
+import { OperationsContext } from '../app/LayoutContext'
+import CloseIconButton from '../common/CloseIconButton'
+import { showRefusalNotice } from '../common/LimitNotice'
+import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
+import { useResourceNoticeLookup } from '../common/useNotices'
+import {
+  LATEST, SYSTEM_VERSION, getCreatePayload, getPresetParameters, getPresets, getSuggestedID, isPresetUnchanged,
+} from './newExpansionPresets'
+
+// The New Expansion screen: where every "New Expansion…" leads (the versions tab's menus, a chip's news, a mark's
+// action, and a new collection version that builds one). It shows the parameters OCL applies and lets the user set them,
+// starting from a preset (newExpansionPresets.js): the latest released versions, an existing expansion's repo versions, or its
+// parameters as they are ("Create similar"). A dialog on a desktop; the whole screen on a phone.
+//   version: the collection version it's for, or null when that version doesn't exist yet (a new collection version);
+//   versionLabel: its name, said in the screen's line;
+//   expansions: the expansions a preset can start from, the default first; start: {base, preset} it opens with;
+//   releases: the newer releases the news is about, for the ID it suggests;
+//   line: the line under the title, when the caller says it (a new collection version);
+//   onCreate(payload, {base, preset}): a caller that creates it itself (a new expansion for newer releases, a new
+//     collection version) returns a promise of whether it did; returning nothing leaves the create to the screen,
+//     on `version`;
+//   getWait({base, preset}): why the caller can't create this yet, or nothing; submitLabel: the main action's words
+//   ("Create Expansion"); onCreated(expansion): after a create the screen made.
+
+const sectionSx = { fontSize: '14px', fontWeight: 700, color: 'surface.contrastText', mb: 0.5 }
+const fieldSx = { background: 'none', '& .MuiFormHelperText-root': { mx: 0, px: 1.75 } }
+const UNESCAPED = { interpolation: { escapeValue: false } }
+
+const getVersionEndpoint = version => {
+  const versionURL = version?.version_url || version?.url || ''
+  return version?.version === 'HEAD' ? `${dropVersion(versionURL)}HEAD/` : versionURL
+}
+
+const getStartState = ({ start, expansions, releases }) => {
+  const base = start?.base || null
+  const preset = getPresets(base).includes(start?.preset) ? start.preset : LATEST
+  const { fields, hidden } = getPresetParameters(preset, base)
+  return {
+    base, preset, fields, hidden, canonicalURL: preset === LATEST ? '' : (base?.canonical_url || ''),
+    mnemonic: getSuggestedID({ preset, base, releases, expansions }), mnemonicTouched: false, error: null, saving: false,
+  }
+}
+
+const ParameterField = ({ name, value, onChange, rows }) => {
+  const { t } = useTranslation()
+  return (
+    <TextField
+      id={`new-expansion-${name}`}
+      label={t(`repo.new_expansion_screen.parameters.${name}.label`)}
+      helperText={t(`repo.new_expansion_screen.parameters.${name}.help`)}
+      value={value}
+      onChange={event => onChange(name, event.target.value)}
+      multiline={Boolean(rows)}
+      minRows={rows}
+      fullWidth
+      size='small'
+      sx={fieldSx}
+      slotProps={{ htmlInput: { spellCheck: false, 'data-parameter': name } }}
+    />
+  )
+}
+
+const NewExpansion = ({
+  open, onClose, version, versionLabel, line, expansions = [], start, releases = [], onCreate, getWait, submitLabel, onCreated,
+}) => {
+  const { t } = useTranslation()
+  const { setAlert } = React.useContext(OperationsContext) || {}
+  const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'))
+  const [state, setState] = React.useState(() => getStartState({ start, expansions, releases }))
+  const { base, preset, fields, hidden, canonicalURL, mnemonic, error, saving } = state
+
+  // each time it opens, from where it was opened
+  React.useEffect(() => {
+    if(open) setState(getStartState({ start, expansions, releases }))
+  }, [open])
+
+  // Create follows the notices of the version it's for (HEAD's for HEAD): locked when they lock its expansions' edits,
+  // and waiting until they're in. A version that doesn't exist yet has none.
+  const noticesURL = version ? (version.version === 'HEAD' ? dropVersion(version.version_url || version.url || '') : version.version_url) : null
+  const destination = useResourceNoticeLookup(open && noticesURL ? noticesURL : null)
+  const createLock = useNoticeLocks(destination.notices)('editExpansions')
+
+  const choosePreset = (nextPreset, nextBase = base) => setState(prev => {
+    const next = getPresetParameters(nextPreset, nextBase)
+    return {
+      ...prev, base: nextBase, preset: nextPreset, fields: next.fields, hidden: next.hidden,
+      canonicalURL: nextPreset === LATEST ? '' : (nextBase?.canonical_url || ''),
+      mnemonic: prev.mnemonicTouched ? prev.mnemonic : getSuggestedID({ preset: nextPreset, base: nextBase, releases, expansions }),
+      error: null,
+    }
+  })
+  const setField = (name, value) => setState(prev => ({ ...prev, fields: { ...prev.fields, [name]: value } }))
+
+  const presets = getPresets(base)
+  const changed = !isPresetUnchanged(preset, base, fields)
+  const waitReason = getWait?.({ base, preset }) || (destination.pending ? t('repo.new_expansion_screen.checking') : null)
+  const disabled = saving || Boolean(waitReason) || Boolean(createLock)
+  const baseName = base?.mnemonic || ''
+
+  const onSubmit = event => {
+    event.preventDefault()
+    event.stopPropagation()
+    if(disabled) return
+    const payload = getCreatePayload({ mnemonic, canonicalURL, fields, hidden })
+    if(!payload.mnemonic) return setState(prev => ({ ...prev, error: t('repo.version.expansion_form.id_required') }))
+    setState(prev => ({ ...prev, saving: true }))
+    GAService.recordUpsertEvent('Expansion', false)
+    const handled = onCreate?.(payload, { base, preset })
+    if(handled) return Promise.resolve(handled).then(done => {
+      setState(prev => ({ ...prev, saving: false }))
+      if(done) onClose()
+    })
+    APIService.new().overrideURL(getVersionEndpoint(version)).appendToUrl('expansions/').post(payload).then(response => {
+      setState(prev => ({ ...prev, saving: false }))
+      if(response?.status === 200 || response?.status === 201) {
+        setAlert?.({ severity: 'success', message: t('repo.version.expansion_form.created') })
+        onCreated?.(response?.data || payload)
+        onClose()
+      } else if(!showRefusalNotice(response)) {
+        setAlert?.({
+          severity: 'error',
+          message: get(response, '__all__')?.join('\n') || get(response, 'detail') || values(response || {}).join('\n') || t('common.generic_error'),
+        })
+      }
+    })
+  }
+
+  const presetWords = name => ({
+    label: t(`repo.new_expansion_screen.presets.${name}.label`, { expansion: baseName, ...UNESCAPED }),
+    line: t(`repo.new_expansion_screen.presets.${name}.line`, { expansion: baseName, ...UNESCAPED }),
+  })
+
+  return (
+    <Dialog
+      open={Boolean(open)}
+      onClose={onClose}
+      fullScreen={isPhone}
+      fullWidth
+      maxWidth='sm'
+      sx={{ '.MuiDialog-paper': { backgroundColor: 'surface.n92', borderRadius: isPhone ? 0 : '28px' } }}
+    >
+      <Box component='form' onSubmit={onSubmit} data-testid='new-expansion' sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%' }}>
+        <Stack direction='row' sx={{ alignItems: 'flex-start', gap: 1, px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 3 } }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography component='h2' sx={{ fontSize: '22px', fontWeight: 700, color: 'surface.dark', lineHeight: 1.3 }}>
+              {t('repo.new_expansion_screen.title')}
+            </Typography>
+            <Typography sx={{ fontSize: '14px', color: 'surface.contrastText', mt: 0.25 }}>
+              {line || t('repo.new_expansion_screen.line', { version: versionLabel || version?.version || version?.id || '', ...UNESCAPED })}
+            </Typography>
+          </Box>
+          <CloseIconButton aria-label={t('common.close')} onClick={onClose} sx={{ color: 'secondary.main', mt: -0.5, mr: -1, fontSize: '22px' }} />
+        </Stack>
+
+        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: { xs: 2, sm: 3 }, pt: 2, pb: 1 }}>
+          <Typography component='h3' sx={sectionSx}>{t('repo.new_expansion_screen.start_from')}</Typography>
+          {expansions.length > 1 && (
+            <TextField
+              select
+              size='small'
+              label={t('repo.new_expansion_screen.base')}
+              value={base?.url || ''}
+              onChange={event => choosePreset(preset, expansions.find(item => item.url === event.target.value) || null)}
+              sx={{ ...fieldSx, mt: 1, mb: 0.5, minWidth: 220, maxWidth: '100%' }}
+              slotProps={{ htmlInput: { id: 'new-expansion-base' } }}
+            >
+              {expansions.map(item => (
+                <MenuItem key={item.url} value={item.url}>
+                  {item.default ? t('repo.new_expansion_screen.base_default', { expansion: item.mnemonic, ...UNESCAPED }) : item.mnemonic}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+          <RadioGroup value={preset} onChange={event => choosePreset(event.target.value)} sx={{ mt: 0.5 }}>
+            {presets.map(name => {
+              const words = presetWords(name)
+              return (
+                <FormControlLabel
+                  key={name}
+                  value={name}
+                  data-preset={name}
+                  control={<Radio size='small' sx={{ pt: '6px' }} />}
+                  sx={{ alignItems: 'flex-start', m: 0, mb: 0.75 }}
+                  label={
+                    <Box sx={{ pt: '6px' }}>
+                      <Typography component='span' sx={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'surface.dark', lineHeight: 1.35 }}>
+                        {words.label}
+                        {name === preset && changed && (
+                          <Typography component='span' sx={{ fontSize: '12px', fontWeight: 400, color: 'secondary.main', ml: 0.75 }}>
+                            {t('repo.new_expansion_screen.changed')}
+                          </Typography>
+                        )}
+                      </Typography>
+                      <Typography component='span' sx={{ display: 'block', fontSize: '12px', color: 'surface.contrastText', lineHeight: 1.4 }}>
+                        {words.line}
+                      </Typography>
+                    </Box>
+                  }
+                />
+              )
+            })}
+          </RadioGroup>
+
+          <Typography component='h3' sx={{ ...sectionSx, mt: 1.5, mb: 1.5 }}>{t('repo.new_expansion_screen.parameters_title')}</Typography>
+          <Stack spacing={2}>
+            <TextField
+              id='new-expansion-id'
+              required
+              size='small'
+              label={t('repo.version.form.id.label')}
+              value={mnemonic}
+              error={Boolean(error)}
+              helperText={error || t('repo.new_expansion_screen.id_help')}
+              onChange={event => setState(prev => ({ ...prev, mnemonic: event.target.value, mnemonicTouched: true, error: null }))}
+              fullWidth
+              sx={fieldSx}
+              slotProps={{ htmlInput: { pattern: '[a-zA-Z0-9-._@]+', spellCheck: false } }}
+            />
+            <ParameterField name={SYSTEM_VERSION} value={fields[SYSTEM_VERSION]} onChange={setField} rows={2} />
+            <FormControlLabel
+              sx={{ m: 0, alignItems: 'flex-start' }}
+              control={<Checkbox size='small' checked={Boolean(fields.activeOnly)} onChange={event => setField('activeOnly', event.target.checked)} sx={{ pt: '4px' }} />}
+              label={
+                <Box sx={{ pt: '4px' }}>
+                  <Typography component='span' sx={{ display: 'block', fontSize: '14px', color: 'surface.dark' }}>
+                    {t('repo.new_expansion_screen.parameters.activeOnly.label')}
+                  </Typography>
+                  <Typography component='span' sx={{ display: 'block', fontSize: '12px', color: 'surface.contrastText' }}>
+                    {t('repo.new_expansion_screen.parameters.activeOnly.help')}
+                  </Typography>
+                </Box>
+              }
+            />
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+              <ParameterField name='filter' value={fields.filter} onChange={setField} />
+              <ParameterField name='date' value={fields.date} onChange={setField} />
+            </Box>
+            <ParameterField name='exclude-system' value={fields['exclude-system']} onChange={setField} rows={2} />
+            <TextField
+              id='new-expansion-canonical-url'
+              size='small'
+              label={t('repo.canonical_url')}
+              value={canonicalURL}
+              onChange={event => setState(prev => ({ ...prev, canonicalURL: event.target.value }))}
+              fullWidth
+              sx={fieldSx}
+            />
+          </Stack>
+        </Box>
+
+        <Box sx={{ px: { xs: 2, sm: 3 }, pt: 1.5, pb: { xs: 2, sm: 3 }, borderTop: isPhone ? '1px solid' : 0, borderColor: 'surface.nv80' }}>
+          {waitReason && !createLock && (
+            <Typography sx={{ fontSize: '12px', color: 'secondary.main', textAlign: 'right', mb: 0.75 }}>{waitReason}</Typography>
+          )}
+          <Stack direction='row' spacing={1} sx={{ justifyContent: 'flex-end' }}>
+            <Button onClick={onClose} sx={{ textTransform: 'none' }}>{t('common.cancel')}</Button>
+            <LockTooltip title={createLock} placement='top' display='inline-block'>
+              <Button
+                type='submit'
+                variant='contained'
+                disabled={disabled}
+                endIcon={createLock ? <LockIcon fontSize='inherit' /> : undefined}
+                sx={{ textTransform: 'none' }}
+              >
+                {submitLabel || t('repo.new_expansion_screen.create')}
+              </Button>
+            </LockTooltip>
+          </Stack>
+        </Box>
+      </Box>
+    </Dialog>
+  )
+}
+
+export default NewExpansion

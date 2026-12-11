@@ -677,7 +677,7 @@
       "chip_inconsistent_resolution_other": "源的版本混杂（{{count}}）",
       "chip_duplicate_repo_versions_other": "源被重复记录（{{count}}）",
       "chip_locked_version_deleted_other": "锁定版本已删除（{{count}}）",
-      "chip_resource_versioned_references_other": "概念版本引用（{{count}}）",
+      "chip_resource_versioned_references_other": "资源版本引用（{{count}}）",
       "chip_unresolved_references_other": "引用未解析（{{count}}）",
       "chip_filter_not_applied_other": "不支持的筛选条件（{{count}}）",
       "chip_value_set_without_expansion_other": "值集没有扩展（{{count}}）",
@@ -724,32 +724,31 @@
       "reason_unknown": "{{code}}：{{count}}",
       "head_objects": "包括 HEAD 概念：{{concepts}}，HEAD 映射：{{mappings}}",
       "hidden_versions_other": "另有 {{count}} 个属于其他所有者的私有版本",
-      "description_unknown": "OCL 返回了此页面尚不能描述的健康状态。"
+      "description_unknown": "OCL 返回了此页面尚不能描述的健康状态。",
+      "chip_resource_versioned_references_one": "资源版本引用"
     },
     "version_and_expansions": "版本及其扩展",
     "no_expansion": "没有扩展。",
-    "no_expansion_editor": "没有扩展。“新建扩展”在 ⋮ 菜单中。",
+    "no_expansion_editor": "没有扩展。“新建扩展…”在 ⋮ 菜单中。",
     "expansions_not_loaded": "无法加载其扩展。",
     "expansion_named": "扩展 {{mnemonic}}",
     "open_references": "打开引用",
     "no_repo_versions": "没有仓库版本",
     "more_repo_versions_other": "另外 {{count}} 个",
     "repo_version_kind": {
-      "explicit_statement": "有引用指定了 {{repo}} {{version}}。",
-      "explicit_line": "这是一个显式仓库版本：无论 {{repo}} 发布什么，此扩展都保持使用它。",
-      "evaluated_statement": "未指定版本的引用解析为 {{repo}} {{version}}。",
-      "evaluated_line": "这是一个已评估仓库版本：版本锁定会让这些引用保持在此版本，直到扩展被重新评估。",
-      "both_statement": "有引用指定了 {{repo}} {{version}}，且未指定版本的引用也解析为它。",
-      "both_line": "它既是此扩展的显式仓库版本，也是已评估仓库版本。",
+      "explicit_statement": "一个带版本的引用将此扩展锁定在 {{repo}} {{version}}。",
+      "explicit_line": "{{repo}} 的新发布不会改变它。",
+      "evaluated_statement": "无版本引用解析到 {{repo}} {{version}}。",
+      "evaluated_line": "新扩展会针对 {{repo}} 的最新发布版本重新评估它们。",
+      "both_statement": "一个带版本的引用将此扩展锁定在 {{repo}} {{version}}。",
+      "both_line": "指向 {{repo}} 的无版本引用也解析到它。",
       "open": "打开 {{repo}} {{version}}"
     },
     "release_expansion": {
-      "new_expansion_with": "使用 {{release}} 新建扩展",
-      "latest_releases": "最新发布版本",
       "waits_for_notices": "请稍候：OCL 正在确认 HEAD 可以更改。",
       "waits_for_build": "请稍候：另一个新扩展仍在构建中。",
-      "news": "{{release}} 现在是最新发布版本。",
-      "news_resolved_to": "此扩展中未指定版本的引用解析为 {{version}}。",
+      "news": "{{repo}} 有新的发布版本可用。",
+      "news_resolved_to": "此扩展使用 {{version}}。最新发布版本是 {{release}}。",
       "news_being_built": "正在构建使用它的新扩展。",
       "news_made": "{{mnemonic}} 使用了它：可从其 ⋮ 菜单比较，或设为默认。",
       "comparing": "正在比较",
@@ -758,7 +757,7 @@
       "waits_for_default_rebuild": "默认扩展重建后才会比较：它上次构建失败。",
       "failed": "未完成",
       "failed_statement": "此扩展未完成。",
-      "failed_line": "其他内容没有变化。可将其删除，或从默认扩展的 ⋮ 菜单再新建一个。",
+      "failed_line": "其他内容没有变化。删除它，或在默认扩展的 ⋮ 菜单中用“新建扩展…”重新开始。",
       "outcome_none": "无变化",
       "outcome_minor": "代码相同，细微变化",
       "outcome_meaningful": "代码相同，重要变化",
@@ -781,7 +780,7 @@
       "mappings_changed_other": "更改 {{count}} 个映射",
       "not_made": "OCL 无法创建新扩展。没有任何更改。",
       "refused_unconfirmed": "OCL 无法确认没有任何变化。请重试。",
-      "refused_changed": "此扩展创建后有内容发生了变化。请从默认扩展的 ⋮ 菜单新建一个。",
+      "refused_changed": "此扩展创建后有内容发生了变化。在默认扩展的 ⋮ 菜单中用“新建扩展…”重新开始。",
       "compare_with_default": "与默认扩展比较",
       "set_default_waits": "与默认扩展比较后可用"
     },
@@ -820,8 +819,9 @@
         "statement_several": "此扩展使用了 {{repos}} 的多个版本。"
       },
       "locked_version_deleted": {
-        "statement": "此扩展使用的 {{repos}} 的某个版本已被删除。",
-        "statement_unnamed": "此扩展使用的某个版本已被删除。"
+        "statement": "此扩展依赖 {{repos}} 的一个已删除版本。",
+        "statement_unnamed": "此扩展依赖一个已删除的资源库版本。",
+        "line": "新扩展可以改用最新发布版本。"
       },
       "version_mismatches": {
         "statement_other": "{{members}}来自其源的另一个版本。"
@@ -840,7 +840,10 @@
         "statement": "此扩展从 HEAD 而不是发布版本获取 {{repos}}。"
       },
       "resource_versioned_references": {
-        "statement_other": "{{count}} 个引用指定了概念或映射的某个确切版本。"
+        "statement_other": "{{count}} 个资源版本引用已弃用。",
+        "statement_one": "{{count}} 个资源版本引用已弃用。",
+        "line_one": "它仍然有效。我们强烈建议改为无版本引用（多数情况）或资源库版本引用（某些情况）。",
+        "line_other": "它们仍然有效。我们强烈建议改为无版本引用（多数情况）或资源库版本引用（某些情况）。"
       },
       "no_members": {
         "statement": "此扩展没有成员。"
@@ -866,6 +869,62 @@
       "line_members": "其成员可能会变化。如需先比较，请改为创建相似的扩展。",
       "released_statement": "其版本已发布：重建可能会改变人们已在使用的内容。",
       "released_line": "如需保持不变，请创建相似的扩展并比较两者。"
+    },
+    "new_expansion": "新建扩展…",
+    "expansion_columns": {
+      "expansion": "扩展",
+      "contains": "包含",
+      "repo_versions": "解析的资源库版本",
+      "status": "状态"
+    },
+    "new_expansion_screen": {
+      "title": "新建扩展",
+      "line": "属于此集合的版本 {{version}}。",
+      "line_new_version": "随新版本 {{version}} 一起构建。",
+      "start_from": "起点",
+      "base": "作为起点的扩展",
+      "base_default": "{{expansion}}（默认）",
+      "presets": {
+        "latest": {
+          "label": "最新发布版本",
+          "line": "每个无版本引用都解析到其资源库的最新发布版本。"
+        },
+        "match": {
+          "label": "与 {{expansion}} 相同的资源库版本",
+          "line": "无版本引用解析到 {{expansion}} 使用的资源库版本，见下方。"
+        },
+        "same": {
+          "label": "与 {{expansion}} 相同的参数",
+          "line": "复制其参数，可按需修改。"
+        }
+      },
+      "changed": "已在下方修改",
+      "parameters_title": "参数",
+      "id_help": "在此版本的扩展中唯一。",
+      "parameters": {
+        "system-version": {
+          "label": "资源库版本 (system-version)",
+          "help": "每行一个。指向这些资源库的无版本引用解析到它们；其余解析到最新发布版本。"
+        },
+        "activeOnly": {
+          "label": "仅活动 (activeOnly)",
+          "help": "不包括已停用的概念和映射。"
+        },
+        "filter": {
+          "label": "筛选 (filter)",
+          "help": "仅匹配此文本的成员。"
+        },
+        "date": {
+          "label": "日期 (date)",
+          "help": "修订日期：YYYY、YYYY-MM 或 YYYY-MM-DD。"
+        },
+        "exclude-system": {
+          "label": "排除资源库 (exclude-system)",
+          "help": "每行一个：规范 URL，需要时加 |版本。其成员将被排除。"
+        }
+      },
+      "checking": "请稍候：OCL 正在检查此版本是否可以更改。",
+      "create": "创建扩展"
     }
   },
   "org": {

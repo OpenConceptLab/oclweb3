@@ -127,7 +127,8 @@ export const getVersionMenuItems = ({ t, version, expansions, hasAccess, lockFor
 // An expansion's menu: an icon on every item, as a version's has, and a divider before Delete. `leading` items come
 // first, under a divider of their own (what a newer release offers); `setDefaultItem`, when given, is Set as default's
 // item in place of the plain one (a new expansion made for newer releases sets itself as default with its checks).
-export const getExpansionMenuItems = ({ t, expansion, hasAccess, processing, lockFor, getReindexWip, on, leading = [], setDefaultItem }) => {
+// `newExpansionLabel`, with the marks on, names Create similar as every other way to the New Expansion screen.
+export const getExpansionMenuItems = ({ t, expansion, hasAccess, processing, lockFor, getReindexWip, on, leading = [], setDefaultItem, newExpansionLabel }) => {
   const tooltip = processing ? t('repo.action_disabled_while_processing') : undefined;
 
   const items = leading.length ? [...leading, { divider: true }] : [];
@@ -137,7 +138,7 @@ export const getExpansionMenuItems = ({ t, expansion, hasAccess, processing, loc
       { key: 'set-default', label: t('repo.set_as_default'), icon: <DefaultIcon />, disabled: processing, tooltip, lock: lockFor('editExpansions'), onClick: on.setDefault });
   if (hasAccess) {
     items.push(
-      { key: 'create-similar', label: t('repo.create_similar'), icon: <CreateSimilarIcon />, disabled: processing, tooltip, onClick: on.createSimilar },
+      { key: 'create-similar', label: newExpansionLabel || t('repo.create_similar'), icon: <CreateSimilarIcon />, disabled: processing, tooltip, onClick: on.createSimilar },
       { key: 'rebuild', label: t('repo.rebuild'), icon: <RebuildIcon />, disabled: processing, tooltip, lock: lockFor('editExpansions'), onClick: on.rebuild }
     );
   }

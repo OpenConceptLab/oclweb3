@@ -6,8 +6,8 @@ import { getHeadResolvedRepositories, getHealthReasons, getMark } from './expans
 import { getReleaseName } from './releaseExpansion.js'
 import { getRepoName } from './releaseUpdates.js'
 
-// What a mark's action does: a new expansion of HEAD with the latest released versions, the version's references, or
-// Create similar (to change the parameters)
+// What a mark's action does: New Expansion… from this expansion, with the latest released versions (NEW_EXPANSION) or its
+// parameters as they are, to change them (SIMILAR); or the version's references (REFERENCES)
 export const NEW_EXPANSION = 'new_expansion', REFERENCES = 'references', SIMILAR = 'similar'
 
 const KEY = 'repo.expansion_marks'
@@ -61,7 +61,7 @@ const WORDS = {
     reason.urls.length ?
       phrase('locked_version_deleted.statement', { repos: [...new Set(reason.urls.map(getRepoName))] }) :
       phrase('locked_version_deleted.statement_unnamed'),
-    SEE_NEWEST, NEW_EXPANSION,
+    phrase('locked_version_deleted.line'), NEW_EXPANSION,
   ],
   version_mismatches: ({ health }) => [phrase('version_mismatches.statement', getMembers(health, 'mismatch')), SEE_LINED_UP, NEW_EXPANSION],
   ambiguous_members: ({ health }) => [phrase('ambiguous_members.statement', getMembers(health, 'ambiguous')), SEE_LINED_UP, NEW_EXPANSION],
@@ -80,7 +80,11 @@ const WORDS = {
   head_resolved: ({ health }) => [
     phrase('head_resolved.statement', { repos: getHeadResolvedRepositories(health).map(getRepoName) }), NOTHING_TO_FIX,
   ],
-  resource_versioned_references: ({ reason }) => [phrase('resource_versioned_references.statement', { count: reason.count }), NOTHING_TO_FIX],
+  // deprecated, though they still work: the line recommends what to change them to, in References (where Convert is)
+  resource_versioned_references: ({ reason }) => [
+    phrase('resource_versioned_references.statement', { count: reason.count }),
+    phrase('resource_versioned_references.line', { count: reason.count }), REFERENCES,
+  ],
   no_members: () => [phrase('no_members.statement'), NOTHING_TO_FIX],
   checking: () => [phrase('checking.statement'), phrase('checking.line')],
 }
@@ -95,7 +99,8 @@ export const getMarkWords = (status, expansion, { released = false, isHead = fal
   if(!words) return { mark, statement: phrase('unknown.statement'), line: null, action: null, problem: Boolean(mark.problem) }
   const reason = getHealthReasons(health).find(item => item.code === mark.id) || { count: 0, urls: [] }
   const [statement, line, action] = words({ expansion, health, reason })
-  if(!mark.problem) return { mark, statement, line, action: null, problem: false }
+  // a mark that isn't a problem has no action, but for deprecated references an editor can change in HEAD
+  if(!mark.problem) return { mark, statement, line, action: action === REFERENCES && canEdit && isHead && !released ? action : null, problem: false }
   if(released) return { mark, statement, line: phrase('released_line'), action: null, problem: true }
   if(!canEdit) return { mark, statement, line: null, action: null, problem: true }
   if(!isHead && action === NEW_EXPANSION) return { mark, statement, line: phrase('fix_head_line'), action: null, problem: true }

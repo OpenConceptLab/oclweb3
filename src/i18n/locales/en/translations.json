@@ -768,7 +768,7 @@
     "invalid_repo_url": "Enter a valid OCL repo URL",
     "create_version": "Create Version",
     "new_version": "New Version",
-    "new_expansion": "New Expansion",
+    "new_expansion": "New Expansion…",
     "show_expansions": "Show expansions ({{count}})",
     "expansions_processing": "Expansions processing ({{count}})",
     "hide_expansions": "Hide expansions",
@@ -1077,8 +1077,8 @@
       "chip_duplicate_repo_versions_other": "Source recorded twice ({{count}})",
       "chip_locked_version_deleted_one": "Locked version deleted",
       "chip_locked_version_deleted_other": "Locked version deleted ({{count}})",
-      "chip_resource_versioned_references_one": "Concept-version references",
-      "chip_resource_versioned_references_other": "Concept-version references ({{count}})",
+      "chip_resource_versioned_references_one": "Resource-versioned references",
+      "chip_resource_versioned_references_other": "Resource-versioned references ({{count}})",
       "chip_unresolved_references_one": "References not resolved",
       "chip_unresolved_references_other": "References not resolved ({{count}})",
       "chip_filter_not_applied_one": "Unsupported filter",
@@ -1153,7 +1153,7 @@
     },
     "version_and_expansions": "Version, and its expansions",
     "no_expansion": "No expansion.",
-    "no_expansion_editor": "No expansion. New Expansion is in the ⋮ menu.",
+    "no_expansion_editor": "No expansion. New Expansion… is in the ⋮ menu.",
     "expansions_not_loaded": "Its expansions couldn't be loaded.",
     "expansion_named": "Expansion {{mnemonic}}",
     "open_references": "Open References",
@@ -1161,21 +1161,19 @@
     "more_repo_versions_one": "+{{count}} more",
     "more_repo_versions_other": "+{{count}} more",
     "repo_version_kind": {
-      "explicit_statement": "A reference names {{repo}} {{version}}.",
-      "explicit_line": "It's an explicit repo version: this expansion stays on it whatever {{repo}} releases.",
+      "explicit_statement": "A versioned reference locks this expansion to {{repo}} {{version}}.",
+      "explicit_line": "New releases of {{repo}} don't change it.",
       "evaluated_statement": "Unversioned references resolved to {{repo}} {{version}}.",
-      "evaluated_line": "It's an evaluated repo version: version locking keeps them on it until the expansion is evaluated again.",
-      "both_statement": "A reference names {{repo}} {{version}}, and unversioned references resolved to it.",
-      "both_line": "It's both an explicit and an evaluated repo version of this expansion.",
+      "evaluated_line": "A new expansion evaluates them again, against the latest released version of {{repo}}.",
+      "both_statement": "A versioned reference locks this expansion to {{repo}} {{version}}.",
+      "both_line": "Unversioned references to {{repo}} resolved to it too.",
       "open": "Open {{repo}} {{version}}"
     },
     "release_expansion": {
-      "new_expansion_with": "New expansion with {{release}}",
-      "latest_releases": "the latest released versions",
       "waits_for_notices": "One moment: OCL is checking that HEAD can be changed.",
       "waits_for_build": "One moment: another new expansion is still being built.",
-      "news": "{{release}} is now the latest released version.",
-      "news_resolved_to": "This expansion's unversioned references resolved to {{version}}.",
+      "news": "A new release of {{repo}} is now available.",
+      "news_resolved_to": "This expansion uses {{version}}. The latest released version is {{release}}.",
       "news_being_built": "A new expansion with it is being built.",
       "news_made": "{{mnemonic}} uses it: compare it, or set it as default, from its ⋮ menu.",
       "comparing": "Comparing",
@@ -1184,7 +1182,7 @@
       "waits_for_default_rebuild": "Compared once the default expansion is rebuilt: its last build failed.",
       "failed": "Didn't finish",
       "failed_statement": "This expansion didn't finish.",
-      "failed_line": "Nothing else changed. Delete it, or make another from the default expansion's ⋮ menu.",
+      "failed_line": "Nothing else changed. Delete it, or start again with New Expansion… in the default expansion's ⋮ menu.",
       "outcome_none": "No change",
       "outcome_minor": "Same codes, minor changes",
       "outcome_meaningful": "Same codes, meaningful changes",
@@ -1215,7 +1213,7 @@
       "mappings_changed_other": "{{count}} mappings changed",
       "not_made": "OCL couldn't make the new expansion. Nothing changed.",
       "refused_unconfirmed": "OCL couldn't confirm that nothing changed. Try again.",
-      "refused_changed": "Something changed after this expansion was made. Make a new one from the default expansion's ⋮ menu.",
+      "refused_changed": "Something changed after this expansion was made. Start again with New Expansion… in the default expansion's ⋮ menu.",
       "compare_with_default": "Compare with the default expansion",
       "set_default_waits": "Available once it's compared with the default expansion"
     },
@@ -1262,8 +1260,9 @@
         "statement_several": "This expansion uses several versions of {{repos}}."
       },
       "locked_version_deleted": {
-        "statement": "A version of {{repos}} this expansion uses was deleted.",
-        "statement_unnamed": "A version this expansion uses was deleted."
+        "statement": "This expansion relies on a deleted version of {{repos}}.",
+        "statement_unnamed": "This expansion relies on a repo version that was deleted.",
+        "line": "A new expansion can use the latest released version instead."
       },
       "version_mismatches": {
         "statement_one": "{{members}} comes from another version of its source.",
@@ -1286,8 +1285,10 @@
         "statement": "This expansion takes {{repos}} from HEAD, not from a release."
       },
       "resource_versioned_references": {
-        "statement_one": "{{count}} reference names one exact version of a concept or mapping.",
-        "statement_other": "{{count}} references name one exact version of a concept or mapping."
+        "statement_one": "{{count}} resource-versioned reference is deprecated.",
+        "statement_other": "{{count}} resource-versioned references are deprecated.",
+        "line_one": "It still works. We strongly recommend an unversioned reference instead (most cases), or a repo-versioned one (some cases).",
+        "line_other": "They still work. We strongly recommend unversioned references instead (most cases), or repo-versioned ones (some cases)."
       },
       "no_members": {
         "statement": "This expansion has no members."
@@ -1313,6 +1314,61 @@
       "line_members": "Its members can change. To compare first, create a similar expansion instead.",
       "released_statement": "Its version is released: a rebuild can change what people already use.",
       "released_line": "To keep it as it is, create a similar expansion and compare the two instead."
+    },
+    "expansion_columns": {
+      "expansion": "Expansion",
+      "contains": "Contains",
+      "repo_versions": "Resolved repo versions",
+      "status": "Status"
+    },
+    "new_expansion_screen": {
+      "title": "New Expansion",
+      "line": "Of version {{version}} of this collection.",
+      "line_new_version": "Built with the new version {{version}}.",
+      "start_from": "Start from",
+      "base": "Expansion to start from",
+      "base_default": "{{expansion}} (default)",
+      "presets": {
+        "latest": {
+          "label": "Latest released versions",
+          "line": "Each unversioned reference resolves to the latest released version of its repo."
+        },
+        "match": {
+          "label": "Same repo versions as {{expansion}}",
+          "line": "Unversioned references resolve to the repo versions {{expansion}} used, named below."
+        },
+        "same": {
+          "label": "Same parameters as {{expansion}}",
+          "line": "A copy of its parameters, to change as you need."
+        }
+      },
+      "changed": "changed below",
+      "parameters_title": "Parameters",
+      "id_help": "Unique among this version's expansions.",
+      "parameters": {
+        "system-version": {
+          "label": "Repo versions (system-version)",
+          "help": "One per line. Unversioned references to these repos resolve to them; the rest resolve to the latest released version."
+        },
+        "activeOnly": {
+          "label": "Active only (activeOnly)",
+          "help": "Leaves out retired concepts and mappings."
+        },
+        "filter": {
+          "label": "Filter (filter)",
+          "help": "Only members that match this text."
+        },
+        "date": {
+          "label": "Date (date)",
+          "help": "A revision date: YYYY, YYYY-MM or YYYY-MM-DD."
+        },
+        "exclude-system": {
+          "label": "Exclude repos (exclude-system)",
+          "help": "One per line: a canonical URL, with |version if you need one. Its members are left out."
+        }
+      },
+      "checking": "One moment: OCL is checking that this version can be changed.",
+      "create": "Create Expansion"
     }
   },
   "org": {

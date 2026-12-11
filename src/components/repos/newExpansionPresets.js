@@ -1,0 +1,106 @@
+// The New Expansion screen's rules (NewExpansion.jsx): which parameters it shows, what each preset sets them to, and what
+// a create sends. Every "New Expansion…" leads to that one screen, from the versions tab and from a new collection
+// version alike, so these hold wherever it opens.
+import { getReleaseName, getUniqueMnemonic } from './releaseExpansion.js'
+
+// The presets, each a starting point for the parameters, never a choice of its own: the screen shows what it sets.
+// - latest: the base expansion's parameters with no repo versions named, so each unversioned reference resolves to the
+//   latest released version of its repo;
+// - match: the base expansion's parameters, naming the repo versions its unversioned references resolved to;
+// - same: the base expansion's parameters as they are ("Create similar").
+// Without a base expansion there's only latest, from no parameters.
+export const LATEST = 'latest', MATCH = 'match', SAME = 'same'
+export const PRESETS = [LATEST, MATCH, SAME]
+
+// The parameters OCL applies when it evaluates the references, in the screen's order: the others an expansion stores
+// are accepted and ignored, so the screen doesn't show them, and a create sends them only as the base expansion has them.
+export const SYSTEM_VERSION = 'system-version'
+export const SHOWN_PARAMETERS = [SYSTEM_VERSION, 'activeOnly', 'filter', 'date', 'exclude-system']
+const BOOLEAN_PARAMETERS = ['activeOnly']
+
+const withoutSlash = url => String(url || '').replace(/\/+$/, '')
+
+// A list parameter's entries, from what the API stores (comma-separated) or what the screen holds (one per line)
+export const getEntries = value => (Array.isArray(value) ? value : String(value || '').split(/[,\n]/))
+  .map(entry => String(entry).trim()).filter(Boolean)
+
+// The repo versions an expansion's unversioned references resolved to, as system-version names them: each source
+// version's URL. system-version doesn't reach a collection version (a value set), so those aren't named.
+export const getResolvedPins = expansion => [...new Set((expansion?.evaluated_source_versions || [])
+  .map(version => version?.version_url).filter(Boolean))]
+
+// What the screen shows for each parameter, from stored parameters: list parameters one entry per line
+const toFields = (parameters = {}) => Object.fromEntries(SHOWN_PARAMETERS.map(name => {
+  if(BOOLEAN_PARAMETERS.includes(name)) return [name, parameters[name] === true]
+  return [name, name === SYSTEM_VERSION || name === 'exclude-system' ? getEntries(parameters[name]).join('\n') : String(parameters[name] ?? '')]
+}))
+
+// The parameters a preset starts from, as the screen shows them, with `hidden`: the stored parameters the screen
+// doesn't show, sent as they are
+export const getPresetParameters = (preset, base) => {
+  const stored = base?.parameters && typeof base.parameters === 'object' ? base.parameters : {}
+  const hidden = Object.fromEntries(Object.entries(stored).filter(([name]) => !SHOWN_PARAMETERS.includes(name)))
+  if(!base) return { fields: toFields({}), hidden: {} }
+  if(preset === LATEST) return { fields: toFields({ ...stored, [SYSTEM_VERSION]: '' }), hidden }
+  if(preset === MATCH) return { fields: toFields({ ...stored, [SYSTEM_VERSION]: getResolvedPins(base).join(',') }), hidden }
+  return { fields: toFields(stored), hidden }
+}
+
+// The presets the screen offers: all three with a base expansion, else latest only
+export const getPresets = base => base ? PRESETS : [LATEST]
+
+// An ID none of the version's expansions has, from the preset: the release when there's one newer release, else the
+// base expansion's ID, else the day's date
+export const getSuggestedID = ({ preset, base, releases = [], expansions = [], today = new Date() }) => {
+  const day = today.toISOString().slice(0, 10)
+  if(preset === LATEST && releases.length === 1) return getUniqueMnemonic(getReleaseName(releases[0]), expansions)
+  if(preset === LATEST) return getUniqueMnemonic(`latest-${day}`, expansions)
+  return getUniqueMnemonic(base?.mnemonic || `expansion-${day}`, expansions)
+}
+
+// What a create sends: the ID, the canonical URL when there's one, and the parameters: the shown ones that are set (a
+// list as the API takes it, comma-separated), then the hidden ones as the base has them
+export const getCreatePayload = ({ mnemonic, canonicalURL, fields = {}, hidden = {} }) => {
+  const parameters = { ...hidden }
+  SHOWN_PARAMETERS.forEach(name => {
+    const value = fields[name]
+    if(BOOLEAN_PARAMETERS.includes(name)) {
+      if(value) parameters[name] = true
+      else delete parameters[name]
+      return
+    }
+    const text = name === SYSTEM_VERSION || name === 'exclude-system' ? getEntries(value).join(',') : String(value ?? '').trim()
+    if(text) parameters[name] = text
+    else delete parameters[name]
+  })
+  return {
+    mnemonic: String(mnemonic || '').trim(),
+    ...(String(canonicalURL || '').trim() ? { canonical_url: String(canonicalURL).trim() } : {}),
+    parameters,
+  }
+}
+
+// Whether the fields are still what the preset set: once they aren't, the screen says the preset was changed
+export const isPresetUnchanged = (preset, base, fields) => {
+  const { fields: presetFields } = getPresetParameters(preset, base)
+  return SHOWN_PARAMETERS.every(name => {
+    if(BOOLEAN_PARAMETERS.includes(name)) return Boolean(fields?.[name]) === Boolean(presetFields[name])
+    return getEntries(fields?.[name]).join('\n') === getEntries(presetFields[name]).join('\n')
+  })
+}
+
+// The repo versions system-version names, as chips can show them: {url, repo, version}; an entry that isn't a repo
+// version's URL (a canonical URL|version) is shown as it's written
+export const getPinnedRepoVersions = value => getEntries(value).map(entry => {
+  const parts = withoutSlash(entry).split('/').filter(Boolean)
+  if(entry.startsWith('/') && parts.length >= 5) return { url: entry, repo: parts[3], version: parts[4] }
+  const [canonical, version] = entry.split('|')
+  return { url: null, repo: canonical, version: version || null }
+})
+
+// Whether a create from these goes through the new expansion for newer releases (useReleaseExpansion), so it's
+// compared with the default and set as default through its checks: on HEAD, from HEAD's default, with latest, while
+// there's news of newer releases
+export const isReleaseCreate = ({ isHead, base, headDefault, preset, release }) => Boolean(
+  isHead && base?.url && headDefault?.url && base.url === headDefault.url && preset === LATEST && release?.news?.releases?.length
+)

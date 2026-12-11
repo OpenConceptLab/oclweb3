@@ -45,9 +45,12 @@ test("a mark's action is for an editor, and a new expansion only on HEAD", () =>
   assert.deepEqual([getMarkWords(CURRENT, mixed, {isHead: true}).action, getMarkWords(CURRENT, mixed, {isHead: true}).line], [null, null])
   assert.equal(getMarkWords(CURRENT, withReasons(reason('unresolved_references')), EDITOR_ON_HEAD).action, REFERENCES)
   assert.equal(getMarkWords(CURRENT, withReasons(reason('system_version_unresolved')), EDITOR_ON_HEAD).action, SIMILAR)
-  // a fact has no action
-  const fact = getMarkWords(CURRENT, withReasons(reason('resource_versioned_references')), EDITOR_ON_HEAD)
-  assert.deepEqual([fact.action, fact.problem, fact.line.key], [null, false, 'repo.expansion_marks.nothing_to_fix'])
+  // a fact has no action, but deprecated references lead an editor on HEAD to References, where they're converted
+  const deprecated = getMarkWords(CURRENT, withReasons(reason('resource_versioned_references')), EDITOR_ON_HEAD)
+  assert.deepEqual([deprecated.action, deprecated.problem, deprecated.line.key],
+    [REFERENCES, false, 'repo.expansion_marks.resource_versioned_references.line'])
+  assert.equal(getMarkWords(CURRENT, withReasons(reason('resource_versioned_references')), {isHead: false, canEdit: true}).action, null)
+  assert.equal(getMarkWords(CURRENT, withReasons(reason('resource_versioned_references')), {isHead: true}).action, null)
 })
 
 test('an unreleased version a reference names is released or changed, not moved by a new expansion', () => {

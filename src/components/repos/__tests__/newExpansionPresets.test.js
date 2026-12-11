@@ -1,0 +1,74 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import { loadModule } from '../../../common/__tests__/loadComponent.js'
+
+const {
+  LATEST, MATCH, SAME, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getPresets, getResolvedPins, getSuggestedID,
+  isPresetUnchanged, isReleaseCreate,
+} = loadModule('components/repos/newExpansionPresets')
+
+const CIEL_10 = '/orgs/CIEL/sources/CIEL/2026-10/'
+const LOINC = '/orgs/RI/sources/LOINC/2.82/'
+const BASE = {
+  url: '/orgs/O/collections/C/HEAD/expansions/e/', mnemonic: 'e', default: true, canonical_url: 'http://x/vs',
+  parameters: {activeOnly: true, filter: 'blood', 'system-version': `${CIEL_10}`, includeDesignations: true},
+  evaluated_source_versions: [{version_url: CIEL_10}, {version_url: LOINC}],
+  evaluated_collection_versions: [{version_url: '/orgs/O/collections/VS/v1/'}],
+}
+
+test('the presets: the latest released versions names no repo version; match names what it resolved to; same copies it', () => {
+  const latest = getPresetParameters(LATEST, BASE)
+  assert.deepEqual(latest.fields, {'system-version': '', activeOnly: true, filter: 'blood', date: '', 'exclude-system': ''})
+  // match names each source version its unversioned references resolved to, one per line; never a value set
+  assert.equal(getPresetParameters(MATCH, BASE).fields['system-version'], `${CIEL_10}\n${LOINC}`)
+  assert.deepEqual(getResolvedPins(BASE), [CIEL_10, LOINC])
+  assert.equal(getPresetParameters(SAME, BASE).fields['system-version'], CIEL_10)
+  // what the screen doesn't show goes as the base has it
+  assert.deepEqual(latest.hidden, {includeDesignations: true})
+  // without a base: the latest released versions, from nothing
+  assert.deepEqual(getPresets(null), [LATEST])
+  assert.deepEqual(getPresets(BASE), [LATEST, MATCH, SAME])
+  assert.deepEqual(getPresetParameters(SAME, null), {fields: getPresetParameters(LATEST, null).fields, hidden: {}})
+})
+
+test('a create sends the ID, the set parameters (lists comma-separated) and the hidden ones', () => {
+  const {fields, hidden} = getPresetParameters(MATCH, BASE)
+  assert.deepEqual(getCreatePayload({mnemonic: ' e-2 ', canonicalURL: '', fields: {...fields, filter: ' '}, hidden}), {
+    mnemonic: 'e-2',
+    parameters: {includeDesignations: true, 'system-version': `${CIEL_10},${LOINC}`, activeOnly: true},
+  })
+  assert.deepEqual(getCreatePayload({mnemonic: 'x', canonicalURL: 'http://x/vs', fields: getPresetParameters(LATEST, null).fields}),
+    {mnemonic: 'x', canonical_url: 'http://x/vs', parameters: {}})
+})
+
+test('the screen knows when the parameters were changed from the preset', () => {
+  const {fields} = getPresetParameters(MATCH, BASE)
+  assert.equal(isPresetUnchanged(MATCH, BASE, fields), true)
+  assert.equal(isPresetUnchanged(MATCH, BASE, {...fields, 'system-version': CIEL_10}), false)
+  assert.equal(isPresetUnchanged(MATCH, BASE, {...fields, activeOnly: false}), false)
+})
+
+test('the ID it suggests is free in the version, from the release, the base or the day', () => {
+  const today = new Date('2026-12-11T10:00:00Z')
+  const expansions = [{mnemonic: 'CIEL-2026-11'}, {mnemonic: 'e'}]
+  assert.equal(getSuggestedID({preset: LATEST, base: BASE, releases: ['/orgs/CIEL/sources/CIEL/2026-11/'], expansions, today}), 'CIEL-2026-11-2')
+  assert.equal(getSuggestedID({preset: LATEST, base: BASE, releases: [], expansions, today}), 'latest-2026-12-11')
+  assert.equal(getSuggestedID({preset: SAME, base: BASE, expansions, today}), 'e-2')
+})
+
+test('repo versions named are shown by repo and version', () => {
+  assert.deepEqual(getPinnedRepoVersions(`${CIEL_10}\nhttp://loinc.org|2.82`), [
+    {url: CIEL_10, repo: 'CIEL', version: '2026-10'}, {url: null, repo: 'http://loinc.org', version: '2.82'},
+  ])
+})
+
+test("a new expansion of HEAD from its default, with the latest released versions and news, is the one for newer releases", () => {
+  const release = {news: {releases: ['/orgs/CIEL/sources/CIEL/2026-11/']}}
+  const args = {isHead: true, base: BASE, headDefault: BASE, preset: LATEST, release}
+  assert.equal(isReleaseCreate(args), true)
+  assert.equal(isReleaseCreate({...args, preset: MATCH}), false)
+  assert.equal(isReleaseCreate({...args, isHead: false}), false)
+  assert.equal(isReleaseCreate({...args, release: {news: null}}), false)
+  assert.equal(isReleaseCreate({...args, base: {url: 'other/'}}), false)
+})

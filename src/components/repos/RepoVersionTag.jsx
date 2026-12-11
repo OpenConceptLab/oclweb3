@@ -1,8 +1,8 @@
 import React from 'react'
 import {
+  AutoModeOutlined as EvaluatedIcon,
   LockOutlined as LockIcon,
   NewReleasesOutlined as NewsIcon,
-  TouchAppOutlined as ExplicitIcon,
 } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 
@@ -10,16 +10,17 @@ import BaseEntityChip from '../common/BaseEntityChip'
 import InfoTip from '../common/InfoTip'
 import { getRepoVersionKind } from './expansionRepoVersions'
 
-// A repo version an expansion uses, as TBv3's repo chip (BaseEntityChip, small), with two things inside its border:
-// - its kind, as the chip's icon (getRepoVersionKind): an explicit repo version (a reference names it) has TBv3's
-//   "explicit" icon; an evaluated one (unversioned references resolved to it) has the lock, because version locking
-//   keeps them on it: it's the glossary's locked repo version;
-// - `news`, the news that a newer release is now the latest released version, as the new-release icon at its end.
+// A repo version an expansion uses, as TBv3's repo chip (BaseEntityChip, small), with two things inside its border
+// (Jonathan's chip 2, Dec 11: the chip says how the collection is authored, not OCL's version locking):
+// - its kind, as the chip's icon (getRepoVersionKind): an explicit repo version (a versioned reference names it, so
+//   the expansion is locked to it) has the lock; an evaluated one (unversioned references resolved to it, and resolve
+//   again in a new expansion) has TBv3's "evaluated" icon, never the lock;
+// - `news`, that a new release of its repo is available, as the "!" new-release badge at its end.
 // Its words are in its InfoTip: the news when there's some ({statement, line, action}), else what its kind means. The
 // chip links to its repo version, so on a phone, where a tap opens the words, they lead there too.
 
 // The kind's icon
-export const KIND_ICONS = { explicit: ExplicitIcon, evaluated: LockIcon, both: LockIcon }
+export const KIND_ICONS = { explicit: LockIcon, evaluated: EvaluatedIcon, both: LockIcon }
 
 const parts = url => (url || '').split('/').filter(Boolean)
 // React escapes what it shows already

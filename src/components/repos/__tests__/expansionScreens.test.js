@@ -40,9 +40,8 @@ const release = phase => ({
 
 test('the action has one name wherever it appears', () => {
   const t = i18n.t.bind(i18n)
-  assert.equal(getNewExpansionLabel(t, [CIEL_11]), 'New expansion with CIEL 2026-11')
-  assert.equal(getNewExpansionLabel(t, [CIEL_11, '/orgs/RI/sources/LOINC/2.82/']), 'New expansion with the latest released versions')
-  assert.equal(getNewExpansionLabel(t, []), 'New expansion with the latest released versions')
+  // never with a repo or a version in it: the New Expansion screen says the rest
+  assert.equal(getNewExpansionLabel(t), 'New Expansion…')
 })
 
 test("an expansion's line: its one mark, its repo versions by kind, and how a new expansion compares", () => {
@@ -52,12 +51,19 @@ test("an expansion's line: its one mark, its repo versions by kind, and how a ne
     ...['running', 'failed', 'answered'].map(phase => h(ComparisonChip, {key: phase, release: release(phase)})),
   ))
   assert.match(html, /Mixed versions of a source/)
-  // the explicit repo version has TBv3's explicit icon, the evaluated one the lock, with the news at its end
-  assert.match(html, /data-kind="explicit"/)
-  assert.match(html, /data-kind="evaluated"[^]*class="news"/)
+  // chip 2: the explicit repo version has the lock, the evaluated one TBv3's evaluated icon, with the news at its end
+  assert.match(html, /data-kind="explicit"[^>]*>[^]*?LockOutlinedIcon/)
+  assert.match(html, /data-kind="evaluated"[^>]*>[^]*?AutoModeOutlinedIcon[^]*?class="news"/)
+  assert.doesNotMatch(html, /TouchAppOutlinedIcon/)
   assert.deepEqual([...html.matchAll(/data-comparison="(\w+)"/g)].map(match => match[1]), ['running', 'failed', 'different'])
   assert.match(html, />Different codes</)
   assert.doesNotMatch(html, />(Check|Use it)</)
+})
+
+test("Compare is in the comparison chip's tooltip, once it's compared, beside Set as default", () => {
+  const words = render(h(InfoTipWords, {statement: 'S', action: {label: 'Set as default', onClick() {}},
+    link: {label: 'Compare with the default expansion', href: '/compare/', always: true, newTab: true}}))
+  assert.match(words, />Set as default<[^]*<a [^>]*href="\/compare\/"[^>]*target="_blank"[^>]*>Compare with the default expansion</)
 })
 
 test('a comparison that waits for the default expansion to be rebuilt says so in one line', () => {
@@ -76,11 +82,14 @@ test("on a phone, a repo version chip's sheet still leads to its repo version", 
     MuiUseMediaQuery: {defaultProps: {defaultMatches: true}},
     MuiDrawer: {defaultProps: {ModalProps: {keepMounted: true}}},
   }})
-  const html = renderToStaticMarkup(h(ThemeProvider, {theme: phone}, h(RepoVersionTags, {expansion: DEFAULT, release: release('offered')})))
+  const html = renderToStaticMarkup(h(ThemeProvider, {theme: phone}, h(RepoVersionTags, {expansion: DEFAULT, release: release('offered'), onNewExpansion() {}})))
     .replace(/<style[^>]*>.*?<\/style>/g, '')
+  // the news leads with the release, then what this expansion uses, and its action opens the New Expansion screen
+  assert.match(html, />A new release of CIEL is now available\.<\/p><p[^>]*>This expansion uses 2026-10\. The latest released version is 2026-11\.</)
+  assert.doesNotMatch(html, /New expansion with/)
   // the explicit one: its link is the sheet's only one; the evaluated one with news: its link under the news' action
   assert.match(html, /<a [^>]*href="\/orgs\/O\/sources\/S\/v1\/"[^>]*>Open S v1<\/a>/)
-  assert.match(html, />New expansion with CIEL 2026-11<[^]*<a [^>]*href="\/orgs\/CIEL\/sources\/CIEL\/2026-10\/"[^>]*>Open CIEL 2026-10<\/a>/)
+  assert.match(html, />New Expansion…<[^]*<a [^>]*href="\/orgs\/CIEL\/sources\/CIEL\/2026-10\/"[^>]*>Open CIEL 2026-10<\/a>/)
   // on a desktop the chip is the link, and its words name none
   assert.doesNotMatch(render(h(RepoVersionTags, {expansion: DEFAULT, release: release('offered')})), />Open /)
   // the words alone: the link with an action, and as the only one
@@ -89,16 +98,25 @@ test("on a phone, a repo version chip's sheet still leads to its repo version", 
   assert.doesNotMatch(render(h(InfoTipWords, {statement: 'S', link: {href: '/x/', label: 'Open x'}})), /<button/)
 })
 
-test('the layout lists each version, then its expansions, under one heading', () => {
+test('layout C2: each version a group, its expansions in columns that line up, and cards with the same names on a phone', () => {
   const ctx = {
     keyOf: version => version.id, expansionsOf: () => [DEFAULT, {url: 'other/', mnemonic: 'other'}], isAuto: () => false,
     versionTitle: version => version.id, status: () => 'Draft', versionKebab: () => null, versionNote: () => null,
-    expansionIcon: () => null, facts: () => 'its facts', expansionKebab: () => null,
+    expansionIcon: () => null, expansionKebab: () => null,
+    parts: (version, expansion) => ({contains: `${expansion.mnemonic} counts`, repoVersions: 'its repo versions', status: expansion.default ? ['a mark'] : []}),
   }
   const html = render(h(ExpansionsUnderVersions, {ctx, versions: [{id: 'HEAD'}]}))
-  assert.match(html, /Version, and its expansions/)
-  // "Default" shows when a version has several
-  assert.match(html, />e<[^]*>Default<[^]*its facts[^]*>other<[^]*its facts/)
+  assert.match(html, />Expansion<[^]*>Contains<[^]*>Resolved repo versions<[^]*>Status</)
+  // "Default" shows when a version has several; each part in its own column
+  assert.match(html, />e<[^]*>Default<[^]*<td[^>]*>e counts<\/td><td[^>]*>its repo versions<\/td>[^]*a mark[^]*>other<[^]*other counts/)
+  // a phone: a card per expansion, each value beside its column's name, and no Status where there's none
+  const phone = createTheme({components: {MuiUseMediaQuery: {defaultProps: {defaultMatches: true}}}})
+  const cards = renderToStaticMarkup(h(ThemeProvider, {theme: phone}, h(ExpansionsUnderVersions, {ctx, versions: [{id: 'HEAD'}]})))
+    .replace(/<style[^>]*>.*?<\/style>/g, '')
+  assert.doesNotMatch(cards, /<table/)
+  assert.equal([...cards.matchAll(/data-expansion=/g)].length, 2)
+  assert.match(cards, />Contains<[^]*e counts[^]*>Resolved repo versions<[^]*its repo versions[^]*>Status<[^]*a mark/)
+  assert.equal([...cards.matchAll(/>Status</g)].length, 1)
 })
 
 test('the Rebuild dialog says one phrase and one line, and its Rebuild is ready once the notices are read', () => {

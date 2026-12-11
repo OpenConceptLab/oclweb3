@@ -1,7 +1,8 @@
 // What HEAD's default expansion offers when newer releases are out, and the new expansion made for them
 // (releaseExpansion.js): the logic only. The chips and menus say it (ExpansionChips, CollectionVersionsTab).
 //   1. news: the releases that are now the latest released versions of sources the default expansion resolved to.
-//   2. create(): a new expansion of HEAD with the default's parameters, tagged in its extras, one at a time.
+//   2. create(payload): a new expansion of HEAD with what the New Expansion screen sends (else the default's parameters),
+//      tagged in its extras, one at a time.
 //   3. phase and outcome: it builds (the tab follows its processing), then it's compared with the default, and the
 //      comparison answers in one of four outcomes, for that build of each; a build or comparison that fails didn't finish.
 //   4. setDefault(): reads again the new expansion, the default expansion, HEAD, the default's resolved-repo-updates and
@@ -200,28 +201,33 @@ const useReleaseExpansion = ({
   const headURL = `${versionURL}${versionURL.includes('/HEAD/') ? '' : 'HEAD/'}`
   const moved = expansion && !building ? getMovedReleases(defaultExpansion, expansion) : []
 
-  const create = () => {
+  // `payload`: what the New Expansion screen sends (its ID, parameters and canonical URL); a promise of whether it made one
+  const create = (payload = {}) => {
     // one at a time: another only once the last didn't finish, and none while one made for newer releases is being built
-    if(creating || oneBeingBuilt || (expansion && phase !== 'failed') || isBlocked()) return
+    if(creating || oneBeingBuilt || (expansion && phase !== 'failed') || isBlocked()) return Promise.resolve(false)
     const names = (offer?.releases || []).map(getReleaseName)
-    const mnemonic = getUniqueMnemonic(names.length === 1 ? names[0] : `HEAD ${new Date().toISOString().slice(0, 10)}`, expansions)
+    const mnemonic = payload.mnemonic ||
+      getUniqueMnemonic(names.length === 1 ? names[0] : `HEAD ${new Date().toISOString().slice(0, 10)}`, expansions)
     setCreating(true)
     setFailedPair(null)
     // HEAD as it is now goes in the extras, so a change made before the new expansion isn't taken for one after it
-    APIService.new().overrideURL(headURL).get(null, null, { includeSummary: true }, true)
+    return APIService.new().overrideURL(headURL).get(null, null, { includeSummary: true }, true)
       .then(headRead => APIService.new().overrideURL(headURL).appendToUrl('expansions/').post({
-        mnemonic, parameters: defaultExpansion.parameters,
+        mnemonic, parameters: payload.parameters || defaultExpansion.parameters,
+        ...(payload.canonical_url ? { canonical_url: payload.canonical_url } : {}),
         extras: getReleaseExpansionExtras(defaultExpansion, offer?.releases || [], statusOf(headRead) === 200 ? bodyOf(headRead) : head),
       }, null, {}, null, true))
       .then(response => {
         if(statusOf(response) !== 201) {
           setCreating(false)
-          return onCreateRefused?.(response)
+          onCreateRefused?.(response)
+          return false
         }
         // the answer is the new expansion: listed from it, so a list read that fails after it leaves nothing creating
         const created = bodyOf(response)
         if(!created?.url) setCreating(false)
         onCreated?.(created)
+        return true
       })
   }
 

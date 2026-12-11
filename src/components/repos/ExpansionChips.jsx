@@ -50,44 +50,40 @@ export const sayPhrase = (t, i18n, phrase) => {
   return t(phrase.key, { ...values, ...UNESCAPED })
 }
 
-// The action that makes a new expansion for newer releases, wherever it appears: "New expansion with CIEL 2026-11", or,
-// for several releases or ones not known yet, with the latest released versions
-export const getNewExpansionLabel = (t, releases = []) => t('repo.release_expansion.new_expansion_with', {
-  release: releases.length === 1 ? getReleaseName(releases[0]) : t('repo.release_expansion.latest_releases'),
-  ...UNESCAPED,
-})
+// The one name of the action that opens the New Expansion screen, wherever it appears: never with a repo or version in it
+export const getNewExpansionLabel = t => t('repo.new_expansion')
 
 // Why an action that writes to HEAD waits, in words: its lock's, or its processing's, or HEAD's notices being read
 export const getWaitReason = (t, writeState) => writeState?.lock ||
   { processing: t('repo.action_disabled_while_processing'), pending: t('repo.release_expansion.waits_for_notices') }[writeState?.reason] ||
   undefined
 
-// The new expansion's action, as a tooltip or menu takes it, or null when it isn't offered now. It waits, too, while
-// another made for newer releases is still being built (createWait).
-export const getNewExpansionAction = (t, release) => release?.phase && ['offered', 'failed'].includes(release.phase) ? {
-  label: getNewExpansionLabel(t, release.news?.releases),
-  onClick: release.create,
-  disabled: !release.canCreate,
-  reason: getWaitReason(t, release.writeState) || (release.createWait ? t('repo.release_expansion.waits_for_build') : undefined),
-} : null
+// The news' action, as a tooltip or menu takes it: New Expansion…, which opens the screen (`open`), or null while a new
+// expansion for the news is being built or once it's made
+export const getNewExpansionAction = (t, release, open) => open && release?.phase && ['offered', 'failed'].includes(release.phase) ?
+  { label: getNewExpansionLabel(t), onClick: open } : null
 
-// What the news on a repo version chip says, for the release it's about
-const getNewsWords = (t, release, releaseURL, item) => {
+// What the news on a repo version chip says: that a new release of its repo is available, then what this expansion uses
+const getNewsWords = (t, release, releaseURL, item, open) => {
   const lines = {
     creating: t('repo.release_expansion.news_being_built'),
     running: t('repo.release_expansion.news_being_built'),
     answered: t('repo.release_expansion.news_made', { mnemonic: release.expansion?.mnemonic, ...UNESCAPED }),
   }
+  const repo = item.version.short_code || item.version.id || getReleaseName(releaseURL).split(' ')[0]
   return {
-    statement: t('repo.release_expansion.news', { release: getReleaseName(releaseURL), ...UNESCAPED }),
-    line: lines[release.phase] || t('repo.release_expansion.news_resolved_to', { version: item.version.version, ...UNESCAPED }),
-    action: getNewExpansionAction(t, release),
+    statement: t('repo.release_expansion.news', { repo, ...UNESCAPED }),
+    line: lines[release.phase] || t('repo.release_expansion.news_resolved_to', {
+      version: item.version.version, release: getReleaseName(releaseURL).split(' ').slice(1).join(' '), ...UNESCAPED,
+    }),
+    action: getNewExpansionAction(t, release, open),
   }
 }
 
 // An expansion's repo versions, at most `max`; the rest are counted, and named in the tooltip. `release`, on the
-// default expansion of HEAD only, puts the news inside the chip of each repository with a newer release.
-export const RepoVersionTags = ({ expansion, release, max = 3 }) => {
+// default expansion of HEAD only, puts the news inside the chip of each repository with a newer release; its action
+// opens the New Expansion screen (`onNewExpansion`).
+export const RepoVersionTags = ({ expansion, release, onNewExpansion, max = 3 }) => {
   const { t } = useTranslation()
   const { toggles } = React.useContext(OperationsContext) || {}
   const items = getExpansionRepoVersions(expansion, Boolean(toggles?.EXPANSION_LOCKED_REPO_VERSION_TOGGLE))
@@ -101,7 +97,7 @@ export const RepoVersionTags = ({ expansion, release, max = 3 }) => {
         <RepoVersionTag
           key={item.key}
           item={item}
-          news={newsItems.has(item) ? getNewsWords(t, release, newsItems.get(item), item) : null}
+          news={newsItems.has(item) ? getNewsWords(t, release, newsItems.get(item), item, onNewExpansion) : null}
         />
       ))}
       {rest.length > 0 && (
@@ -156,8 +152,8 @@ export const getComparisonWaitLine = (t, release) =>
   release?.compareWait === 'default_failed' ? t('repo.release_expansion.waits_for_default_rebuild') : null
 
 // How a new expansion made for newer releases compares with the default expansion: while it's built and compared (or
-// waits for the default expansion to be rebuilt), then one of the four answers, with Set as default; or that it didn't
-// finish
+// waits for the default expansion to be rebuilt), then one of the four answers, with Set as default and a link to
+// Compare (both expansions side by side, in a new tab); or that it didn't finish
 export const ComparisonChip = ({ release }) => {
   const { t, i18n } = useTranslation()
   if(!release?.expansion || !['running', 'failed', 'answered'].includes(release.phase)) return null
@@ -177,9 +173,11 @@ export const ComparisonChip = ({ release }) => {
       disabled: release.settingDefault || Boolean(release.writeState?.disabled || release.writeState?.lock),
       reason: getWaitReason(t, release.writeState),
     },
+    link: release.compareURL ?
+      { label: t('repo.release_expansion.compare_with_default'), href: release.compareURL, always: true, newTab: true } : null,
   }
   return (
-    <InfoTip statement={words.statement} line={words.line} action={words.action}>
+    <InfoTip statement={words.statement} line={words.line} action={words.action} link={words.link}>
       <Chip
         size='small'
         variant='outlined'

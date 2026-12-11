@@ -9,7 +9,8 @@ import HTMLTooltip from './HTMLTooltip'
 // a sheet at the bottom of the screen, over the page rather than instead of it.
 // `action`: {label, onClick, disabled, reason}; while it waits, `reason` says why under it.
 // `link`: {label, href}, where the element itself leads (a chip that's a link). On a phone the tap opens the sheet
-// instead, so the sheet shows it as a text link under the action; on a desktop the element is still the link.
+// instead, so the sheet shows it as a text link under the action; on a desktop the element is still the link. A link
+// with `always` is somewhere the element doesn't lead, so the desktop tooltip shows it too; `newTab` opens it in one.
 export const InfoTipWords = ({ statement, line, action, link, onDone }) => (
   <Box data-testid='info-tip'>
     <Typography component='p' sx={{ fontSize: '14px', fontWeight: 600, lineHeight: 1.35, color: 'surface.dark', m: 0 }}>
@@ -42,6 +43,8 @@ export const InfoTipWords = ({ statement, line, action, link, onDone }) => (
     {link?.href && (
       <Link
         href={link.href}
+        target={link.newTab ? '_blank' : undefined}
+        rel={link.newTab ? 'noopener' : undefined}
         underline='hover'
         onClick={event => {
           event.stopPropagation()
@@ -79,7 +82,7 @@ const InfoTip = ({ statement, line, action, link, children }) => {
   )
   return (
     <HTMLTooltip
-      title={<InfoTipWords statement={statement} line={line} action={action} />}
+      title={<InfoTipWords statement={statement} line={line} action={action} link={link?.always ? link : null} />}
       placement='bottom-start'
       enterDelay={150}
       leaveDelay={200}

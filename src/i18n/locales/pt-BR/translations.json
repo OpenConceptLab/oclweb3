@@ -760,7 +760,7 @@
     "invalid_repo_url": "Insira uma URL de repo OCL válida",
     "create_version": "Criar versão",
     "new_version": "Nova versão",
-    "new_expansion": "Nova expansão",
+    "new_expansion": "Nova expansão…",
     "show_expansions": "Mostrar expansões ({{count}})",
     "expansions_processing": "Expansões processando ({{count}})",
     "hide_expansions": "Ocultar expansões",
@@ -1059,9 +1059,9 @@
       "chip_locked_version_deleted_one": "Versão bloqueada excluída",
       "chip_locked_version_deleted_many": "Versão bloqueada excluída ({{count}})",
       "chip_locked_version_deleted_other": "Versão bloqueada excluída ({{count}})",
-      "chip_resource_versioned_references_one": "Referências a versões de conceito",
-      "chip_resource_versioned_references_many": "Referências a versões de conceito ({{count}})",
-      "chip_resource_versioned_references_other": "Referências a versões de conceito ({{count}})",
+      "chip_resource_versioned_references_one": "Referências com versão de recurso",
+      "chip_resource_versioned_references_many": "Referências com versão de recurso ({{count}})",
+      "chip_resource_versioned_references_other": "Referências com versão de recurso ({{count}})",
       "chip_unresolved_references_one": "Referências não resolvidas",
       "chip_unresolved_references_many": "Referências não resolvidas ({{count}})",
       "chip_unresolved_references_other": "Referências não resolvidas ({{count}})",
@@ -1160,7 +1160,7 @@
     },
     "version_and_expansions": "Versão e suas expansões",
     "no_expansion": "Sem expansão.",
-    "no_expansion_editor": "Sem expansão. Nova expansão está no menu ⋮.",
+    "no_expansion_editor": "Sem expansão. Nova expansão… está no menu ⋮.",
     "expansions_not_loaded": "Não foi possível carregar suas expansões.",
     "expansion_named": "Expansão {{mnemonic}}",
     "open_references": "Abrir referências",
@@ -1169,21 +1169,19 @@
     "more_repo_versions_many": "+{{count}} mais",
     "more_repo_versions_other": "+{{count}} mais",
     "repo_version_kind": {
-      "explicit_statement": "Uma referência nomeia {{repo}} {{version}}.",
-      "explicit_line": "É uma versão de repo explícita: esta expansão fica nela, seja o que for que {{repo}} publique.",
-      "evaluated_statement": "As referências sem versão resolveram para {{repo}} {{version}}.",
-      "evaluated_line": "É uma versão de repo avaliada: o bloqueio de versão as mantém nela até que a expansão seja avaliada de novo.",
-      "both_statement": "Uma referência nomeia {{repo}} {{version}}, e as referências sem versão resolveram para ela.",
-      "both_line": "É ao mesmo tempo uma versão de repo explícita e avaliada desta expansão.",
+      "explicit_statement": "Uma referência com versão fixa esta expansão em {{repo}} {{version}}.",
+      "explicit_line": "Novas publicações de {{repo}} não a mudam.",
+      "evaluated_statement": "As referências sem versão foram resolvidas para {{repo}} {{version}}.",
+      "evaluated_line": "Uma nova expansão as avalia de novo, com a última versão publicada de {{repo}}.",
+      "both_statement": "Uma referência com versão fixa esta expansão em {{repo}} {{version}}.",
+      "both_line": "As referências sem versão a {{repo}} também foram resolvidas para ela.",
       "open": "Abrir {{repo}} {{version}}"
     },
     "release_expansion": {
-      "new_expansion_with": "Nova expansão com {{release}}",
-      "latest_releases": "as versões publicadas mais recentes",
       "waits_for_notices": "Um momento: o OCL está verificando se HEAD pode ser alterado.",
       "waits_for_build": "Um momento: outra nova expansão ainda está sendo construída.",
-      "news": "{{release}} agora é a versão publicada mais recente.",
-      "news_resolved_to": "As referências sem versão desta expansão resolveram para {{version}}.",
+      "news": "Há uma nova publicação de {{repo}}.",
+      "news_resolved_to": "Esta expansão usa {{version}}. A última versão publicada é {{release}}.",
       "news_being_built": "Uma nova expansão com ela está sendo construída.",
       "news_made": "{{mnemonic}} a usa: compare-a, ou defina-a como padrão, pelo menu ⋮ dela.",
       "comparing": "Comparando",
@@ -1192,7 +1190,7 @@
       "waits_for_default_rebuild": "É comparada depois que a expansão padrão for reconstruída: a última construção dela falhou.",
       "failed": "Não terminou",
       "failed_statement": "Esta expansão não terminou.",
-      "failed_line": "Nada mais mudou. Exclua-a, ou crie outra pelo menu ⋮ da expansão padrão.",
+      "failed_line": "Nada mais mudou. Exclua-a, ou comece de novo com Nova expansão… no menu ⋮ da expansão padrão.",
       "outcome_none": "Sem mudanças",
       "outcome_minor": "Mesmos códigos, mudanças menores",
       "outcome_meaningful": "Mesmos códigos, mudanças importantes",
@@ -1231,7 +1229,7 @@
       "mappings_changed_other": "{{count}} mapeamentos alterados",
       "not_made": "O OCL não conseguiu criar a nova expansão. Nada mudou.",
       "refused_unconfirmed": "O OCL não conseguiu confirmar que nada mudou. Tente novamente.",
-      "refused_changed": "Algo mudou depois que esta expansão foi criada. Crie uma nova pelo menu ⋮ da expansão padrão.",
+      "refused_changed": "Algo mudou depois que esta expansão foi criada. Comece de novo com Nova expansão… no menu ⋮ da expansão padrão.",
       "compare_with_default": "Comparar com a expansão padrão",
       "set_default_waits": "Disponível depois de comparada com a expansão padrão"
     },
@@ -1286,8 +1284,9 @@
         "statement_several": "Esta expansão usa várias versões de {{repos}}."
       },
       "locked_version_deleted": {
-        "statement": "Uma versão de {{repos}} que esta expansão usa foi excluída.",
-        "statement_unnamed": "Uma versão que esta expansão usa foi excluída."
+        "statement": "Esta expansão depende de uma versão excluída de {{repos}}.",
+        "statement_unnamed": "Esta expansão depende de uma versão de repositório que foi excluída.",
+        "line": "Uma nova expansão pode usar a última versão publicada."
       },
       "version_mismatches": {
         "statement_one": "{{members}} vem de outra versão da sua fonte.",
@@ -1314,9 +1313,12 @@
         "statement": "Esta expansão pega {{repos}} do HEAD, não de uma versão publicada."
       },
       "resource_versioned_references": {
-        "statement_one": "{{count}} referência nomeia uma versão exata de um conceito ou mapeamento.",
-        "statement_many": "{{count}} referências nomeiam uma versão exata de um conceito ou mapeamento.",
-        "statement_other": "{{count}} referências nomeiam uma versão exata de um conceito ou mapeamento."
+        "statement_one": "{{count}} referência com versão de recurso está obsoleta.",
+        "statement_many": "{{count}} referências com versão de recurso estão obsoletas.",
+        "statement_other": "{{count}} referências com versão de recurso estão obsoletas.",
+        "line_one": "Ainda funciona. Recomendamos fortemente uma referência sem versão (na maioria dos casos) ou com versão de repositório (em alguns casos).",
+        "line_other": "Ainda funcionam. Recomendamos fortemente referências sem versão (na maioria dos casos) ou com versão de repositório (em alguns casos).",
+        "line_many": "Ainda funcionam. Recomendamos fortemente referências sem versão (na maioria dos casos) ou com versão de repositório (em alguns casos)."
       },
       "no_members": {
         "statement": "Esta expansão não tem membros."
@@ -1342,6 +1344,61 @@
       "line_members": "Seus membros podem mudar. Para comparar primeiro, crie uma expansão similar.",
       "released_statement": "Sua versão está publicada: uma reconstrução pode mudar o que as pessoas já usam.",
       "released_line": "Para mantê-la como está, crie uma expansão similar e compare as duas."
+    },
+    "expansion_columns": {
+      "expansion": "Expansão",
+      "contains": "Contém",
+      "repo_versions": "Versões de repositório resolvidas",
+      "status": "Status"
+    },
+    "new_expansion_screen": {
+      "title": "Nova expansão",
+      "line": "Da versão {{version}} desta coleção.",
+      "line_new_version": "Criada com a nova versão {{version}}.",
+      "start_from": "Começar de",
+      "base": "Expansão de partida",
+      "base_default": "{{expansion}} (padrão)",
+      "presets": {
+        "latest": {
+          "label": "Últimas versões publicadas",
+          "line": "Cada referência sem versão é resolvida para a última versão publicada do seu repositório."
+        },
+        "match": {
+          "label": "As mesmas versões de repositório que {{expansion}}",
+          "line": "As referências sem versão são resolvidas para as versões de repositório que {{expansion}} usou, indicadas abaixo."
+        },
+        "same": {
+          "label": "Os mesmos parâmetros que {{expansion}}",
+          "line": "Uma cópia dos seus parâmetros, para mudar o que precisar."
+        }
+      },
+      "changed": "alterado abaixo",
+      "parameters_title": "Parâmetros",
+      "id_help": "Único entre as expansões desta versão.",
+      "parameters": {
+        "system-version": {
+          "label": "Versões de repositório (system-version)",
+          "help": "Uma por linha. As referências sem versão a estes repositórios são resolvidas para elas; as demais, para a última versão publicada."
+        },
+        "activeOnly": {
+          "label": "Somente ativos (activeOnly)",
+          "help": "Deixa de fora conceitos e mapeamentos aposentados."
+        },
+        "filter": {
+          "label": "Filtro (filter)",
+          "help": "Somente os membros que correspondem a este texto."
+        },
+        "date": {
+          "label": "Data (date)",
+          "help": "Uma data de revisão: AAAA, AAAA-MM ou AAAA-MM-DD."
+        },
+        "exclude-system": {
+          "label": "Excluir repositórios (exclude-system)",
+          "help": "Uma por linha: uma URL canônica, com |versão se precisar. Seus membros ficam de fora."
+        }
+      },
+      "checking": "Um momento: o OCL está verificando se esta versão pode ser alterada.",
+      "create": "Criar expansão"
     }
   },
   "org": {

@@ -30,7 +30,6 @@ import {
   ExpandMore as ExpandIcon,
   InfoOutlined as InfoIcon,
   MoreVert as MoreVertIcon,
-  NewReleasesOutlined as NewExpansionIcon,
   OpenInNew as CompareIcon,
   Sync as ProcessingIcon,
   WarningAmberOutlined as WarningIcon
@@ -53,11 +52,13 @@ import { OperationsContext } from '../app/LayoutContext';
 import DeleteEntityDialog from '../common/DeleteEntityDialog';
 import EntityAttributesDialog from '../common/EntityAttributesDialog';
 import ExpansionForm from './ExpansionForm';
+import NewExpansion from './NewExpansion';
+import { LATEST, SAME, isReleaseCreate } from './newExpansionPresets';
 import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionsUnderVersions from './ExpansionsUnderVersions';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import {
-  ComparisonChip, MarkChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionAction, getNewExpansionLabel, getWaitReason, sayPhrase
+  ComparisonChip, MarkChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionLabel, getWaitReason, sayPhrase
 } from './ExpansionChips';
 import { createBuildReadGuard, findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, isDefaultBuildFailed } from './defaultExpansion';
 import { getDefaultExpansionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
@@ -194,6 +195,8 @@ const CollectionVersionsTab = ({
   const [processingStatusByExpansion, setProcessingStatusByExpansion] = React.useState({});
 
   const [expansionFormState, setExpansionFormState] = React.useState({ open: false, version: null, copyFrom: null });
+  // with the marks on, the New Expansion screen: the version it's for, and {base, preset} it starts from (newExpansionPresets.js)
+  const [newExpansionState, setNewExpansionState] = React.useState({ open: false, version: null, start: null });
   const [exportVersion, setExportVersion] = React.useState(null);
   const [attributesVersion, setAttributesVersion] = React.useState(null);
   const [externalExportsVersion, setExternalExportsVersion] = React.useState(null);
@@ -632,6 +635,23 @@ const CollectionVersionsTab = ({
     return () => window.removeEventListener('focus', onFocus);
   }, [headDefault?.url]);
 
+  // Every "New Expansion…" opens the New Expansion screen, from the version it's for and the expansion its preset starts
+  // from (none: the latest released versions, from no parameters). With the marks off, it's the expansion form as before.
+  const openNewExpansion = (version, base = null, preset = LATEST) => {
+    if (base && preset === SAME)
+      GAService.recordActionEvent('Expansion', 'create_similar_expansion', base.mnemonic || base.url, { expansion: base.url });
+    if (!showMarks) return setExpansionFormState({ open: true, version, copyFrom: base });
+    setNewExpansionState({ open: true, version, start: { base, preset } });
+  };
+  // A new expansion of HEAD from its default, with the latest released versions, while there's news of newer releases
+  // and none made for it is being built or compared: it's the new expansion for newer releases (useReleaseExpansion),
+  // compared with the default and set as default through its checks. Any other is a plain create.
+  const isReleaseChoice = ({ base, preset }) => ['offered', 'failed'].includes(release.phase) && isReleaseCreate({
+    isHead: isHeadVersion(newExpansionState.version), base, headDefault, preset, release
+  });
+  // the preset an expansion's own New Expansion… starts from: the latest released versions for HEAD's default with news
+  const getPresetFor = expansion => (headDefault && expansion.url === headDefault.url && release.news ? LATEST : SAME);
+
   const onDeleteExpansionSubmit = () => {
     if (!deleteExpansion?.url) return;
     GAService.recordActionEvent('Expansion', 'delete_expansion', deleteExpansion.mnemonic || deleteExpansion.url, {
@@ -793,7 +813,7 @@ const CollectionVersionsTab = ({
         exportVersion: setExportVersion,
         viewExternalExports: setExternalExportsVersion,
         compare: compareVersion,
-        addExpansion: () => setExpansionFormState({ open: true, version, copyFrom: null }),
+        addExpansion: () => openNewExpansion(version, findDefaultExpansion(version, expansions) || null, LATEST),
         toggleExpansions: toggleVersionExpand,
         edit: editVersion,
         release: onReleaseVersion,
@@ -812,17 +832,8 @@ const CollectionVersionsTab = ({
   // knows HEAD or its default is being built.
   const getReleaseMenu = (expansion, version) => {
     if (!isHeadVersion(version)) return {};
-    if (headDefault && expansion.url === headDefault.url) {
-      const action = getNewExpansionAction(t, release);
-      const building = ['creating', 'running'].includes(release.phase);
-      if (!action && !building) return {};
-      return { leading: [{
-        key: 'new-expansion-release', label: getNewExpansionLabel(t, release.news?.releases), icon: <NewExpansionIcon />,
-        disabled: building || action.disabled, lock: release.writeState?.lock,
-        tooltip: building ? t('repo.release_expansion.news_being_built') : (action.disabled ? action.reason : undefined),
-        onClick: action?.onClick
-      }] };
-    }
+    // HEAD's default's New Expansion… is its own item (getPresetFor): the news adds nothing to its menu
+    if (headDefault && expansion.url === headDefault.url) return {};
     const path = release.setDefaultPath?.(expansion);
     if (path === 'refused')
       return { setDefaultItem: {
@@ -861,13 +872,11 @@ const CollectionVersionsTab = ({
       t, expansion, hasAccess, lockFor,
       processing: isExpansionProcessing(expansion) || isVersionProcessing(version) || getExpansionProcessingState(expansion) === 'processing',
       getReindexWip: contentType => reindexWip[getReindexKey(expansion.url, contentType)],
+      newExpansionLabel: showMarks ? getNewExpansionLabel(t) : undefined,
       ...(hasAccess ? getReleaseMenu(expansion, version) : {}),
       on: {
         setDefault: () => onMarkExpansionDefault(version, expansion),
-        createSimilar: () => {
-          GAService.recordActionEvent('Expansion', 'create_similar_expansion', expansion.mnemonic || expansion.url, { expansion: expansion.url });
-          setExpansionFormState({ open: true, version, copyFrom: expansion });
-        },
+        createSimilar: () => openNewExpansion(version, expansion, getPresetFor(expansion)),
         // the confirmation follows the notices this menu reads
         rebuild: () => setRebuildExpansion({ ...expansion, __version: version }),
         viewDetails: () => setDetailsExpansion(expansion),
@@ -917,14 +926,15 @@ const CollectionVersionsTab = ({
       return t(`repo.summary_${resource}_with_retired`, { total: formatCount(count.total), retired: formatCount(count.retired) });
     return `${formatCount(count.total)} ${t(`search.${resource}`).toLowerCase()}`;
   };
-  // what a mark's action does here (markWords.js): only HEAD's default makes a new expansion for newer releases
+  // what a mark's action does here (markWords.js): New Expansion… from this expansion, with the latest released versions
+  // or its own parameters, or the version's references
   const getMarkActions = (version, expansion) => ({
-    [NEW_EXPANSION]: headDefault && expansion.url === headDefault.url ? getNewExpansionAction(t, release) : null,
+    [NEW_EXPANSION]: { label: getNewExpansionLabel(t), onClick: () => openNewExpansion(version, expansion, LATEST) },
     [REFERENCES]: {
       label: t('repo.open_references'),
       onClick: () => history.push(`${baseRepoURL}${getVersionLabel(version)}/references`)
     },
-    [SIMILAR]: { label: t('repo.create_similar'), onClick: () => setExpansionFormState({ open: true, version, copyFrom: expansion }) }
+    [SIMILAR]: { label: getNewExpansionLabel(t), onClick: () => openNewExpansion(version, expansion, SAME) }
   });
   const renderKebab = (onClick, isOpen, props = {}) => (
     <Tooltip title={t('common.actions')}>
@@ -984,24 +994,37 @@ const CollectionVersionsTab = ({
         <ExpansionIcon aria-label={expansion.mnemonic} sx={{ fontSize: '16px', color: 'secondary.main' }} />
       </Tooltip>
     ),
-    // its counts, its one mark, how a new expansion made for newer releases compares, its repo versions (HEAD's default
-    // with the news), and its own building state
-    facts: (version, expansion) => {
+    // what it contains (its counts), its resolved repo versions (HEAD's default's with the news, whose action opens the
+    // New Expansion screen), and its status: its one mark, how a new expansion made for newer releases compares, and its
+    // own building state, each only when there's one
+    parts: (version, expansion) => {
       const processingState = getExpansionProcessingState(expansion);
       const stageVersion = (expansion.default || expansion.auto) && isExpansionProcessing(version) ? version : expansion;
-      return (
-        <>
+      const healthStatus = getDefaultExpansionHealthStatus(expansion);
+      const isHeadDefault = Boolean(headDefault) && expansion.url === headDefault.url;
+      const compared = release.expansion?.url === expansion.url && ['running', 'failed', 'answered'].includes(release.phase);
+      return {
+        contains: (
           <Typography component="span" sx={{ fontSize: '12px', color: 'secondary.main', whiteSpace: 'nowrap' }}>
             {getCountText(expansion, 'concepts')} · {getCountText(expansion, 'mappings')}
           </Typography>
-          <MarkChip expansion={expansion} options={getMarkOptions(version)} actions={getMarkActions(version, expansion)} />
-          {release.expansion?.url === expansion.url && <ComparisonChip release={release} />}
-          <RepoVersionTags expansion={expansion} release={headDefault && expansion.url === headDefault.url ? release : null} />
-          {processingState === 'processing' ?
-            <ProcessingFlag entity={stageVersion} processing /> :
-            processingState && <ProcessingChip processed={processingState === 'processed'} fading={processingState === 'processed'} />}
-        </>
-      );
+        ),
+        repoVersions: (
+          <RepoVersionTags
+            expansion={expansion}
+            release={isHeadDefault ? release : null}
+            onNewExpansion={isHeadDefault ? () => openNewExpansion(version, expansion, LATEST) : undefined}
+          />
+        ),
+        status: [
+          healthStatus && getMarkWords(healthStatus, expansion, getMarkOptions(version)) &&
+            <MarkChip key="mark" expansion={expansion} options={getMarkOptions(version)} actions={getMarkActions(version, expansion)} />,
+          compared && <ComparisonChip key="comparison" release={release} />,
+          processingState === 'processing' ?
+            <ProcessingFlag key="processing" entity={stageVersion} processing /> :
+            processingState && <ProcessingChip key="processing" processed={processingState === 'processed'} fading={processingState === 'processed'} />
+        ].filter(Boolean)
+      };
     },
     expansionKebab: (version, expansion) => renderKebab(
       event => openExpansionMenu(event, version, expansion),
@@ -1303,6 +1326,24 @@ const CollectionVersionsTab = ({
           onDataChange?.();
         }}
       />
+      {showMarks && (
+        <NewExpansion
+          open={newExpansionState.open}
+          onClose={() => setNewExpansionState(prev => ({ ...prev, open: false }))}
+          version={newExpansionState.version}
+          versionLabel={newExpansionState.version ? getVersionLabel(newExpansionState.version) : ''}
+          expansions={newExpansionState.version ? (expansionsByVersion[getVersionKey(newExpansionState.version)] || []) : []}
+          start={newExpansionState.start}
+          releases={release.news?.releases || []}
+          onCreate={(payload, choice) => (isReleaseChoice(choice) ? release.create(payload) : undefined)}
+          getWait={choice => (isReleaseChoice(choice) && !release.canCreate ?
+            (getWaitReason(t, release.writeState) || t('repo.release_expansion.waits_for_build')) : null)}
+          onCreated={() => {
+            refreshSelectedExpansions(newExpansionState.version);
+            onDataChange?.();
+          }}
+        />
+      )}
       <ExpansionDetailsDialog
         expansion={shownDetails}
         words={getDetailsWords()}
@@ -1317,7 +1358,7 @@ const CollectionVersionsTab = ({
         onRebuild={onRebuildExpansion}
         onCreateSimilar={expansion => {
           setRebuildExpansion(false);
-          setExpansionFormState({ open: true, version: expansion.__version, copyFrom: expansion });
+          openNewExpansion(expansion.__version, expansion, SAME);
         }}
       />
       <DeleteEntityDialog
