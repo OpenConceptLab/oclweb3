@@ -859,16 +859,28 @@
         },
         "new_title": "New {{resourceType}} Version: {{version}}",
         "edit_title": "Edit {{resourceType}} Version: {{version}}",
-        "semantic_search": "OCL Semantic Search (vectorize this version's concepts)"
+        "semantic_search": "OCL Semantic Search (vectorize this version's concepts)",
+        "references": {
+          "label": "References",
+          "head": "HEAD (current references)",
+          "version": "Version {{version}}",
+          "released_version": "Version {{version}} (released)",
+          "helper_text": "Copies HEAD's references. Pick an earlier version to remake it without HEAD's later changes.",
+          "helper_text_version": "Copies the references of version {{version}}. Neither it nor HEAD changes.",
+          "failed": "Couldn't load this collection's versions, so the new version can only copy HEAD's references for now."
+        }
       },
       "expansion_dialog": {
-        "title": "Expansion for this version",
-        "lock": "Copy HEAD's parameters",
-        "lock_help": "Uses HEAD's expansion parameters, including the versions HEAD's expansion uses, so this version's members match HEAD's. Value sets referenced without a version keep the versions HEAD's expansion used, on a rebuild too.",
-        "latest": "Evaluate from scratch",
-        "latest_help": "Evaluates every reference again. References without a version use each repository's latest released version, or its HEAD if it has no release.",
-        "none": "No expansion",
-        "none_help": "Creates the version without an expansion. You can add one later."
+        "title": "Create version {{version}}",
+        "intro": "Choose how OCL builds this version's expansion.",
+        "lock": "Match the expansion of {{source}}",
+        "lock_help": "Uses that expansion's parameters and locked repo versions, even retired ones.",
+        "latest": "Use the latest released versions",
+        "latest_help": "Resolves each unversioned reference to the latest released version of its repository.",
+        "none": "Don't build an expansion",
+        "none_help": "Creates the version with no expansion. You can build one later.",
+        "submit": "Create version",
+        "source_version": "version {{version}}"
       },
       "update_dialog": {
         "title": "Update {{resourceType}}: {{resourceId}}",

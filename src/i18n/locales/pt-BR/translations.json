@@ -838,16 +838,28 @@
           "helper_text": "Caracteres alfanuméricos, @, hífens, pontos e sublinhados são permitidos."
         },
         "new_title": "Nova versão de {{resourceType}}: {{version}}",
-        "edit_title": "Editar versão de {{resourceType}}: {{version}}"
+        "edit_title": "Editar versão de {{resourceType}}: {{version}}",
+        "references": {
+          "label": "Referências",
+          "head": "HEAD (referências atuais)",
+          "version": "Versão {{version}}",
+          "released_version": "Versão {{version}} (publicada)",
+          "helper_text": "Copia as referências do HEAD. Escolha uma versão anterior para refazê-la sem as mudanças posteriores do HEAD.",
+          "helper_text_version": "Copia as referências da versão {{version}}. Nem essa versão nem o HEAD mudam.",
+          "failed": "Não foi possível carregar as versões desta coleção, então por enquanto a nova versão só pode copiar as referências do HEAD."
+        }
       },
       "expansion_dialog": {
-        "title": "Expansão para esta versão",
-        "lock": "Copiar os parâmetros do HEAD",
-        "lock_help": "Usa os parâmetros de expansão do HEAD, incluindo as versões usadas pela expansão do HEAD, para que os membros desta versão correspondam aos do HEAD. Conjuntos de valores referenciados sem versão mantêm as versões usadas pela expansão do HEAD, também ao reconstruir.",
-        "latest": "Avaliar do zero",
-        "latest_help": "Avalia todas as referências novamente. Referências sem versão usam a versão publicada mais recente de cada repositório, ou o HEAD se não houver nenhuma.",
-        "none": "Sem expansão",
-        "none_help": "Cria a versão sem expansão. Você pode adicionar uma depois."
+        "title": "Criar a versão {{version}}",
+        "intro": "Escolha como o OCL constrói a expansão desta versão.",
+        "lock": "Igualar a expansão de {{source}}",
+        "lock_help": "Usa os parâmetros e as versões de repositório bloqueadas dessa expansão, mesmo as aposentadas.",
+        "latest": "Usar as versões publicadas mais recentes",
+        "latest_help": "Resolve cada referência sem versão para a versão publicada mais recente de seu repositório.",
+        "none": "Não construir uma expansão",
+        "none_help": "Cria a versão sem expansão. Você pode construir uma depois.",
+        "submit": "Criar versão",
+        "source_version": "a versão {{version}}"
       },
       "update_dialog": {
         "title": "Atualizar {{resourceType}}: {{resourceId}}",
