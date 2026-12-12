@@ -11,6 +11,7 @@ import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import { arrayToObject, toParentURI, URIToParentParams } from '../../common/utils';
 import { navigate } from '../../common/history';
+import { getNameToCopy } from '../../common/mappings';
 import { fetchMapTypes } from './utils';
 import { OperationsContext } from '../app/LayoutContext';
 import { showRefusalNotice } from '../common/LimitNotice'
@@ -134,6 +135,7 @@ class MappingForm extends FormComponent {
       const conceptURL = newState.fields[`${prefix}_concept_url`].value
       const sourceURL = newState.fields[`${prefix}_source_url`].value || (conceptURL ? toParentURI(conceptURL) : '')
       newState[this.getSourceStateKey(prefix)] = this.buildSource(sourceURL)
+      this.nameOwners[prefix] = {url: conceptURL, name: newState.fields[`${prefix}_concept_name`].value}
     })
 
     this.setState(newState);
@@ -149,15 +151,46 @@ class MappingForm extends FormComponent {
       newState.fromConcept = fromConcept
       newState.fromSource = this.sourceFromConcept(fromConcept)
       newState.fields.from_concept_url.value = fromConcept.url
-      newState.fields.from_concept_name.value = fromConcept.display_name
     }
     if(toConcept) {
       newState.toConcept = toConcept
       newState.toSource = this.sourceFromConcept(toConcept)
       newState.fields.to_concept_url.value = toConcept.url
-      newState.fields.to_concept_name.value = toConcept.display_name
     }
-    this.setState(newState)
+    this.setState(newState, () => [fromConcept, toConcept].forEach(concept => this.fillInName(concept?.url)))
+  }
+
+  // the concept each name was saved or filled in for, so that it goes when that end becomes another concept
+  nameOwners = {}
+
+  isPreviousConceptsName = prefix => {
+    const { fields } = this.state
+    const owner = this.nameOwners[prefix]
+    const url = fields[`${prefix}_concept_url`].value
+    return Boolean(owner && url) && owner.url !== url.replace(/\/?$/, '/') &&
+           owner.name === fields[`${prefix}_concept_name`].value
+  }
+
+  // fills in the name of a public concept on the end that has it by then, unless there's a name already
+  fillInName = url => {
+    if(!url)
+      return
+    APIService.new().overrideURL(url).get().then(response => {
+      const name = getNameToCopy(response?.data)
+      if(!name)
+        return
+      this.setState(state => {
+        const fields = {...state.fields}
+        ;['from', 'to'].forEach(prefix => {
+          const field = fields[`${prefix}_concept_name`]
+          if(field.value || fields[`${prefix}_concept_url`].value !== url)
+            return
+          fields[`${prefix}_concept_name`] = {...field, value: name}
+          this.nameOwners[prefix] = {url, name}
+        })
+        return {fields}
+      })
+    })
   }
 
   swapConcepts = () => {
@@ -180,6 +213,7 @@ class MappingForm extends FormComponent {
     newState.fields.to_concept_name.value = fields.from_concept_name.value
     newState.fields.to_source_url.value = fields.from_source_url.value
     newState.fields.to_source_version.value = fields.from_source_version.value
+    this.nameOwners = {from: this.nameOwners.to, to: this.nameOwners.from}
 
     this.setState(newState)
   }
@@ -202,8 +236,8 @@ class MappingForm extends FormComponent {
     const newState = {...this.state}
     newState[this.getConceptStateKey(prefix)] = concept || null
     newState.fields[`${prefix}_concept_url`] = {...newState.fields[`${prefix}_concept_url`], value: concept?.url || '', errors: []}
-    newState.fields[`${prefix}_concept_name`] = {...newState.fields[`${prefix}_concept_name`], value: concept?.display_name || ''}
-    this.setState(newState)
+    newState.fields[`${prefix}_concept_name`] = {...newState.fields[`${prefix}_concept_name`], value: ''}
+    this.setState(newState, () => this.fillInName(concept?.url))
   }
 
   fillFieldsFromConcept = (newState, prefix) => {
@@ -215,7 +249,6 @@ class MappingForm extends FormComponent {
       return
     }
     newState.fields[`${prefix}_concept_url`].value = concept.url || ''
-    newState.fields[`${prefix}_concept_name`].value = concept.display_name || ''
     newState.fields[`${prefix}_concept_code`].value = concept.id || ''
     newState.fields[`${prefix}_source_url`].value = concept.source_url || (concept.url ? toParentURI(concept.url) : '') || source?.url || ''
   }
@@ -233,8 +266,15 @@ class MappingForm extends FormComponent {
     if(!url)
       return
     APIService.new().overrideURL(url).get().then(response => {
-      if(response?.status === 200 && response?.data?.url === this.state.fields[`${prefix}_concept_url`].value)
-        this.setState({[key]: response.data})
+      if(response?.status !== 200 || response?.data?.url !== this.state.fields[`${prefix}_concept_url`].value)
+        return
+      this.setState({[key]: response.data})
+      if(this.nameOwners[prefix]?.url === url)
+        return
+      if(this.isPreviousConceptsName(prefix))
+        this.setState(state => ({fields: {
+          ...state.fields, [`${prefix}_concept_name`]: {...state.fields[`${prefix}_concept_name`], value: ''}}}))
+      this.fillInName(url)
     })
   }
 
@@ -378,6 +418,10 @@ class MappingForm extends FormComponent {
         payload.update_comment = fields.comment.value
       if(!payload.sort_weight)
         delete payload.sort_weight
+      ;['from', 'to'].forEach(prefix => {
+        if(this.isPreviousConceptsName(prefix))
+          delete payload[`${prefix}_concept_name`]
+      })
       OPTIONAL_BLANK_FIELDS.forEach(field => { if(!payload[field]) delete payload[field] })
       GAService.recordUpsertEvent('Mapping', edit)
 
