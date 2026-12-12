@@ -629,7 +629,7 @@
         "lock": "Igualar la expansión de {{source}}",
         "lock_help": "Usa los parámetros y las versiones de repositorio bloqueadas de esa expansión, incluso las retiradas.",
         "latest": "Usar las últimas versiones publicadas",
-        "latest_help": "Resuelve cada referencia sin versión a la última versión publicada de su repositorio, o a HEAD si no tiene ninguna.",
+        "latest_help": "Resuelve cada referencia sin versión a la última versión publicada de su repositorio.",
         "none": "No construir una expansión",
         "none_help": "Crea la versión sin expansión. Puede construir una más tarde.",
         "submit": "Crear versión",

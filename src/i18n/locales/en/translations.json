@@ -876,7 +876,7 @@
         "lock": "Match the expansion of {{source}}",
         "lock_help": "Uses that expansion's parameters and locked repo versions, even retired ones.",
         "latest": "Use the latest released versions",
-        "latest_help": "Resolves each unversioned reference to the latest released version of its repository, or HEAD if it has none.",
+        "latest_help": "Resolves each unversioned reference to the latest released version of its repository.",
         "none": "Don't build an expansion",
         "none_help": "Creates the version with no expansion. You can build one later.",
         "submit": "Create version",
