@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Menu, ListItemText, ListItemIcon, Divider, Box} from '@mui/material'
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
-import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
+import VersionIcon from '@mui/icons-material/ViewInArOutlined';
 import DeleteIcon from '@mui/icons-material/Delete'
 import ReleaseIcon from '@mui/icons-material/NewReleases';
 import RepeatIcon from '@mui/icons-material/Repeat';
