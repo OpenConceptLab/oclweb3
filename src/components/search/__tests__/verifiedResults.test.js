@@ -9,12 +9,9 @@ test('the Verification filter offers only Verified', () => {
   assert.deepEqual(getVerifiedFacetValues(undefined), [])
 })
 
-test('a verified repository result names its latest released version and links to its Verification section', () => {
-  assert.deepEqual(
-    getVerifiedVersion({ url: '/orgs/WHO/sources/ICD-11-WHO/', latest_released_version: '2026-01', verified: true }),
-    { version: '2026-01', to: '/orgs/WHO/sources/ICD-11-WHO/2026-01/about#verification' }
-  )
-  assert.equal(getVerifiedVersion({ url: '/orgs/WHO/sources/ATC/', latest_released_version: '2026', verified: 'true' }).to, '/orgs/WHO/sources/ATC/2026/about#verification')
+test('a verified repository result names its latest released version', () => {
+  assert.equal(getVerifiedVersion({ url: '/orgs/WHO/sources/ICD-11-WHO/', latest_released_version: '2026-01', verified: true }), '2026-01')
+  assert.equal(getVerifiedVersion({ url: '/orgs/WHO/sources/ATC/', latest_released_version: '2026', verified: 'true' }), '2026')
 })
 
 test('no mark without the flag, or without a released version to name', () => {

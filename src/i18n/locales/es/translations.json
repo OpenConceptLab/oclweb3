@@ -954,8 +954,7 @@
     "select_all_users": "Seleccionar todos los usuarios",
     "release_search_tooltip": "La búsqueda global solo muestra resultados de la última versión publicada de cada fuente. <0>Más información</0>",
     "release_search_tooltip_label": "Cómo funciona la búsqueda global",
-    "verification": "Verificación",
-    "verified_version": "Verificado · {{version}}"
+    "verification": "Verificación"
   },
   "cloneToSource": {
     "title": "Clonar concepto(s) a una fuente",

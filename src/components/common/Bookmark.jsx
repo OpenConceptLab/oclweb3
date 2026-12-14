@@ -33,7 +33,7 @@ const Title = ({ bookmark }) => {
       {
         verified &&
           <div className='padding-0' style={{fontSize: '12px', color: 'var(--mui-palette-secondary-main, #5e5c71)'}}>
-            <VerifiedVersionLabel version={verified.version} />
+            <VerifiedVersionLabel version={verified} />
           </div>
       }
     </div>

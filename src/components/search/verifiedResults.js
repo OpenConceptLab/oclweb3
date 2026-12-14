@@ -1,5 +1,5 @@
 // Verified in search. Verified belongs to a repo version, so a result names the version it
-// applies to (the repository's latest released version) and links to that version's Verification section.
+// applies to (the repository's latest released version).
 
 export const VERIFIED_FACET = 'verified'
 
@@ -14,11 +14,5 @@ export const getVerifiedReposURL = ownerURL => `${ownerURL}repos?filters=${encod
 // A result row whose repo version is verified: a repository's latest release, or the one a concept is in
 export const isVerifiedResult = item => isTrue(item?.verified)
 
-// The version a repository result is verified for, and the link to its Verification section; null when it isn't
-export const getVerifiedVersion = item => {
-  const version = typeof item?.latest_released_version === 'string' ? item.latest_released_version.trim() : ''
-  if(!isTrue(item?.verified) || !version || typeof item?.url !== 'string' || !item.url)
-    return null
-  const repoURL = item.url.endsWith('/') ? item.url : `${item.url}/`
-  return { version, to: `${repoURL}${encodeURIComponent(version)}/about#verification` }
-}
+// The version a repository result is verified for; null when it isn't
+export const getVerifiedVersion = item => (isVerifiedResult(item) && item.latest_released_version) || null
