@@ -143,7 +143,6 @@ export const FACET_ORDER = {
   ],
   // Concept, mapping and repository searches have the panel's Retired control in place of a Retired
   // filter (retiredControl.js), the first of the Additional Metadata filters
-  "concepts": ["verified"],
-  "repos": ["verified", "repoType", "sourceType", "collectionType", "owner", "ownerType", "customValidationSchema", "locale"]
+  "repos": ["repoType", "sourceType", "collectionType", "owner", "ownerType", "customValidationSchema", "locale"]
 }
 
