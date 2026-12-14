@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import Typography from '@mui/material/Typography';
 import VerifiedIcon from '@mui/icons-material/GppGoodOutlined';
 import { VERIFIED_COLORS } from '../repos/verifiedColors';
 
@@ -10,10 +11,10 @@ const VerifiedVersionLabel = ({ version }) => {
   return (
     <span style={{display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap'}}>
       {version}
-      <span style={{display: 'inline-flex', alignItems: 'center', gap: '3px', color: VERIFIED_COLORS.dark, fontFamily: 'Roboto, Arial, sans-serif', fontSize: '0.75rem', fontWeight: 500}}>
+      <Typography component='span' variant='caption' sx={{display: 'inline-flex', alignItems: 'center', gap: '3px', color: VERIFIED_COLORS.dark, fontWeight: 'fontWeightMedium'}}>
         <VerifiedIcon sx={{fontSize: '14px', color: VERIFIED_COLORS.main, alignSelf: 'center'}} />
         {t('repo.verification.verified')}
-      </span>
+      </Typography>
     </span>
   );
 };

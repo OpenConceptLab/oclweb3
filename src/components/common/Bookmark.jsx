@@ -32,9 +32,9 @@ const Title = ({ bookmark }) => {
       </div>
       {
         verified &&
-          <div className='padding-0' style={{fontSize: '12px', color: 'var(--mui-palette-secondary-main, #5e5c71)'}}>
+          <Typography component='div' sx={{fontSize: '12px', color: 'secondary.main'}}>
             <VerifiedVersionLabel version={verified} />
-          </div>
+          </Typography>
       }
     </div>
   )
