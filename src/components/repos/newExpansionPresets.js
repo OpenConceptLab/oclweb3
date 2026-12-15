@@ -61,7 +61,9 @@ export const getPresetParameters = (preset, base) => {
 // to, else the copied expansion's ID, else the day's date
 export const getSuggestedID = ({ preset, base, releases = [], expansions = [], today = new Date() }) => {
   const day = today.toISOString().slice(0, 10)
-  if(preset === COPY && releases.length === 1 && isHeadDefault(base)) return getUniqueMnemonic(getReleaseName(releases[0]), expansions)
+  // named for the release only when the copy names no repo version: with one, it doesn't move to the release
+  const pinned = getEntries(normalize(base?.parameters)[SYSTEM_VERSION]).length > 0
+  if(preset === COPY && releases.length === 1 && isHeadDefault(base) && !pinned) return getUniqueMnemonic(getReleaseName(releases[0]), expansions)
   return getUniqueMnemonic(preset === COPY && base?.mnemonic ? base.mnemonic : `expansion-${day}`, expansions)
 }
 

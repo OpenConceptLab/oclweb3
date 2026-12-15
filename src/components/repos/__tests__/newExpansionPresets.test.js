@@ -52,8 +52,10 @@ test("HEAD's default is the one with HEAD's URL that is the default", () => {
 test('the ID it suggests is free in the version, from the release, the copy or the day', () => {
   const today = new Date('2026-12-11T10:00:00Z')
   const expansions = [{mnemonic: 'CIEL-2026-11'}, {mnemonic: 'e'}]
-  assert.equal(getSuggestedID({preset: COPY, base: BASE, releases: ['/orgs/CIEL/sources/CIEL/2026-11/'], expansions, today}), 'CIEL-2026-11-2')
+  assert.equal(getSuggestedID({preset: COPY, base: {...BASE, parameters: {}}, releases: ['/orgs/CIEL/sources/CIEL/2026-11/'], expansions, today}), 'CIEL-2026-11-2')
   assert.equal(getSuggestedID({preset: COPY, base: BASE, releases: [], expansions, today}), 'e-2')
+  // a copy that names a repo version doesn't move to the release, so isn't named for it
+  assert.equal(getSuggestedID({preset: COPY, base: BASE, releases: ['/orgs/CIEL/sources/CIEL/2026-11/'], expansions: [], today}), 'e')
   assert.equal(getSuggestedID({preset: NONE, base: null, expansions, today}), 'expansion-2026-12-11')
 })
 

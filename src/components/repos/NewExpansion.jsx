@@ -231,7 +231,7 @@ const NewExpansion = ({
             >
               {copyOptions.map(({ version: label, expansion: item }) => (
                 <MenuItem key={item.url} value={item.url}>
-                  {`${label} · ${item.mnemonic}${item.default ? ` (${t('common.default').toLowerCase()})` : ''}`}
+                  {`${label} · ${item.default ? t('repo.new_expansion_screen.base_default', { expansion: item.mnemonic, ...UNESCAPED }) : item.mnemonic}`}
                 </MenuItem>
               ))}
             </TextField>
