@@ -125,6 +125,7 @@ const NewExpansion = ({
   const waitReason = getWait?.(choice) || (destination.pending ? t('repo.new_expansion_screen.checking') : null)
   const disabled = saving || Boolean(waitReason) || Boolean(createLock)
   const baseName = base?.mnemonic || ''
+  const sentNote = getSentNote?.(choice)
 
   const onSubmit = event => {
     event.preventDefault()
@@ -296,9 +297,7 @@ const NewExpansion = ({
             {JSON.stringify(getCreatePayload({ mnemonic, canonicalURL, fields, hidden, preset, base }), null, 2)}
           </Box>
           {/* what the caller adds to the request, when it does (a new expansion for newer releases) */}
-          {getSentNote?.(choice) && (
-            <Typography sx={{ fontSize: '12px', color: 'surface.contrastText', mt: 0.75 }}>{getSentNote(choice)}</Typography>
-          )}
+          {sentNote && <Typography sx={{ fontSize: '12px', color: 'surface.contrastText', mt: 0.75 }}>{sentNote}</Typography>}
         </Box>
 
         <Box sx={{ px: { xs: 2, sm: 3 }, pt: 1.5, pb: { xs: 2, sm: 3 }, borderTop: isPhone ? '1px solid' : 0, borderColor: 'surface.nv80' }}>
