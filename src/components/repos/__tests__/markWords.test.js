@@ -22,7 +22,7 @@ test('an expansion has one mark: its first problem, else its first fact', () => 
 })
 
 test("the back end's marks are hidden from owners and shown to staff", () => {
-  assert.deepEqual(BACK_END_REASONS, ['unattributed_members', 'version_mismatches', 'duplicate_repo_versions', 'ambiguous_members', 'interim_resource_versions', 'version_check_failed'])
+  assert.deepEqual(BACK_END_REASONS, ['unattributed_members', 'version_mismatches', 'duplicate_repo_versions', 'ambiguous_members', 'interim_resource_versions', 'version_check_failed', 'inconsistent_resolution'])
   for(const code of BACK_END_REASONS) {
     const health = {reasons: [reason(code), reason('resource_versioned_references')]}
     assert.deepEqual(getMark(CURRENT, health).map(mark => mark.id), ['resource_versioned_references'], code)
@@ -33,7 +33,7 @@ test("the back end's marks are hidden from owners and shown to staff", () => {
 })
 
 test("a mark's action is for an editor, and a new expansion only on HEAD", () => {
-  const mixed = withReasons(reason('inconsistent_resolution', {repositories: ['/orgs/CIEL/sources/CIEL/']}))
+  const mixed = withReasons(reason('locked_version_deleted', {versions: ['/orgs/CIEL/sources/CIEL/v1/']}))
   assert.equal(getMarkWords(CURRENT, mixed, EDITOR_ON_HEAD).action, NEW_EXPANSION)
   // another version: fix HEAD first
   const v1 = getMarkWords(CURRENT, mixed, {isHead: false, canEdit: true})
@@ -110,13 +110,12 @@ test("every mark's words use keys that exist", () => {
 test("owners don't see OCL's error states as marks (ocl_issues#3118), nor Uses HEAD on a release no reference names at HEAD; staff do", () => {
   const status = {state: 'unhealthy', freshness: 'current'}
   const only = code => ({reasons: [{code, count: 2}]})
-  for(const code of ['version_mismatches', 'unattributed_members', 'interim_resource_versions', 'ambiguous_members', 'duplicate_repo_versions', 'version_check_failed']) {
+  for(const code of ['version_mismatches', 'unattributed_members', 'interim_resource_versions', 'ambiguous_members', 'duplicate_repo_versions', 'version_check_failed', 'inconsistent_resolution']) {
     assert.equal(getMarkWords(status, {health: only(code)}, {canEdit: true, isHead: true}), null, code)
     assert.equal(getMarkWords(status, {health: only(code)}, {canEdit: true, isHead: true, isStaff: true})?.mark.id, code, `${code} for staff`)
   }
-  // the two undecided ones are shown until the list says otherwise
-  for(const code of ['inconsistent_resolution', 'unreleased_versions'])
-    assert.equal(getMarkWords(status, {health: {reasons: [{code, count: 1, urls: ['/orgs/O/sources/S/']}]}}, {canEdit: true, isHead: true})?.mark.id, code)
+  // unreleased content stays an owner mark
+  assert.equal(getMarkWords(status, {health: {reasons: [{code: 'unreleased_versions', count: 1}]}}, {canEdit: true, isHead: true})?.mark.id, 'unreleased_versions')
   const head = {state: 'head_resolved', freshness: 'current'}
   const expansion = {health: {state: 'head_resolved', head_resolved_repositories: ['/orgs/O/sources/S/']}}
   assert.equal(getMarkWords(head, expansion, {released: true}), null)

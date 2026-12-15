@@ -79,14 +79,9 @@ export const UNKNOWN_REASON_KEY = 'repo.expansion_health.reason_unknown'
 // same repo version once; explicit plus evaluated is as authored). Staff see them.
 export const BACK_END_REASONS = [
   'unattributed_members', 'version_mismatches', 'duplicate_repo_versions', 'ambiguous_members', 'interim_resource_versions',
-  'version_check_failed',
+  'version_check_failed', 'inconsistent_resolution',
 ]
-// Undecided: owners see them while HIDE_UNDECIDED is false. Flip it, or move a code to
-// BACK_END_REASONS, to hide it from owners.
-export const UNDECIDED_REASONS = ['inconsistent_resolution', 'unreleased_versions']
-export const HIDE_UNDECIDED = false
-export const OWNER_HIDDEN_REASONS = HIDE_UNDECIDED ? [...BACK_END_REASONS, ...UNDECIDED_REASONS] : BACK_END_REASONS
-export const isShownTo = (code, isStaff = false) => isStaff || !OWNER_HIDDEN_REASONS.includes(code)
+export const isShownTo = (code, isStaff = false) => isStaff || !BACK_END_REASONS.includes(code)
 
 // "Uses HEAD" on a release is OCL's build, not the owner's choice, unless a reference names HEAD: owners don't see it then
 export const namesHead = expansion => ['explicit_source_versions', 'explicit_collection_versions']

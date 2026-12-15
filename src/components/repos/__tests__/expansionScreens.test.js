@@ -28,7 +28,7 @@ const CIEL = '/orgs/CIEL/sources/CIEL/'
 const CIEL_11 = `${CIEL}2026-11/`
 const DEFAULT = {
   url: '/orgs/O/collections/C/HEAD/expansions/e/', mnemonic: 'e', default: true, health_is_current: true,
-  health: {state: 'unhealthy', reasons: [{code: 'inconsistent_resolution', count: 1, repositories: [CIEL]}], members: {}},
+  health: {state: 'unhealthy', reasons: [{code: 'unreleased_versions', count: 1}], members: {}},
   explicit_source_versions: [{url: '/orgs/O/sources/S/', short_code: 'S', version: 'v1', version_url: '/orgs/O/sources/S/v1/', type: 'Source Version'}],
   evaluated_source_versions: [{url: CIEL, short_code: 'CIEL', version: '2026-10', version_url: `${CIEL}2026-10/`, type: 'Source Version'}],
 }
@@ -50,7 +50,7 @@ test("an expansion's line: its one mark, its repo versions by kind, and how a ne
     h(RepoVersionTags, {expansion: DEFAULT, release: release('offered')}),
     ...['running', 'failed', 'answered'].map(phase => h(ComparisonChip, {key: phase, release: release(phase)})),
   ))
-  assert.match(html, /Mixed versions of a source/)
+  assert.match(html, /Unreleased content/)
   // chip 2: the explicit repo version has the lock, the evaluated one TBv3's evaluated icon, with the news at its end
   assert.match(html, /data-kind="explicit"[^>]*>[^]*?LockOutlinedIcon/)
   assert.match(html, /data-kind="evaluated"[^>]*>[^]*?AutoModeOutlinedIcon[^]*?class="news"/)
