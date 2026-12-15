@@ -81,7 +81,7 @@ export const BACK_END_REASONS = [
   'unattributed_members', 'version_mismatches', 'duplicate_repo_versions', 'ambiguous_members', 'interim_resource_versions',
   'version_check_failed',
 ]
-// Undecided (Jonathan's page, Dec 15): owners see them while HIDE_UNDECIDED is false. Flip it, or move a code to
+// Undecided: owners see them while HIDE_UNDECIDED is false. Flip it, or move a code to
 // BACK_END_REASONS, to hide it from owners.
 export const UNDECIDED_REASONS = ['inconsistent_resolution', 'unreleased_versions']
 export const HIDE_UNDECIDED = false

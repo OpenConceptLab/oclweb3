@@ -6,7 +6,7 @@ import { CheckCircleOutlined as DefaultIcon } from '@mui/icons-material'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTranslation } from 'react-i18next'
 
-// The Versions + Expansions tab with every expansion listed, as Jonathan's layout C2 (Dec 11): each version a group,
+// The Versions + Expansions tab with every expansion listed, as layout C2: each version a group,
 // each expansion a line under it, and what an expansion is made of in columns that line up: what it contains, its
 // resolved repo versions, and its status. On a phone (designed for it, not a squeezed table) each expansion is a card
 // under its version, with the same column names as labels, so nothing scrolls sideways.

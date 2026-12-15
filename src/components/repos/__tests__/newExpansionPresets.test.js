@@ -141,3 +141,10 @@ test('the latest released versions leave out the pins an expansion made with par
   assert.deepEqual(getPresetParameters(LATEST, made).hidden, {versionsMatch: true})
   assert.deepEqual(getPresetParameters(SAME, made).hidden, {'default-valueset-version': '/orgs/O/collections/VS/v1/', 'force-system-version': 'x|1', versionsMatch: true})
 })
+
+test('Same repo versions names a source evaluated at HEAD with /HEAD/, never by its bare URL', () => {
+  const base = {...BASE, evaluated_source_versions: [
+    {version: 'HEAD', version_url: '/orgs/RI/sources/LOINC/'}, {version: 'HEAD', version_url: '/orgs/CIEL/sources/CIEL/HEAD/'}, {version: '2.82', version_url: LOINC},
+  ]}
+  assert.deepEqual(getResolvedPins(base), ['/orgs/RI/sources/LOINC/HEAD/', '/orgs/CIEL/sources/CIEL/HEAD/', LOINC])
+})

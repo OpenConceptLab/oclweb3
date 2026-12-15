@@ -67,8 +67,15 @@ export const getEntries = value => (Array.isArray(value) ? value : String(value 
 
 // The repo versions an expansion's unversioned references resolved to, as system-version names them: each source
 // version's URL. system-version doesn't reach a collection version (a value set), so those aren't named.
+// OCL names a source evaluated at HEAD by its bare URL (version 'HEAD'), which system-version would read as the latest
+// release: HEAD is named with /HEAD/.
+const getPinURL = version => {
+  const url = version?.version_url
+  if(!url || version.version !== 'HEAD' || /\/HEAD\/?$/.test(url)) return url
+  return `${url.replace(/\/+$/, '')}/HEAD/`
+}
 export const getResolvedPins = expansion => [...new Set((expansion?.evaluated_source_versions || [])
-  .map(version => version?.version_url).filter(Boolean))]
+  .map(getPinURL).filter(Boolean))]
 
 // What the screen shows for each parameter, from stored parameters: list parameters one entry per line
 const toFields = (parameters = {}) => Object.fromEntries(SHOWN_PARAMETERS.map(name => {
