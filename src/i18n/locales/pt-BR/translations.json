@@ -1414,7 +1414,10 @@
       "waits_for_expansions": "Um momento: as expansões desta versão estão sendo lidas.",
       "sent_title": "Enviado ao OCL",
       "sent_release_note": "Também registra a expansão padrão e as publicações novas para as quais ela é criada, para poder ser comparada com a expansão padrão."
-    }
+    },
+    "rebuild_expansion": "Reconstruir expansão",
+    "rebuild_expansion_message": "Isso reavaliará todas as referências nesta versão da coleção. Isso não pode ser desfeito.",
+    "rebuild_expansion_compare_message": "Você também pode criar uma expansão similar primeiro se quiser comparar resultados lado a lado."
   },
   "org": {
     "my": "Minhas organizações",

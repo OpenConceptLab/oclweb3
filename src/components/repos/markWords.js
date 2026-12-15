@@ -2,7 +2,7 @@
 // a phrase, {key, values}, that the page translates (sayPhrase in ExpansionChips): a value that's a list is said as one,
 // and {concepts, mappings} as counted members. An editor gets the action; a released version has none, because it stays
 // as it is.
-import { getHeadResolvedRepositories, getHealthReasons, getMark } from './expansionHealth.js'
+import { getHeadResolvedRepositories, getHealthReasons, getMark, namesHead } from './expansionHealth.js'
 import { getReleaseName } from './releaseExpansion.js'
 import { getRepoName } from './releaseUpdates.js'
 
@@ -93,7 +93,8 @@ const WORDS = {
 // isHead: the version is HEAD; a new expansion is offered on HEAD only. isStaff: the back end's marks count too.
 export const getMarkWords = (status, expansion, { released = false, isHead = false, canEdit = false, isStaff = false } = {}) => {
   const health = expansion?.health
-  const [mark] = getMark(status, health, isStaff)
+  // a release's HEAD is OCL's build unless a reference names HEAD: not a mark for an owner
+  const [mark] = getMark(status, health, isStaff, released && !isStaff && !namesHead(expansion) ? ['head_resolved'] : [])
   if(!mark) return null
   const words = WORDS[mark.id]
   if(!words) return { mark, statement: phrase('unknown.statement'), line: null, action: null, problem: Boolean(mark.problem) }

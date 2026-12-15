@@ -73,11 +73,24 @@ export const REASONS = {
 export const INFORMATION_REASONS = ['resource_versioned_references']
 export const UNKNOWN_REASON_KEY = 'repo.expansion_health.reason_unknown'
 
-// Back-end errors the core team fixes (members without a reference, a version mismatch), and a source recorded twice
-// (the back end records the same repo version once; explicit plus evaluated is as authored): not marks for an owner. Staff
-// see them.
-export const BACK_END_REASONS = ['unattributed_members', 'version_mismatches', 'duplicate_repo_versions']
-export const isShownTo = (code, isStaff = false) => isStaff || !BACK_END_REASONS.includes(code)
+// OCL's own error states, which the core team fixes (ocl_issues#3118: owners don't see them as marks until each fix
+// ships): members without a reference, a version mismatch, members from references that use different versions, a
+// version replaced before any release, a failed version check, and a source recorded twice (the back end records the
+// same repo version once; explicit plus evaluated is as authored). Staff see them.
+export const BACK_END_REASONS = [
+  'unattributed_members', 'version_mismatches', 'duplicate_repo_versions', 'ambiguous_members', 'interim_resource_versions',
+  'version_check_failed',
+]
+// Undecided (Jonathan's page, Dec 15): owners see them while HIDE_UNDECIDED is false. Flip it, or move a code to
+// BACK_END_REASONS, to hide it from owners.
+export const UNDECIDED_REASONS = ['inconsistent_resolution', 'unreleased_versions']
+export const HIDE_UNDECIDED = false
+export const OWNER_HIDDEN_REASONS = HIDE_UNDECIDED ? [...BACK_END_REASONS, ...UNDECIDED_REASONS] : BACK_END_REASONS
+export const isShownTo = (code, isStaff = false) => isStaff || !OWNER_HIDDEN_REASONS.includes(code)
+
+// "Uses HEAD" on a release is OCL's build, not the owner's choice, unless a reference names HEAD: owners don't see it then
+export const namesHead = expansion => ['explicit_source_versions', 'explicit_collection_versions']
+  .some(relation => (expansion?.[relation] || []).some(version => version?.version === 'HEAD'))
 
 // Each reason as {code, count, key, problem, urls, hiddenCount, headConcepts, headMappings}, in the API's order
 export const getHealthReasons = health => (health?.reasons || []).filter(reason => reason?.code).map(reason => {
@@ -156,7 +169,7 @@ const rank = id => MARK_ORDER.includes(id) ? MARK_ORDER.indexOf(id) : MARK_ORDER
 
 // An expansion has one mark: its first problem, else its first fact, as [chip] or []; the back end's only for staff.
 // Its details say the rest.
-export const getMark = (status, health, isStaff = false) => getHealthChips(status, health)
-  .filter(chip => isShownTo(chip.id, isStaff))
+export const getMark = (status, health, isStaff = false, hiddenIds = []) => getHealthChips(status, health)
+  .filter(chip => isShownTo(chip.id, isStaff) && !hiddenIds.includes(chip.id))
   .sort((a, b) => Boolean(b.problem) - Boolean(a.problem) || rank(a.id) - rank(b.id))
   .slice(0, 1)

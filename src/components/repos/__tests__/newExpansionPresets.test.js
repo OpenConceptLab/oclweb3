@@ -135,3 +135,9 @@ test('copying an expansion keeps the pins the API added with parameters_from, an
   const head = getPresetParameters(HEAD, headBase).fields
   assert.deepEqual(getCreatePayload({mnemonic: 'x', fields: {...head, filter: 'A, B'}, preset: HEAD, base: headBase}).parameters, {filter: 'A, B'})
 })
+
+test('the latest released versions leave out the pins an expansion made with parameters_from carries', () => {
+  const made = {...BASE, parameters: {'default-valueset-version': '/orgs/O/collections/VS/v1/', 'force-system-version': 'x|1', versionsMatch: true}}
+  assert.deepEqual(getPresetParameters(LATEST, made).hidden, {versionsMatch: true})
+  assert.deepEqual(getPresetParameters(SAME, made).hidden, {'default-valueset-version': '/orgs/O/collections/VS/v1/', 'force-system-version': 'x|1', versionsMatch: true})
+})

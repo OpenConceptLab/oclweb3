@@ -940,7 +940,10 @@
       "waits_for_expansions": "请稍候：正在读取此版本的扩展。",
       "sent_title": "发送给 OCL",
       "sent_release_note": "它还会记录默认扩展和为之创建的新发布版本，以便与默认扩展比较。"
-    }
+    },
+    "rebuild_expansion": "重建扩展",
+    "rebuild_expansion_message": "这将重新评估此集合版本中的所有引用。此操作无法撤销。",
+    "rebuild_expansion_compare_message": "如果想并排比较结果，也可以先创建一个相似的扩展。"
   },
   "org": {
     "my": "我的组织机构",

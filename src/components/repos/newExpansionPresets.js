@@ -45,7 +45,7 @@ export const STORED_PARAMETERS = [
   'excludeNotForUI', 'excludePostCoordinated', 'exclude-system', 'system-version', 'check-system-version', 'force-system-version',
   // the pins the API adds for an expansion made with parameters_from (oclapi2#1187): present only on expansions it made,
   // which it takes back on a create
-  'default-valueset-version', 'wildcard-system-version',
+  'default-valueset-version', 'wildcard-system-version', 'versionsMatch',
 ]
 // Stored parameters as the API reads them: spaces dropped from their keys (a key written without them wins), and only
 // the keys it stores
@@ -57,6 +57,9 @@ const normalize = parameters => {
   })
   return normalized
 }
+
+// The parameters that pin a version, which the latest released versions leave out
+const PIN_PARAMETERS = ['default-valueset-version', 'wildcard-system-version', 'force-system-version']
 
 // A list parameter's entries, from what the API stores (comma-separated) or what the screen holds (one per line)
 export const getEntries = value => (Array.isArray(value) ? value : String(value || '').split(/[,\n]/))
@@ -79,7 +82,11 @@ export const getPresetParameters = (preset, base) => {
   const stored = base?.parameters && typeof base.parameters === 'object' ? normalize(base.parameters) : {}
   const hidden = Object.fromEntries(Object.entries(stored).filter(([name]) => !SHOWN_PARAMETERS.includes(name)))
   if(!base) return { fields: toFields({}), hidden: {} }
-  if(preset === LATEST) return { fields: toFields({ ...stored, [SYSTEM_VERSION]: '' }), hidden }
+  // latest names no version: the pins an expansion made with parameters_from carries go too
+  if(preset === LATEST) return {
+    fields: toFields({ ...stored, [SYSTEM_VERSION]: '' }),
+    hidden: Object.fromEntries(Object.entries(hidden).filter(([name]) => !PIN_PARAMETERS.includes(name))),
+  }
   if(preset === MATCH) return { fields: toFields({ ...stored, [SYSTEM_VERSION]: getResolvedPins(base).join(',') }), hidden }
   // head: the API adds what it pins, so what's shown is HEAD's default's parameters, and none of them go as hidden
   if(preset === HEAD) return { fields: toFields(stored), hidden: {} }

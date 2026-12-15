@@ -1384,7 +1384,10 @@
       "waits_for_expansions": "One moment: this version's expansions are being read.",
       "sent_title": "Sent to OCL",
       "sent_release_note": "It also records the default expansion and the newer releases it is made for, so it can be compared with the default."
-    }
+    },
+    "rebuild_expansion": "Rebuild Expansion",
+    "rebuild_expansion_message": "This will re-evaluate all references in this collection version. This cannot be undone.",
+    "rebuild_expansion_compare_message": "You can also create a similar expansion first if you want to compare results side by side."
   },
   "org": {
     "my": "My Organizations",

@@ -4,7 +4,7 @@ import {
 } from '@mui/material'
 import { LockOutlined as LockIcon } from '@mui/icons-material'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { get, values } from 'lodash'
+import { get } from 'lodash'
 import { useTranslation } from 'react-i18next'
 
 import APIService from '../../services/APIService'
@@ -40,6 +40,9 @@ const sectionSx = { fontSize: '14px', fontWeight: 700, color: 'surface.contrastT
 const fieldSx = { background: 'none', '& .MuiFormHelperText-root': { mx: 0, px: 1.75 } }
 const UNESCAPED = { interpolation: { escapeValue: false } }
 
+// every message of an error response, however deep the API nests it (parameters: {system-version: [...]})
+const getMessages = value => (typeof value === 'string' ? [value] : Object.values(value || {}).flatMap(getMessages))
+
 const getVersionEndpoint = version => {
   const versionURL = version?.version_url || version?.url || ''
   return version?.version === 'HEAD' ? `${dropVersion(versionURL)}HEAD/` : versionURL
@@ -51,7 +54,7 @@ const getStartState = ({ start, expansions, releases, sameAsHead }) => {
   const { fields, hidden } = getPresetParameters(preset, base)
   return {
     base, preset, fields, hidden, canonicalURL: preset === LATEST ? '' : (base?.canonical_url || ''),
-    mnemonic: getSuggestedID({ preset, base, releases, expansions }), mnemonicTouched: false, error: null, saving: false,
+    mnemonic: getSuggestedID({ preset, base, releases, expansions }), mnemonicTouched: false, canonicalTouched: false, error: null, saving: false,
   }
 }
 
@@ -108,7 +111,7 @@ const NewExpansion = ({
     const next = getPresetParameters(nextPreset, nextBase)
     return {
       ...prev, base: nextBase, preset: nextPreset, fields: next.fields, hidden: next.hidden,
-      canonicalURL: nextPreset === LATEST ? '' : (nextBase?.canonical_url || ''),
+      canonicalURL: prev.canonicalTouched ? prev.canonicalURL : (nextPreset === LATEST ? '' : (nextBase?.canonical_url || '')),
       mnemonic: prev.mnemonicTouched ? prev.mnemonic : getSuggestedID({ preset: nextPreset, base: nextBase, releases, expansions }),
       error: null,
     }
@@ -152,7 +155,7 @@ const NewExpansion = ({
       } else if(!showRefusalNotice(response)) {
         setAlert?.({
           severity: 'error',
-          message: get(response, '__all__')?.join('\n') || get(response, 'detail') || values(response || {}).join('\n') || t('common.generic_error'),
+          message: get(response, '__all__')?.join('\n') || get(response, 'detail') || getMessages(response).join('\n') || t('common.generic_error'),
         })
       }
     })
@@ -276,7 +279,7 @@ const NewExpansion = ({
               size='small'
               label={t('repo.new_expansion_screen.canonical_url')}
               value={canonicalURL}
-              onChange={event => setState(prev => ({ ...prev, canonicalURL: event.target.value }))}
+              onChange={event => setState(prev => ({ ...prev, canonicalURL: event.target.value, canonicalTouched: true }))}
               fullWidth
               sx={fieldSx}
             />

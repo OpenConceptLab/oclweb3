@@ -133,7 +133,7 @@ test('the Rebuild dialog says one phrase and one line, and its Rebuild is ready 
   assert.match(dialog({version: 'HEAD', id: 'HEAD'}, true).split('>Rebuild<')[0].split('<button').pop(), /Mui-disabled/)
   // with the marks off it's main's dialog: title, two paragraphs, Create similar, Rebuild and Cancel
   const off = dialog({version: 'HEAD', id: 'HEAD'}, false, false)
-  assert.match(off, /repo\.rebuild_expansion_message/)
+  assert.match(off, /This will re-evaluate all references/)
   assert.doesNotMatch(off, /A rebuild evaluates/)
   assert.match(off, />Cancel</)
 })

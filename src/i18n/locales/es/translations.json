@@ -1069,7 +1069,10 @@
       "waits_for_expansions": "Un momento: se están leyendo las expansiones de esta versión.",
       "sent_title": "Enviado a OCL",
       "sent_release_note": "También registra la expansión por defecto y las publicaciones nuevas para las que se crea, para poder compararla con la expansión por defecto."
-    }
+    },
+    "rebuild_expansion": "Reconstruir expansión",
+    "rebuild_expansion_message": "Esto volverá a evaluar todas las referencias de esta versión de la colección. No se puede deshacer.",
+    "rebuild_expansion_compare_message": "También puedes crear primero una expansión similar si quieres comparar los resultados lado a lado."
   },
   "org": {
     "my": "Mis organizaciones",

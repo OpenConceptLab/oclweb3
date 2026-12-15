@@ -179,8 +179,8 @@ test('the newer-releases line of the table without the marks is in each language
     const text = i18n.t('repo.resolved_repo_updates_available')
     assert.notEqual(text, 'repo.resolved_repo_updates_available', locale)
     assert.ok(!/holds|lock stays/i.test(text), locale)
-    // the panel that offered a rebuild is gone, and its strings with it
-    for(const key of ['release_updates', 'rebuild_expansion', 'rebuild_expansion_message', 'rebuild_expansion_compare_message'])
+    // the panel that offered a rebuild is gone, and its strings with it (the Rebuild dialog's own stay)
+    for(const key of ['release_updates'])
       assert.equal(translation.repo[key], undefined, `${locale}: ${key}`)
   }
 })
