@@ -49,11 +49,28 @@ const toFields = (parameters = {}) => Object.fromEntries(SHOWN_PARAMETERS.map(na
   return [name, name === SYSTEM_VERSION || name === 'exclude-system' ? getEntries(parameters[name]).join('\n') : String(parameters[name] ?? '')]
 }))
 
+// Whether a copy also names the repo versions the expansion's unversioned references resolved to (its evaluated source
+// versions) in system-version, unless it already names some, so the copy has the same members as the expansion and not
+// the latest released versions. One switch: false copies the stored parameters alone. A copy opened to move to newer
+// releases (the news, a mark's New Expansion…) passes `resolved: false`: naming the old versions would keep it from moving.
+export const COPY_FILLS_RESOLVED_VERSIONS = true
+
+// OCL names a source evaluated at HEAD by its bare URL (version 'HEAD'), which system-version would read as the latest
+// release: HEAD is named with /HEAD/. A collection version (a value set) isn't named: system-version doesn't reach one.
+const getPinURL = version => {
+  const url = version?.version_url
+  if(!url || String(url).includes('/collections/')) return null
+  if(version.version !== 'HEAD' || /\/HEAD\/?$/.test(url)) return url
+  return `${url.replace(/\/+$/, '')}/HEAD/`
+}
+export const getResolvedPins = expansion => [...new Set((expansion?.evaluated_source_versions || []).map(getPinURL).filter(Boolean))]
+
 // The parameters a preset starts from, as the screen shows them, with `hidden`: the stored parameters the screen
 // doesn't show, sent as they are. None starts from no parameters; a copy from the expansion's.
-export const getPresetParameters = (preset, base) => {
+export const getPresetParameters = (preset, base, { resolved = true } = {}) => {
   if(preset !== COPY || !base) return { fields: toFields({}), hidden: {} }
   const stored = base.parameters && typeof base.parameters === 'object' ? normalize(base.parameters) : {}
+  if(COPY_FILLS_RESOLVED_VERSIONS && resolved && !getEntries(stored[SYSTEM_VERSION]).length) stored[SYSTEM_VERSION] = getResolvedPins(base).join(',')
   return { fields: toFields(stored), hidden: Object.fromEntries(Object.entries(stored).filter(([name]) => !SHOWN_PARAMETERS.includes(name))) }
 }
 

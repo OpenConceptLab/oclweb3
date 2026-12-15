@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 const {
-  COPY, NONE, SHOWN_PARAMETERS, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getSuggestedID, isHeadDefault,
+  COPY, COPY_FILLS_RESOLVED_VERSIONS, NONE, SHOWN_PARAMETERS, getResolvedPins, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getSuggestedID, isHeadDefault,
   isReleaseCreate, isValidDate, isValidID,
 } = loadModule('components/repos/newExpansionPresets')
 
@@ -90,4 +90,21 @@ test('a filter is one text, and a parameter cleared is left out', () => {
   const {fields, hidden} = getPresetParameters(COPY, {...BASE, parameters: {filter: 'A,B'}})
   assert.equal(getCreatePayload({mnemonic: 'x', fields: {...fields, filter: 'A, B'}, hidden}).parameters.filter, 'A, B')
   assert.deepEqual(getCreatePayload({mnemonic: 'x', fields: {...fields, filter: ''}, hidden}).parameters, {})
+})
+
+test("a copy also names the repo versions the expansion's unversioned references resolved to, unless it names some", () => {
+  assert.equal(COPY_FILLS_RESOLVED_VERSIONS, true)
+  const LOINC = '/orgs/RI/sources/LOINC/2.82/'
+  const made = {...BASE, parameters: {excludeNested: false}, evaluated_source_versions: [
+    {version: '2.82', version_url: LOINC}, {version: 'HEAD', version_url: '/orgs/CIEL/sources/CIEL/'},
+  ], evaluated_collection_versions: [{version: 'v1', version_url: '/orgs/O/collections/VS/v1/'}]}
+  // sources only; a source evaluated at HEAD with /HEAD/, never by its bare URL
+  assert.deepEqual(getResolvedPins(made), [LOINC, '/orgs/CIEL/sources/CIEL/HEAD/'])
+  assert.equal(getPresetParameters(COPY, made).fields['system-version'], `${LOINC}\n/orgs/CIEL/sources/CIEL/HEAD/`)
+  assert.deepEqual(getPresetParameters(COPY, made).hidden, {excludeNested: false})
+  // one it already names is left as it is
+  assert.equal(getPresetParameters(COPY, {...made, parameters: {'system-version': CIEL_10}}).fields['system-version'], CIEL_10)
+  assert.equal(getPresetParameters(NONE, made).fields['system-version'], '')
+  // opened to move to newer releases, it doesn't
+  assert.equal(getPresetParameters(COPY, made, {resolved: false}).fields['system-version'], '')
 })

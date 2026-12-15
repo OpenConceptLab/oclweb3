@@ -52,7 +52,7 @@ const getVersionEndpoint = version => {
 const getStartState = ({ start, expansions, releases }) => {
   const base = start?.base || null
   const preset = base && start?.preset === COPY ? COPY : NONE
-  const { fields, hidden } = getPresetParameters(preset, base)
+  const { fields, hidden } = getPresetParameters(preset, base, { resolved: !start?.latest })
   return {
     base, preset, fields, hidden, canonicalURL: '',
     mnemonic: getSuggestedID({ preset, base, releases, expansions }), mnemonicTouched: false, canonicalTouched: false, error: null, saving: false,

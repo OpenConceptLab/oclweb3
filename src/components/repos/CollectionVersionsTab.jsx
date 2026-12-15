@@ -641,7 +641,7 @@ const CollectionVersionsTab = ({
   const openNewExpansion = (version, base = null, similar = false) => {
     // the old form starts blank, but for Create similar
     if (!showMarks) return setExpansionFormState({ open: true, version, copyFrom: similar ? base : null });
-    setNewExpansionState({ open: true, version, start: { base, preset: base ? COPY : NONE } });
+    setNewExpansionState({ open: true, version, start: { base, preset: base ? COPY : NONE, latest: !similar } });
   };
   // The expansions a copy can start from, as collection version and expansion pairs, HEAD's default first
   const getCopyOptions = () => displayVersions
