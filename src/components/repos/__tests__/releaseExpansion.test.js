@@ -161,7 +161,10 @@ test('the four answers, the first that applies', () => {
   assert.equal(getOutcome(counts({removed: {total: 2}}, {changed_minor: 5})), 'different')
   assert.equal(getOutcome(counts({changed_retired: 1})), 'meaningful')
   assert.equal(getOutcome(counts({changed_major: 1})), 'meaningful')
-  for(const key of ['new', 'removed', 'changed_retired', 'changed_major'])
+  // a code that became active again is a change, never "no changes"
+  assert.equal(getOutcome(counts({changed_unretired: 2})), 'meaningful')
+  assert.deepEqual(getChanges({concepts: {changed_unretired: 2}}), [{resource: 'concepts', added: 0, removed: 0, retired: 0, changed: 2}])
+  for(const key of ['new', 'removed', 'changed_retired', 'changed_unretired', 'changed_major'])
     assert.equal(getOutcome(counts({}, {[key]: 1})), 'meaningful', key)
   assert.equal(getOutcome(counts({changed_minor: 3})), 'minor')
   assert.equal(getOutcome(counts({}, {changed_minor: {total: 1}})), 'minor')

@@ -32,7 +32,8 @@ import {
 //   onCreate(payload, {base, preset}): a caller that creates it itself (a new expansion for newer releases, a new
 //     collection version) returns a promise of whether it did; returning nothing leaves the create to the screen,
 //     on `version`;
-//   getWait({base, preset}): why the caller can't create this yet, or nothing; submitLabel: the main action's words
+//   getWait({base, preset}): why the caller can't create this yet, or nothing; getSentNote(choice): what it adds to what's
+//     sent, or nothing; submitLabel: the main action's words
 //   ("Create Expansion"); onCreated(expansion): after a create the screen made.
 
 const sectionSx = { fontSize: '14px', fontWeight: 700, color: 'surface.contrastText', mb: 0.5 }
@@ -75,7 +76,7 @@ const ParameterField = ({ name, value, onChange, rows, error }) => {
 }
 
 const NewExpansion = ({
-  open, onClose, version, versionLabel, line, expansions = [], start, releases = [], onCreate, getWait, submitLabel, onCreated,
+  open, onClose, version, versionLabel, line, expansions = [], start, releases = [], onCreate, getWait, getSentNote, submitLabel, onCreated,
 }) => {
   const { t } = useTranslation()
   const { setAlert, toggles } = React.useContext(OperationsContext) || {}
@@ -291,6 +292,10 @@ const NewExpansion = ({
           >
             {JSON.stringify(getCreatePayload({ mnemonic, canonicalURL, fields, hidden, preset, base }), null, 2)}
           </Box>
+          {/* what the caller adds to the request, when it does (a new expansion for newer releases) */}
+          {getSentNote?.(choice) && (
+            <Typography sx={{ fontSize: '12px', color: 'surface.contrastText', mt: 0.75 }}>{getSentNote(choice)}</Typography>
+          )}
         </Box>
 
         <Box sx={{ px: { xs: 2, sm: 3 }, pt: 1.5, pb: { xs: 2, sm: 3 }, borderTop: isPhone ? '1px solid' : 0, borderColor: 'surface.nv80' }}>

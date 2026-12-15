@@ -135,10 +135,10 @@ export const getPhase = ({ creating, expansion, buildFailed, compareFailed, coun
 // expansion second). Same codes means the expansion's codes don't change; a concept's details come from its source.
 export const OUTCOMES = ['none', 'minor', 'meaningful', 'different']
 const total = value => typeof value === 'object' && value !== null ? (Number(value.total) || 0) : (Number(value) || 0)
-const MAPPING_MEANINGFUL = ['new', 'removed', 'changed_retired', 'changed_major']
+const MAPPING_MEANINGFUL = ['new', 'removed', 'changed_retired', 'changed_unretired', 'changed_major']
 export const getOutcome = ({ concepts = {}, mappings = {} } = {}) => {
   if(total(concepts.new) || total(concepts.removed)) return 'different'
-  if(total(concepts.changed_retired) || total(concepts.changed_major) || MAPPING_MEANINGFUL.some(key => total(mappings[key])))
+  if(total(concepts.changed_retired) || total(concepts.changed_unretired) || total(concepts.changed_major) || MAPPING_MEANINGFUL.some(key => total(mappings[key])))
     return 'meaningful'
   if(total(concepts.changed_minor) || total(mappings.changed_minor)) return 'minor'
   return 'none'
@@ -146,7 +146,7 @@ export const getOutcome = ({ concepts = {}, mappings = {} } = {}) => {
 
 // What the comparison's line counts: concepts, or mappings when no concept changed, and mappings too when they're what
 // makes the answer what it is. [{resource, added, removed, retired, changed}], with only the resources it names.
-const NO_CHANGES = { new: 0, removed: 0, changed_retired: 0, changed_major: 0, changed_minor: 0 }
+const NO_CHANGES = { new: 0, removed: 0, changed_retired: 0, changed_unretired: 0, changed_major: 0, changed_minor: 0 }
 const getResourceChanges = (counts, resource) => {
   const item = counts?.[resource] || {}
   const changes = {
@@ -154,7 +154,7 @@ const getResourceChanges = (counts, resource) => {
     added: total(item.new),
     removed: total(item.removed),
     retired: total(item.changed_retired),
-    changed: total(item.changed_major) + total(item.changed_minor),
+    changed: total(item.changed_major) + total(item.changed_minor) + total(item.changed_unretired),
   }
   return changes.added || changes.removed || changes.retired || changes.changed ? changes : null
 }

@@ -123,14 +123,19 @@ test('layout C2: each version a group, its expansions in columns that line up, a
 })
 
 test('the Rebuild dialog says one phrase and one line, and its Rebuild is ready once the notices are read', () => {
-  const dialog = (version, pending) => render(h(RebuildExpansionDialog, {
+  const dialog = (version, pending, marks = true) => render(h(OperationsContext.Provider, {value: {toggles: {EXPANSION_MARKS_TOGGLE: marks}}}, h(RebuildExpansionDialog, {
     expansion: {...DEFAULT, __version: version}, pending, lock: null, rebuilding: false, onClose() {}, onRebuild() {}, onCreateSimilar() {},
-  }))
+  })))
   const head = dialog({version: 'HEAD', id: 'HEAD'}, false)
   assert.match(head, /A rebuild evaluates this expansion&#x27;s references again\./)
   assert.doesNotMatch(head.slice(0, head.indexOf('>Rebuild<')).split('<button').pop(), /Mui-disabled/)
   assert.match(dialog({version: 'v1', id: 'v1', released: true}, false), /Its version is released/)
   assert.match(dialog({version: 'HEAD', id: 'HEAD'}, true).split('>Rebuild<')[0].split('<button').pop(), /Mui-disabled/)
+  // with the marks off it's main's dialog: title, two paragraphs, Create similar, Rebuild and Cancel
+  const off = dialog({version: 'HEAD', id: 'HEAD'}, false, false)
+  assert.match(off, /repo\.rebuild_expansion_message/)
+  assert.doesNotMatch(off, /A rebuild evaluates/)
+  assert.match(off, />Cancel</)
 })
 
 test('the tab renders with the marks on and off', () => {

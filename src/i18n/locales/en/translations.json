@@ -830,8 +830,8 @@
     "repo_versions": "Repo Versions",
     "repo_version_explicit_tooltip": "Explicit: a reference names this version",
     "repo_version_evaluated_tooltip": "Evaluated: resolved for references that don't name a version",
-    "repo_version_locked_tooltip": "Locked: references added without a version resolve to this version until a rebuild",
-    "repo_version_lock_kept_tooltip": "Locked: a rebuild keeps this version",
+    "repo_version_locked_tooltip": "References added without a version resolve to this version until a rebuild",
+    "repo_version_lock_kept_tooltip": "A rebuild keeps this version",
     "unresolved_repo_versions": "Unresolved Repo Versions",
     "resolved_repo_versions": "Resolved Repo Versions",
     "resolved_repo_updates_available": "Newer versions are available for some repositories this expansion uses",
@@ -1382,7 +1382,8 @@
       "id_invalid": "Use letters, digits and - . _ @ only.",
       "checking_releases": "One moment: OCL is checking for newer releases.",
       "waits_for_expansions": "One moment: this version's expansions are being read.",
-      "sent_title": "Sent to OCL"
+      "sent_title": "Sent to OCL",
+      "sent_release_note": "It also records the default expansion and the newer releases it is made for, so it can be compared with the default."
     }
   },
   "org": {

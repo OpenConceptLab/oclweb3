@@ -1,4 +1,6 @@
 import React from "react";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
 import { Box, Button as MuiButton, CircularProgress, IconButton, Typography } from "@mui/material";
 import { Close as CloseIcon, LockOutlined as LockIcon } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
@@ -33,6 +35,48 @@ const RebuildExpansionDialog = ({
   const showMarks = showsExpansionMarks(toggles);
   const locksRecalculated = showMarks ? getLocksRecalculated(expansion) : null;
   const canRebuild = canSendRebuild({ rebuilding, pending, lock });
+
+  // with the marks off the dialog is main's: its title, two paragraphs and three buttons
+  if (!showMarks) return (
+    <Dialog open={Boolean(expansion)} onClose={onClose}>
+      <DialogTitle>{t("repo.rebuild_expansion")}</DialogTitle>
+      <DialogContent sx={{ padding: "16px 0 0 0 !important" }}>
+        {t("repo.rebuild_expansion_message")}
+        <br />
+        <br />
+        {t("repo.rebuild_expansion_compare_message")}
+      </DialogContent>
+      <DialogActions sx={{ padding: "24px 0 0 0" }}>
+        <MuiButton
+          variant="contained"
+          sx={{ textTransform: "none" }}
+          disabled={rebuilding}
+          onClick={() => {
+            GAService.recordActionEvent("Expansion", "create_similar_expansion", expansion.mnemonic || expansion.url, { expansion: expansion.url });
+            onCreateSimilar(expansion);
+          }}
+        >
+          {t("repo.create_similar")}
+        </MuiButton>
+        <LockTooltip title={lock} placement="top" display="inline-block">
+          <MuiButton
+            color="error"
+            variant="contained"
+            sx={{ textTransform: "none" }}
+            disabled={!canRebuild}
+            startIcon={rebuilding ? <CircularProgress size={16} color="inherit" /> : undefined}
+            endIcon={lock ? <LockIcon fontSize="inherit" /> : undefined}
+            onClick={() => canRebuild && onRebuild(expansion)}
+          >
+            {rebuilding ? t("repo.rebuilding") : t("repo.rebuild")}
+          </MuiButton>
+        </LockTooltip>
+        <MuiButton variant="outlined" sx={{ textTransform: "none" }} onClick={onClose}>
+          {t("common.cancel")}
+        </MuiButton>
+      </DialogActions>
+    </Dialog>
+  );
 
   const isReleased = isReleasedCollectionVersion(expansion.__version);
   const statement = t(isReleased ? "repo.rebuild_dialog.released_statement" : "repo.rebuild_dialog.statement");

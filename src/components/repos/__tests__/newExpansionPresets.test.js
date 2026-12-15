@@ -125,3 +125,13 @@ test('nothing is sent as parameters_from until the deployment says the API takes
   assert.equal(supportsParametersFrom({EXPANSION_PARAMETERS_FROM_HEAD: false}), false)
   assert.equal(supportsParametersFrom({EXPANSION_PARAMETERS_FROM_HEAD: true}), true)
 })
+
+test('copying an expansion keeps the pins the API added with parameters_from, and a filter is compared as one text', () => {
+  const made = {...BASE, parameters: {'system-version': CIEL_10, 'default-valueset-version': '/orgs/O/collections/VS/v1/', 'wildcard-system-version': 'http://x|1', filter: 'A,B'}}
+  const {hidden, fields} = getPresetParameters(SAME, made)
+  assert.deepEqual(hidden, {'default-valueset-version': '/orgs/O/collections/VS/v1/', 'wildcard-system-version': 'http://x|1'})
+  assert.equal(getCreatePayload({mnemonic: 'x', fields, hidden}).parameters['default-valueset-version'], '/orgs/O/collections/VS/v1/')
+  const headBase = {...made, collection_version: 'HEAD'}
+  const head = getPresetParameters(HEAD, headBase).fields
+  assert.deepEqual(getCreatePayload({mnemonic: 'x', fields: {...head, filter: 'A, B'}, preset: HEAD, base: headBase}).parameters, {filter: 'A, B'})
+})

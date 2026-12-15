@@ -821,8 +821,8 @@
     "repo_versions": "Versões de Repo",
     "repo_version_explicit_tooltip": "Explícita: uma referência nomeia esta versão",
     "repo_version_evaluated_tooltip": "Avaliada: resolvida para referências que não nomeiam uma versão",
-    "repo_version_locked_tooltip": "Bloqueada: referências adicionadas sem versão resolvem para esta versão até uma reconstrução",
-    "repo_version_lock_kept_tooltip": "Bloqueada: uma reconstrução mantém esta versão",
+    "repo_version_locked_tooltip": "Referências adicionadas sem versão resolvem para esta versão até uma reconstrução",
+    "repo_version_lock_kept_tooltip": "Uma reconstrução mantém esta versão",
     "unresolved_repo_versions": "Versões de Repo não resolvidas",
     "resolved_repo_versions": "Versões de Repo resolvidas",
     "resolved_repo_updates_available": "Há versões mais recentes disponíveis para alguns repositórios que esta expansão usa",
@@ -1412,7 +1412,8 @@
       "id_invalid": "Use apenas letras, dígitos e - . _ @.",
       "checking_releases": "Um momento: o OCL está verificando se há publicações mais recentes.",
       "waits_for_expansions": "Um momento: as expansões desta versão estão sendo lidas.",
-      "sent_title": "Enviado ao OCL"
+      "sent_title": "Enviado ao OCL",
+      "sent_release_note": "Também registra a expansão padrão e as publicações novas para as quais ela é criada, para poder ser comparada com a expansão padrão."
     }
   },
   "org": {

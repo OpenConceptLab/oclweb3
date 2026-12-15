@@ -43,6 +43,9 @@ const withoutSlash = url => String(url || '').replace(/\/+$/, '')
 export const STORED_PARAMETERS = [
   'filter', 'date', 'count', 'offset', 'includeDesignations', 'activeOnly', 'includeDefinition', 'excludeNested',
   'excludeNotForUI', 'excludePostCoordinated', 'exclude-system', 'system-version', 'check-system-version', 'force-system-version',
+  // the pins the API adds for an expansion made with parameters_from (oclapi2#1187): present only on expansions it made,
+  // which it takes back on a create
+  'default-valueset-version', 'wildcard-system-version',
 ]
 // Stored parameters as the API reads them: spaces dropped from their keys (a key written without them wins), and only
 // the keys it stores
@@ -102,6 +105,8 @@ export const getSuggestedID = ({ preset, base, releases = [], expansions = [], t
 // Whether a parameter is as the preset sets it
 const isFieldUnchanged = (name, fields, presetFields) => {
   if(BOOLEAN_PARAMETERS.includes(name)) return Boolean(fields?.[name]) === Boolean(presetFields[name])
+  // a filter is one text, never a list
+  if(name === 'filter') return String(fields?.[name] ?? '').trim() === String(presetFields[name] ?? '').trim()
   return getEntries(fields?.[name]).join('\n') === getEntries(presetFields[name]).join('\n')
 }
 
