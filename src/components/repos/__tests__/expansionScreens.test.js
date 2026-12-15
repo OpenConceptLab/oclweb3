@@ -51,9 +51,10 @@ test("an expansion's line: its one mark, its repo versions by kind, and how a ne
     ...['running', 'failed', 'answered'].map(phase => h(ComparisonChip, {key: phase, release: release(phase)})),
   ))
   assert.match(html, /Unreleased content/)
-  // chip 2: the explicit repo version has the lock, the evaluated one TBv3's evaluated icon, with the news at its end
-  assert.match(html, /data-kind="explicit"[^>]*>[^]*?LockOutlinedIcon/)
-  assert.match(html, /data-kind="evaluated"[^>]*>[^]*?AutoModeOutlinedIcon[^]*?class="news"/)
+  // chip 2: the explicit repo version has the lock badge, the evaluated one the evaluated badge, with the news at its end
+  // the repo's own icon on the chip, the kind as badges on its border (the lock, the evaluated icon), the news inside
+  assert.match(html, /data-kind="explicit"[^>]*>[^]*?FolderOutlinedIcon[^]*?data-badge="lock"/)
+  assert.match(html, /data-kind="evaluated"[^>]*>[^]*?FolderOutlinedIcon[^]*?class="news"[^]*?data-badge="evaluated"/)
   assert.doesNotMatch(html, /TouchAppOutlinedIcon/)
   assert.deepEqual([...html.matchAll(/data-comparison="(\w+)"/g)].map(match => match[1]), ['running', 'failed', 'different'])
   assert.match(html, />Different codes</)

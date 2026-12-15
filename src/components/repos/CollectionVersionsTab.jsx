@@ -53,6 +53,7 @@ import DeleteEntityDialog from '../common/DeleteEntityDialog';
 import EntityAttributesDialog from '../common/EntityAttributesDialog';
 import ExpansionForm from './ExpansionForm';
 import NewExpansion from './NewExpansion';
+import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
 import { LATEST, SAME, isLatestFromHeadDefault, isReleaseCreate } from './newExpansionPresets';
 import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionsUnderVersions from './ExpansionsUnderVersions';
@@ -969,7 +970,12 @@ const CollectionVersionsTab = ({
     isAuto: expansion => isAutoExpansion(expansion),
     versionTitle: version => (
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25, minWidth: 0 }}>
-        <MuiButton size="small" onClick={() => onVersionChange?.(version)} sx={{ minWidth: 0, p: 0, textTransform: 'none', fontWeight: 700 }}>
+        <MuiButton
+          size="small"
+          startIcon={<VersionIcon sx={{ fontSize: '16px !important' }} />}
+          onClick={() => onVersionChange?.(version)}
+          sx={{ minWidth: 0, p: 0, textTransform: 'none', fontWeight: 700, '& .MuiButton-startIcon': { mr: 0.5 } }}
+        >
           {getVersionLabel(version)}
         </MuiButton>
         <ProcessingFlag entity={version} />
