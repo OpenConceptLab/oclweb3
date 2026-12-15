@@ -67,8 +67,8 @@ const ParameterField = ({ parameter, value, onChange, error }) => {
   const id = `new-expansion-${name}`
   const isBoolean = type === 'boolean'
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: isBoolean ? 'auto 1fr' : '1fr', sm: '200px 1fr' }, alignItems: 'center', columnGap: 1.5, rowGap: 0 }}>
-      <Typography component='label' htmlFor={id} sx={{ fontSize: '14px', color: 'surface.dark', fontFamily: 'monospace', wordBreak: 'break-word', order: { xs: isBoolean ? 2 : 0, sm: 0 } }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: isBoolean ? 'auto 1fr' : '42% 1fr', sm: '200px 1fr' }, alignItems: 'center', columnGap: { xs: 1, sm: 1.5 }, minHeight: '28px' }}>
+      <Typography component='label' htmlFor={id} sx={{ fontSize: { xs: '12px', sm: '13px' }, color: 'surface.dark', fontFamily: 'monospace', wordBreak: 'break-word', order: { xs: isBoolean ? 2 : 0, sm: 0 } }}>
         {name}
       </Typography>
       {type === 'boolean' ? (
@@ -77,7 +77,7 @@ const ParameterField = ({ parameter, value, onChange, error }) => {
           size='small'
           checked={Boolean(value)}
           onChange={event => onChange(name, event.target.checked)}
-          sx={{ justifySelf: 'start', p: 0.5, ml: -0.5, order: { xs: 1, sm: 0 } }}
+          sx={{ justifySelf: 'start', p: 0.25, ml: -0.25, order: { xs: 1, sm: 0 } }}
           slotProps={{ input: { 'data-parameter': name } }}
         />
       ) : (
@@ -92,7 +92,7 @@ const ParameterField = ({ parameter, value, onChange, error }) => {
           size='small'
           hiddenLabel
           sx={fieldSx}
-          slotProps={{ htmlInput: { spellCheck: false, 'data-parameter': name, min: type === 'number' ? 0 : undefined, style: { paddingTop: 6, paddingBottom: 6 } } }}
+          slotProps={{ htmlInput: { spellCheck: false, 'data-parameter': name, min: type === 'number' ? 0 : undefined, style: { paddingTop: 3, paddingBottom: 3, fontSize: 13 } } }}
         />
       )}
     </Box>
@@ -190,7 +190,7 @@ const NewExpansion = ({
       sx={{ '.MuiDialog-paper': { backgroundColor: 'surface.n92', borderRadius: isPhone ? 0 : '28px' } }}
     >
       <Box component='form' onSubmit={onSubmit} data-testid='new-expansion' sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%' }}>
-        <Stack direction='row' sx={{ alignItems: 'flex-start', gap: 1, px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 3 } }}>
+        <Stack direction='row' sx={{ alignItems: 'flex-start', gap: 1, px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 3 }, pb: 1.5, borderBottom: '1px solid', borderColor: 'surface.nv80' }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography component='h2' id='new-expansion-title' sx={{ fontSize: '22px', fontWeight: 700, color: 'surface.dark', lineHeight: 1.3 }}>
               {t('repo.new_expansion_screen.title')}
@@ -210,7 +210,7 @@ const NewExpansion = ({
             label={t('repo.new_expansion_screen.id_label')}
             value={mnemonic}
             error={Boolean(error)}
-            helperText={error || t('repo.new_expansion_screen.id_help')}
+            helperText={error}
             onChange={event => setState(prev => ({ ...prev, mnemonic: event.target.value, mnemonicTouched: true, error: null }))}
             fullWidth
             sx={fieldSx}
@@ -261,7 +261,7 @@ const NewExpansion = ({
               onChange={event => choosePreset(COPY, copyOptions.find(item => item.expansion.url === event.target.value)?.expansion || null)}
               fullWidth
               sx={{ ...fieldSx, mt: 0.5, mb: 0.5 }}
-              slotProps={{ htmlInput: { id: 'new-expansion-base', 'aria-label': t('repo.new_expansion_screen.base') }, select: { SelectDisplayProps: { style: { paddingTop: 6, paddingBottom: 6 } } } }}
+              slotProps={{ htmlInput: { id: 'new-expansion-base', 'aria-label': t('repo.new_expansion_screen.base') }, select: { SelectDisplayProps: { style: { paddingTop: 3, paddingBottom: 3, fontSize: 13 } } } }}
             >
               {copyOptions.map(({ version: label, expansion: item }) => (
                 <MenuItem key={item.url} value={item.url}>
@@ -271,7 +271,7 @@ const NewExpansion = ({
             </TextField>
           )}
           {preset !== NONE && (
-            <Stack spacing={0.75} sx={{ mt: 1.5 }} data-testid='new-expansion-parameters'>
+            <Stack spacing={0.25} sx={{ mt: 1 }} data-testid='new-expansion-parameters'>
               {PARAMETERS.map(parameter => (
                 <ParameterField
                   key={parameter.name}

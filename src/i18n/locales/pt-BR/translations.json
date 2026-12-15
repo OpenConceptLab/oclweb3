@@ -1371,7 +1371,6 @@
         }
       },
       "parameters_title": "Parâmetros da expansão",
-      "id_help": "Único entre as expansões desta versão.",
       "checking": "Um momento: o OCL está verificando se esta versão pode ser alterada.",
       "create": "Criar expansão",
       "id_label": "ID",

@@ -897,7 +897,6 @@
         }
       },
       "parameters_title": "扩展参数",
-      "id_help": "在此版本的扩展中唯一。",
       "checking": "请稍候：OCL 正在检查此版本是否可以更改。",
       "create": "创建扩展",
       "id_label": "ID",
