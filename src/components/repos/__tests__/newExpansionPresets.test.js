@@ -56,6 +56,9 @@ test('the ID it suggests is free in the version, from the release, the copy or t
   assert.equal(getSuggestedID({preset: COPY, base: BASE, releases: [], expansions, today}), 'e-2')
   // a copy that names a repo version doesn't move to the release, so isn't named for it
   assert.equal(getSuggestedID({preset: COPY, base: BASE, releases: ['/orgs/CIEL/sources/CIEL/2026-11/'], expansions: [], today}), 'e')
+  // the copy that fills the resolved versions names them too, so it isn't named for a release either
+  assert.equal(getSuggestedID({preset: COPY, base: {...BASE, parameters: {}, evaluated_source_versions: [{version: '2026-10', version_url: CIEL_10}]}, releases: ['/orgs/CIEL/sources/CIEL/2026-11/'], expansions: [], today}), 'e')
+  assert.equal(getSuggestedID({preset: COPY, base: {...BASE, parameters: {}, evaluated_source_versions: [{version: '2026-10', version_url: CIEL_10}]}, releases: ['/orgs/CIEL/sources/CIEL/2026-11/'], expansions: [], today, resolved: false}), 'CIEL-2026-11')
   assert.equal(getSuggestedID({preset: NONE, base: null, expansions, today}), 'expansion-2026-12-11')
 })
 

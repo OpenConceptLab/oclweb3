@@ -76,10 +76,11 @@ export const getPresetParameters = (preset, base, { resolved = true } = {}) => {
 
 // An ID none of the version's expansions has: the release when a copy of HEAD's default has one newer release to move
 // to, else the copied expansion's ID, else the day's date
-export const getSuggestedID = ({ preset, base, releases = [], expansions = [], today = new Date() }) => {
+export const getSuggestedID = ({ preset, base, releases = [], expansions = [], today = new Date(), resolved = true }) => {
   const day = today.toISOString().slice(0, 10)
   // named for the release only when the copy names no repo version: with one, it doesn't move to the release
-  const pinned = getEntries(normalize(base?.parameters)[SYSTEM_VERSION]).length > 0
+  const pinned = getEntries(normalize(base?.parameters)[SYSTEM_VERSION]).length > 0 ||
+    (COPY_FILLS_RESOLVED_VERSIONS && resolved && getResolvedPins(base).length > 0)
   if(preset === COPY && releases.length === 1 && isHeadDefault(base) && !pinned) return getUniqueMnemonic(getReleaseName(releases[0]), expansions)
   return getUniqueMnemonic(preset === COPY && base?.mnemonic ? base.mnemonic : `expansion-${day}`, expansions)
 }

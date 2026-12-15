@@ -55,7 +55,7 @@ const getStartState = ({ start, expansions, releases }) => {
   const { fields, hidden } = getPresetParameters(preset, base, { resolved: !start?.latest })
   return {
     base, preset, fields, hidden, canonicalURL: '',
-    mnemonic: getSuggestedID({ preset, base, releases, expansions }), mnemonicTouched: false, canonicalTouched: false, error: null, saving: false,
+    mnemonic: getSuggestedID({ preset, base, releases, expansions, resolved: !start?.latest }), mnemonicTouched: false, canonicalTouched: false, error: null, saving: false,
   }
 }
 

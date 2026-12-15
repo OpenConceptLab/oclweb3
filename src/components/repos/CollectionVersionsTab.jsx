@@ -638,10 +638,10 @@ const CollectionVersionsTab = ({
 
   // Every "New Expansion…" opens the New Expansion screen, from the version it's for and the expansion its preset starts
   // from (none: the latest released versions, from no parameters). With the marks off, it's the expansion form as before.
-  const openNewExpansion = (version, base = null, similar = false) => {
+  const openNewExpansion = (version, base = null, similar = false, latest = false) => {
     // the old form starts blank, but for Create similar
     if (!showMarks) return setExpansionFormState({ open: true, version, copyFrom: similar ? base : null });
-    setNewExpansionState({ open: true, version, start: { base, preset: base ? COPY : NONE, latest: !similar } });
+    setNewExpansionState({ open: true, version, start: { base, preset: base ? COPY : NONE, latest } });
   };
   // The expansions a copy can start from, as collection version and expansion pairs, HEAD's default first
   const getCopyOptions = () => displayVersions
@@ -900,7 +900,7 @@ const CollectionVersionsTab = ({
           const similar = isSimilar(expansion);
           if (similar)
             GAService.recordActionEvent('Expansion', 'create_similar_expansion', expansion.mnemonic || expansion.url, { expansion: expansion.url });
-          openNewExpansion(version, expansion, similar);
+          openNewExpansion(version, expansion, similar, !similar);
         },
         // the confirmation follows the notices this menu reads
         rebuild: () => setRebuildExpansion({ ...expansion, __version: version }),
@@ -954,7 +954,7 @@ const CollectionVersionsTab = ({
   // what a mark's action does here (markWords.js): New Expansion… from this expansion, with the latest released versions
   // or its own parameters, or the version's references
   const getMarkActions = (version, expansion) => ({
-    [NEW_EXPANSION]: { label: getNewExpansionLabel(t), onClick: () => openNewExpansion(version, expansion) },
+    [NEW_EXPANSION]: { label: getNewExpansionLabel(t), onClick: () => openNewExpansion(version, expansion, false, true) },
     [REFERENCES]: {
       label: t('repo.open_references'),
       onClick: () => history.push(`${baseRepoURL}${getVersionLabel(version)}/references`)
@@ -1045,7 +1045,7 @@ const CollectionVersionsTab = ({
           <RepoVersionTags
             expansion={expansion}
             release={isHeadDefault ? release : null}
-            onNewExpansion={isHeadDefault ? () => openNewExpansion(version, expansion) : undefined}
+            onNewExpansion={isHeadDefault ? () => openNewExpansion(version, expansion, false, true) : undefined}
           />
         ),
         status: [
