@@ -1357,48 +1357,40 @@
       "line": "Para a versão {{version}} desta coleção.",
       "line_new_version": "Criada com a nova versão {{version}}.",
       "start_from": "Começar de",
-      "base": "Expansão de partida",
+      "base": "Versão da coleção · expansão",
       "base_default": "{{expansion}} (padrão)",
       "presets": {
-        "latest": {
-          "label": "Últimas versões publicadas",
+        "none": {
+          "label": "Nenhum (padrão)",
           "line": "Cada referência sem versão é resolvida para a última versão publicada do seu repositório."
         },
-        "match": {
-          "label": "As mesmas versões de repositório",
-          "line": "As referências sem versão são resolvidas para as versões de repositório que ela usou, indicadas abaixo."
-        },
-        "head": {
-          "label": "Igual ao HEAD",
-          "line": "Os parâmetros da expansão padrão do HEAD. O OCL acrescenta as versões de repositório que ela usou. Um parâmetro que você mudar substitui o do HEAD."
-        },
-        "same": {
-          "label": "Os mesmos parâmetros",
-          "line": "Uma cópia dos seus parâmetros, para mudar o que precisar."
+        "copy": {
+          "label": "Copiar de uma expansão existente",
+          "line": "Preenche os parâmetros abaixo com os dela, para mudar o que precisar."
         }
       },
       "changed": "alterado abaixo",
-      "parameters_title": "Parâmetros",
+      "parameters_title": "Parâmetros da expansão",
       "id_help": "Único entre as expansões desta versão.",
       "parameters": {
         "system-version": {
-          "label": "Versões de repositório (system-version)",
+          "label": "system-version",
           "help": "Uma por linha. As referências sem versão a estes repositórios são resolvidas para elas; as demais, para a última versão publicada."
         },
         "activeOnly": {
-          "label": "Somente ativos (activeOnly)",
+          "label": "activeOnly",
           "help": "Deixa de fora conceitos e mapeamentos aposentados."
         },
         "filter": {
-          "label": "Filtro (filter)",
+          "label": "filter",
           "help": "Somente os membros que correspondem a este texto."
         },
         "date": {
-          "label": "Data (date)",
+          "label": "date",
           "help": "Uma data de revisão: AAAA, AAAA-MM ou AAAA-MM-DD."
         },
         "exclude-system": {
-          "label": "Excluir repositórios (exclude-system)",
+          "label": "exclude-system",
           "help": "Uma por linha: uma URL canônica, com |versão se precisar. Seus membros ficam de fora."
         }
       },

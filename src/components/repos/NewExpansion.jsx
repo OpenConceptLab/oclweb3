@@ -16,17 +16,18 @@ import { showRefusalNotice } from '../common/LimitNotice'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 import { useResourceNoticeLookup } from '../common/useNotices'
 import {
-  LATEST, SYSTEM_VERSION, getCreatePayload, getEntries, getPresetParameters, getPresets, getSuggestedID, isPresetUnchanged,
-  isValidDate, isValidID, supportsParametersFrom,
+  COPY, NONE, SYSTEM_VERSION, getCreatePayload, getEntries, getPresetParameters, getSuggestedID, isValidDate, isValidID,
 } from './newExpansionPresets'
 
 // The New Expansion screen: where every "New Expansion…" leads (the versions tab's menus, a chip's news, a mark's
-// action, and a new collection version that builds one). It shows the parameters OCL applies and lets the user set them,
-// starting from a preset (newExpansionPresets.js): the latest released versions, an existing expansion's repo versions, or its
-// parameters as they are ("Create similar"). A dialog on a desktop; the whole screen on a phone.
+// action, and a new collection version that builds one). From the top: the expansion's ID; a preset (none, or a copy of an
+// existing expansion's parameters, chosen from a list of collection version and expansion pairs, HEAD's default first);
+// and the parameters, under FHIR's names (newExpansionPresets.js). A preset only fills the parameters. A dialog on a
+// desktop; the whole screen on a phone.
 //   version: the collection version it's for, or null when that version doesn't exist yet (a new collection version);
 //   versionLabel: its name, said in the screen's line;
-//   expansions: the expansions a preset can start from, the default first; start: {base, preset} it opens with;
+//   expansions: this version's expansions, for an ID that's free; copyFrom: [{version, expansion}], the expansions a copy
+//     can start from, HEAD's default first; start: {base, preset} it opens with;
 //   releases: the newer releases the news is about, for the ID it suggests;
 //   line: the line under the title, when the caller says it (a new collection version);
 //   onCreate(payload, {base, preset}): a caller that creates it itself (a new expansion for newer releases, a new
@@ -48,12 +49,12 @@ const getVersionEndpoint = version => {
   return version?.version === 'HEAD' ? `${dropVersion(versionURL)}HEAD/` : versionURL
 }
 
-const getStartState = ({ start, expansions, releases, sameAsHead }) => {
+const getStartState = ({ start, expansions, releases }) => {
   const base = start?.base || null
-  const preset = getPresets(base, { sameAsHead }).includes(start?.preset) ? start.preset : LATEST
+  const preset = base && start?.preset === COPY ? COPY : NONE
   const { fields, hidden } = getPresetParameters(preset, base)
   return {
-    base, preset, fields, hidden, canonicalURL: preset === LATEST ? '' : (base?.canonical_url || ''),
+    base, preset, fields, hidden, canonicalURL: '',
     mnemonic: getSuggestedID({ preset, base, releases, expansions }), mnemonicTouched: false, canonicalTouched: false, error: null, saving: false,
   }
 }
@@ -79,14 +80,13 @@ const ParameterField = ({ name, value, onChange, rows, error }) => {
 }
 
 const NewExpansion = ({
-  open, onClose, version, versionLabel, line, expansions = [], start, releases = [], onCreate, getWait, getSentNote, submitLabel, onCreated,
+  open, onClose, version, versionLabel, line, expansions = [], copyFrom, start, releases = [], onCreate, getWait, getSentNote, submitLabel, onCreated,
 }) => {
   const { t } = useTranslation()
-  const { setAlert, toggles } = React.useContext(OperationsContext) || {}
-  // the API takes parameters_from (oclapi2#1187)
-  const sameAsHead = supportsParametersFrom(toggles)
+  const { setAlert } = React.useContext(OperationsContext) || {}
   const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'))
-  const [state, setState] = React.useState(() => getStartState({ start, expansions, releases, sameAsHead }))
+  const [state, setState] = React.useState(() => getStartState({ start, expansions, releases }))
+  const copyOptions = copyFrom || expansions.map(expansion => ({ version: versionLabel || '', expansion }))
   const { base, preset, fields, hidden, canonicalURL, mnemonic, error, dateError, saving } = state
   // each opening is a session: a create answers only the session that sent it
   const session = React.useRef(0)
@@ -95,7 +95,7 @@ const NewExpansion = ({
   React.useEffect(() => {
     if(open) {
       session.current += 1
-      setState(getStartState({ start, expansions, releases, sameAsHead }))
+      setState(getStartState({ start, expansions, releases }))
     }
   }, [open])
 
@@ -105,14 +105,13 @@ const NewExpansion = ({
   const destination = useResourceNoticeLookup(open && noticesURL ? noticesURL : null)
   const createLock = useNoticeLocks(destination.notices)('editExpansions')
 
+  // a preset fills the parameters, nothing more: the ID follows it until it's been typed
   const choosePreset = (nextPreset, nextBase = base) => setState(prev => {
-    // a preset the other expansion doesn't offer (same as HEAD) gives way to the latest released versions
-    if(!getPresets(nextBase, { sameAsHead }).includes(nextPreset)) nextPreset = LATEST
-    const next = getPresetParameters(nextPreset, nextBase)
+    const from = nextPreset === COPY ? (nextBase || copyOptions[0]?.expansion || null) : null
+    const next = getPresetParameters(from ? COPY : NONE, from)
     return {
-      ...prev, base: nextBase, preset: nextPreset, fields: next.fields, hidden: next.hidden,
-      canonicalURL: prev.canonicalTouched ? prev.canonicalURL : (nextPreset === LATEST ? '' : (nextBase?.canonical_url || '')),
-      mnemonic: prev.mnemonicTouched ? prev.mnemonic : getSuggestedID({ preset: nextPreset, base: nextBase, releases, expansions }),
+      ...prev, base: from, preset: from ? COPY : NONE, fields: next.fields, hidden: next.hidden, dateError: null,
+      mnemonic: prev.mnemonicTouched ? prev.mnemonic : getSuggestedID({ preset: from ? COPY : NONE, base: from, releases, expansions }),
       error: null,
     }
   })
@@ -120,18 +119,15 @@ const NewExpansion = ({
   // what the caller needs to know of the choice: where it starts, and whether it names repo versions
   const choice = { base, preset, pinned: getEntries(fields[SYSTEM_VERSION]).length > 0 }
 
-  const presets = getPresets(base, { sameAsHead })
-  const changed = !isPresetUnchanged(preset, base, fields)
   const waitReason = getWait?.(choice) || (destination.pending ? t('repo.new_expansion_screen.checking') : null)
   const disabled = saving || Boolean(waitReason) || Boolean(createLock)
-  const baseName = base?.mnemonic || ''
   const sentNote = getSentNote?.(choice)
 
   const onSubmit = event => {
     event.preventDefault()
     event.stopPropagation()
     if(disabled) return
-    const payload = getCreatePayload({ mnemonic, canonicalURL, fields, hidden, preset, base })
+    const payload = getCreatePayload({ mnemonic, canonicalURL, fields, hidden })
     if(!payload.mnemonic) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_required') }))
     if(!isValidID(payload.mnemonic)) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_invalid') }))
     if(!isValidDate(fields.date)) return setState(prev => ({ ...prev, dateError: t('repo.new_expansion_screen.date_invalid') }))
@@ -162,11 +158,6 @@ const NewExpansion = ({
     })
   }
 
-  const presetWords = name => ({
-    label: t(`repo.new_expansion_screen.presets.${name}.label`, { expansion: baseName, ...UNESCAPED }),
-    line: t(`repo.new_expansion_screen.presets.${name}.line`, { expansion: baseName, ...UNESCAPED }),
-  })
-
   return (
     <Dialog
       open={Boolean(open)}
@@ -191,71 +182,67 @@ const NewExpansion = ({
         </Stack>
 
         <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: { xs: 2, sm: 3 }, pt: 2, pb: 1 }}>
-          <Typography component='h3' sx={sectionSx}>{t('repo.new_expansion_screen.start_from')}</Typography>
-          {/* the expansion a preset starts from, named here so the presets needn't repeat it */}
-          {base && expansions.some(item => item.url === base.url) && (
+          <TextField
+            id='new-expansion-id'
+            required
+            size='small'
+            label={t('repo.new_expansion_screen.id_label')}
+            value={mnemonic}
+            error={Boolean(error)}
+            helperText={error || t('repo.new_expansion_screen.id_help')}
+            onChange={event => setState(prev => ({ ...prev, mnemonic: event.target.value, mnemonicTouched: true, error: null }))}
+            fullWidth
+            sx={fieldSx}
+            slotProps={{ htmlInput: { spellCheck: false } }}
+          />
+
+          <Typography component='h3' sx={{ ...sectionSx, mt: 2 }}>{t('repo.new_expansion_screen.start_from')}</Typography>
+          <RadioGroup value={preset} onChange={event => choosePreset(event.target.value)} sx={{ mt: 0.5 }}>
+            {[NONE, COPY].filter(name => name === NONE || copyOptions.length).map(name => (
+              <FormControlLabel
+                key={name}
+                value={name}
+                data-preset={name}
+                control={<Radio size='small' sx={{ pt: '6px' }} />}
+                sx={{ alignItems: 'flex-start', m: 0, mb: 0.75 }}
+                label={
+                  <Box sx={{ pt: '6px' }}>
+                    <Typography component='span' sx={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'surface.dark', lineHeight: 1.35 }}>
+                      {t(`repo.new_expansion_screen.presets.${name}.label`)}
+                    </Typography>
+                    <Typography component='span' sx={{ display: 'block', fontSize: '12px', color: 'surface.contrastText', lineHeight: 1.4 }}>
+                      {t(`repo.new_expansion_screen.presets.${name}.line`)}
+                    </Typography>
+                  </Box>
+                }
+              />
+            ))}
+          </RadioGroup>
+          {preset === COPY && (
             <TextField
               select
               size='small'
               label={t('repo.new_expansion_screen.base')}
               value={base?.url || ''}
-              onChange={event => choosePreset(preset, expansions.find(item => item.url === event.target.value) || null)}
-              sx={{ ...fieldSx, mt: 1, mb: 0.5, minWidth: 220, maxWidth: '100%' }}
+              onChange={event => choosePreset(COPY, copyOptions.find(item => item.expansion.url === event.target.value)?.expansion || null)}
+              fullWidth
+              sx={{ ...fieldSx, mt: 0.5, mb: 0.5 }}
               slotProps={{ htmlInput: { id: 'new-expansion-base' } }}
             >
-              {expansions.map(item => (
+              {copyOptions.map(({ version: label, expansion: item }) => (
                 <MenuItem key={item.url} value={item.url}>
-                  {item.default ? t('repo.new_expansion_screen.base_default', { expansion: item.mnemonic, ...UNESCAPED }) : item.mnemonic}
+                  {`${label} · ${item.mnemonic}${item.default ? ` (${t('common.default').toLowerCase()})` : ''}`}
                 </MenuItem>
               ))}
             </TextField>
           )}
-          <RadioGroup value={preset} onChange={event => choosePreset(event.target.value)} sx={{ mt: 0.5 }}>
-            {presets.map(name => {
-              const words = presetWords(name)
-              return (
-                <FormControlLabel
-                  key={name}
-                  value={name}
-                  data-preset={name}
-                  control={<Radio size='small' sx={{ pt: '6px' }} />}
-                  sx={{ alignItems: 'flex-start', m: 0, mb: 0.75 }}
-                  label={
-                    <Box sx={{ pt: '6px' }}>
-                      <Typography component='span' sx={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'surface.dark', lineHeight: 1.35 }}>
-                        {words.label}
-                        {name === preset && changed && (
-                          <Typography component='span' sx={{ fontSize: '12px', fontWeight: 400, color: 'secondary.main', ml: 0.75 }}>
-                            {t('repo.new_expansion_screen.changed')}
-                          </Typography>
-                        )}
-                      </Typography>
-                      <Typography component='span' sx={{ display: 'block', fontSize: '12px', color: 'surface.contrastText', lineHeight: 1.4 }}>
-                        {words.line}
-                      </Typography>
-                    </Box>
-                  }
-                />
-              )
-            })}
-          </RadioGroup>
 
           <Typography component='h3' sx={{ ...sectionSx, mt: 1.5, mb: 1.5 }}>{t('repo.new_expansion_screen.parameters_title')}</Typography>
           <Stack spacing={2}>
-            <TextField
-              id='new-expansion-id'
-              required
-              size='small'
-              label={t('repo.new_expansion_screen.id_label')}
-              value={mnemonic}
-              error={Boolean(error)}
-              helperText={error || t('repo.new_expansion_screen.id_help')}
-              onChange={event => setState(prev => ({ ...prev, mnemonic: event.target.value, mnemonicTouched: true, error: null }))}
-              fullWidth
-              sx={fieldSx}
-              slotProps={{ htmlInput: { spellCheck: false } }}
-            />
-            <ParameterField name={SYSTEM_VERSION} value={fields[SYSTEM_VERSION]} onChange={setField} rows={2} />
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+              <ParameterField name='filter' value={fields.filter} onChange={setField} />
+              <ParameterField name='date' value={fields.date} onChange={setField} error={dateError} />
+            </Box>
             <FormControlLabel
               sx={{ m: 0, alignItems: 'flex-start' }}
               control={<Checkbox size='small' checked={Boolean(fields.activeOnly)} onChange={event => setField('activeOnly', event.target.checked)} sx={{ pt: '4px' }} />}
@@ -270,11 +257,8 @@ const NewExpansion = ({
                 </Box>
               }
             />
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-              <ParameterField name='filter' value={fields.filter} onChange={setField} />
-              <ParameterField name='date' value={fields.date} onChange={setField} error={dateError} />
-            </Box>
             <ParameterField name='exclude-system' value={fields['exclude-system']} onChange={setField} rows={2} />
+            <ParameterField name={SYSTEM_VERSION} value={fields[SYSTEM_VERSION]} onChange={setField} rows={2} />
             <TextField
               id='new-expansion-canonical-url'
               size='small'
@@ -294,7 +278,7 @@ const NewExpansion = ({
               fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all', color: 'surface.dark',
             }}
           >
-            {JSON.stringify(getCreatePayload({ mnemonic, canonicalURL, fields, hidden, preset, base }), null, 2)}
+            {JSON.stringify(getCreatePayload({ mnemonic, canonicalURL, fields, hidden }), null, 2)}
           </Box>
           {/* what the caller adds to the request, when it does (a new expansion for newer releases) */}
           {sentNote && <Typography sx={{ fontSize: '12px', color: 'surface.contrastText', mt: 0.75 }}>{sentNote}</Typography>}

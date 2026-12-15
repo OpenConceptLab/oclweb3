@@ -1327,48 +1327,40 @@
       "line": "For version {{version}} of this collection.",
       "line_new_version": "Built with the new version {{version}}.",
       "start_from": "Start from",
-      "base": "Expansion to start from",
+      "base": "Collection version · expansion",
       "base_default": "{{expansion}} (default)",
       "presets": {
-        "latest": {
-          "label": "Latest released versions",
+        "none": {
+          "label": "None (default)",
           "line": "Each unversioned reference resolves to the latest released version of its repo."
         },
-        "match": {
-          "label": "Same repo versions",
-          "line": "Unversioned references resolve to the repo versions it used, named below."
-        },
-        "head": {
-          "label": "Same as HEAD",
-          "line": "HEAD's default expansion's parameters. OCL adds the repo versions it used. A parameter you change replaces HEAD's."
-        },
-        "same": {
-          "label": "Same parameters",
-          "line": "A copy of its parameters, to change as you need."
+        "copy": {
+          "label": "Copy from an existing expansion",
+          "line": "Fills the parameters below with its parameters, to change as you need."
         }
       },
       "changed": "changed below",
-      "parameters_title": "Parameters",
+      "parameters_title": "Expansion parameters",
       "id_help": "Unique among this version's expansions.",
       "parameters": {
         "system-version": {
-          "label": "Repo versions (system-version)",
+          "label": "system-version",
           "help": "One per line. Unversioned references to these repos resolve to them; the rest resolve to the latest released version."
         },
         "activeOnly": {
-          "label": "Active only (activeOnly)",
+          "label": "activeOnly",
           "help": "Leaves out retired concepts and mappings."
         },
         "filter": {
-          "label": "Filter (filter)",
+          "label": "filter",
           "help": "Only members that match this text."
         },
         "date": {
-          "label": "Date (date)",
+          "label": "date",
           "help": "A revision date: YYYY, YYYY-MM or YYYY-MM-DD."
         },
         "exclude-system": {
-          "label": "Exclude repos (exclude-system)",
+          "label": "exclude-system",
           "help": "One per line: a canonical URL, with |version if you need one. Its members are left out."
         }
       },

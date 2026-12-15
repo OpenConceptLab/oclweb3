@@ -883,48 +883,40 @@
       "line": "用于此集合的版本 {{version}}。",
       "line_new_version": "随新版本 {{version}} 一起构建。",
       "start_from": "起点",
-      "base": "作为起点的扩展",
+      "base": "集合版本 · 扩展",
       "base_default": "{{expansion}}（默认）",
       "presets": {
-        "latest": {
-          "label": "最新发布版本",
+        "none": {
+          "label": "无（默认）",
           "line": "每个无版本引用都解析到其资源库的最新发布版本。"
         },
-        "match": {
-          "label": "相同的资源库版本",
-          "line": "无版本引用解析到它使用的资源库版本，见下方。"
-        },
-        "head": {
-          "label": "与 HEAD 相同",
-          "line": "HEAD 默认扩展的参数。OCL 会加上它所用的资源库版本。你更改的参数会替换 HEAD 的参数。"
-        },
-        "same": {
-          "label": "相同的参数",
-          "line": "复制其参数，可按需修改。"
+        "copy": {
+          "label": "从现有扩展复制",
+          "line": "用它的参数填写下面的参数，可按需修改。"
         }
       },
       "changed": "已在下方修改",
-      "parameters_title": "参数",
+      "parameters_title": "扩展参数",
       "id_help": "在此版本的扩展中唯一。",
       "parameters": {
         "system-version": {
-          "label": "资源库版本 (system-version)",
+          "label": "system-version",
           "help": "每行一个。指向这些资源库的无版本引用解析到它们；其余解析到最新发布版本。"
         },
         "activeOnly": {
-          "label": "仅活动 (activeOnly)",
+          "label": "activeOnly",
           "help": "不包括已停用的概念和映射。"
         },
         "filter": {
-          "label": "筛选 (filter)",
+          "label": "filter",
           "help": "仅匹配此文本的成员。"
         },
         "date": {
-          "label": "日期 (date)",
+          "label": "date",
           "help": "修订日期：YYYY、YYYY-MM 或 YYYY-MM-DD。"
         },
         "exclude-system": {
-          "label": "排除资源库 (exclude-system)",
+          "label": "exclude-system",
           "help": "每行一个：规范 URL，需要时加 |版本。其成员将被排除。"
         }
       },
