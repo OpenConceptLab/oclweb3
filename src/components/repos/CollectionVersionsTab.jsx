@@ -1370,7 +1370,6 @@ const CollectionVersionsTab = ({
           releases={release.news?.releases || []}
           onCreate={(payload, choice) => (isReleaseChoice(choice) ? release.create(payload) : undefined)}
           getWait={getReleaseCreateWait}
-          getSentNote={choice => (isReleaseChoice(choice) ? t('repo.new_expansion_screen.sent_release_note') : null)}
           onCreated={() => {
             refreshSelectedExpansions(newExpansionState.version);
             onDataChange?.();

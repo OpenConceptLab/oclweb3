@@ -123,3 +123,23 @@ test('a text parameter of 0 is copied as it is; a number at 0 is left blank', ()
   assert.equal(copy.fields.offset, '')
   assert.equal(copy.fields.count, '10')
 })
+
+test("choosing an expansion to copy fills every field Custom shows from that expansion's stored parameters", () => {
+  const stored = {
+    filter: 'blood', date: '2026-11', offset: 5, count: 50, includeDesignations: false, includeDefinition: true, activeOnly: true,
+    excludeNested: false, excludeNotForUI: false, excludePostCoordinated: false, 'exclude-system': 'http://snomed.info/sct',
+    'system-version': `${CIEL_10},http://loinc.org|2.82`, 'check-system-version': 'http://loinc.org|2.81', 'force-system-version': 'http://loinc.org|2.82',
+    'default-valueset-version': '/orgs/O/collections/VS/v1/',
+  }
+  const {fields, hidden} = getPresetParameters(COPY, {...BASE, parameters: stored})
+  assert.deepEqual(fields, {
+    filter: 'blood', date: '2026-11', offset: '5', count: '50', includeDesignations: false, includeDefinition: true, activeOnly: true,
+    excludeNested: false, excludeNotForUI: false, excludePostCoordinated: false, 'exclude-system': 'http://snomed.info/sct',
+    'system-version': `${CIEL_10},http://loinc.org|2.82`, 'check-system-version': 'http://loinc.org|2.81', 'force-system-version': 'http://loinc.org|2.82',
+  })
+  // every field Custom shows is one of these; the keys it doesn't show are hidden: a copy sends them, Custom drops them
+  assert.deepEqual(Object.keys(fields), SHOWN_PARAMETERS)
+  assert.deepEqual(hidden, {'default-valueset-version': '/orgs/O/collections/VS/v1/'})
+  // and what a create sends is what was copied
+  assert.deepEqual(getCreatePayload({mnemonic: 'x', fields, hidden}).parameters, {...stored, offset: 5, count: 50})
+})

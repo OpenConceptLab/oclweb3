@@ -1035,8 +1035,6 @@
       "id_invalid": "Use solo letras, dígitos y - . _ @.",
       "checking_releases": "Un momento: OCL está buscando publicaciones más recientes.",
       "waits_for_expansions": "Un momento: se están leyendo las expansiones de esta versión.",
-      "sent_title": "Enviado a OCL",
-      "sent_release_note": "También registra la expansión por defecto y las publicaciones nuevas para las que se crea, para poder compararla con la expansión por defecto.",
       "parameters_info": "Acerca de los parámetros de la operación $expand de FHIR (se abre en una pestaña nueva)"
     },
     "rebuild_expansion": "Reconstruir expansión",

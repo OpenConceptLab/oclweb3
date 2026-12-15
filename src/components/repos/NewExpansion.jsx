@@ -34,8 +34,7 @@ import {
 //   onCreate(payload, {base, preset}): a caller that creates it itself (a new expansion for newer releases, a new
 //     collection version) returns a promise of whether it did; returning nothing leaves the create to the screen,
 //     on `version`;
-//   getWait({base, preset}): why the caller can't create this yet, or nothing; getSentNote(choice): what it adds to what's
-//     sent, or nothing; submitLabel: the main action's words
+//   getWait({base, preset}): why the caller can't create this yet, or nothing; submitLabel: the main action's words
 //   ("Create Expansion"); onCreated(expansion): after a create the screen made.
 
 const sectionSx = { fontSize: '14px', fontWeight: 700, color: 'surface.contrastText', mb: 0.5 }
@@ -56,7 +55,7 @@ const getStartState = ({ start, expansions, releases }) => {
   const preset = base && start?.preset === COPY ? COPY : NONE
   const { fields, hidden } = getPresetParameters(preset, base)
   return {
-    base, preset, fields, hidden, showSent: false,
+    base, preset, fields, hidden,
     mnemonic: getSuggestedID({ preset, base, releases, expansions }), mnemonicTouched: false, error: null, saving: false,
   }
 }
@@ -100,14 +99,14 @@ const ParameterField = ({ parameter, value, onChange, error }) => {
 }
 
 const NewExpansion = ({
-  open, onClose, version, versionLabel, line, expansions = [], copyFrom, start, releases = [], onCreate, getWait, getSentNote, submitLabel, onCreated,
+  open, onClose, version, versionLabel, line, expansions = [], copyFrom, start, releases = [], onCreate, getWait, submitLabel, onCreated,
 }) => {
   const { t } = useTranslation()
   const { setAlert } = React.useContext(OperationsContext) || {}
   const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'))
   const [state, setState] = React.useState(() => getStartState({ start, expansions, releases }))
   const copyOptions = copyFrom || expansions.map(expansion => ({ version: versionLabel || '', expansion }))
-  const { base, preset, fields, hidden, showSent, mnemonic, error, dateError, saving } = state
+  const { base, preset, fields, hidden, mnemonic, error, dateError, saving } = state
   // each opening is a session: a create answers only the session that sent it
   const session = React.useRef(0)
 
@@ -142,7 +141,6 @@ const NewExpansion = ({
 
   const waitReason = getWait?.(choice) || (destination.pending ? t('repo.new_expansion_screen.checking') : null)
   const disabled = saving || Boolean(waitReason) || Boolean(createLock)
-  const sentNote = getSentNote?.(choice)
 
   const onSubmit = event => {
     event.preventDefault()
@@ -283,25 +281,6 @@ const NewExpansion = ({
               ))}
             </Stack>
           )}
-
-          <Box component='button' type='button' onClick={() => setState(prev => ({ ...prev, showSent: !prev.showSent }))} aria-expanded={showSent}
-            sx={{ ...sectionSx, mt: 2, mb: showSent ? 0.5 : 0, p: 0, border: 0, background: 'none', cursor: 'pointer', textAlign: 'left' }}>
-            {`${showSent ? '▾' : '▸'} ${t('repo.new_expansion_screen.sent_title')}`}
-          </Box>
-          {showSent && (
-            <Box
-              component='pre'
-              data-testid='new-expansion-sent'
-              sx={{
-                m: 0, p: 1.25, borderRadius: '8px', backgroundColor: 'surface.n96', fontSize: '12px', lineHeight: 1.45,
-                fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all', color: 'surface.dark',
-              }}
-            >
-              {JSON.stringify(getCreatePayload({ mnemonic, fields, hidden }), null, 2)}
-            </Box>
-          )}
-          {/* what the caller adds to the request, when it does (a new expansion for newer releases) */}
-          {sentNote && <Typography sx={{ fontSize: '12px', color: 'surface.contrastText', mt: 0.75 }}>{sentNote}</Typography>}
         </Box>
 
         <Box sx={{ px: { xs: 2, sm: 3 }, pt: 1.5, pb: { xs: 2, sm: 3 }, borderTop: isPhone ? '1px solid' : 0, borderColor: 'surface.nv80' }}>

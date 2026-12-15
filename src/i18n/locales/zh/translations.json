@@ -906,8 +906,6 @@
       "id_invalid": "只能使用字母、数字和 - . _ @。",
       "checking_releases": "请稍候：OCL 正在检查更新的发布版本。",
       "waits_for_expansions": "请稍候：正在读取此版本的扩展。",
-      "sent_title": "发送给 OCL",
-      "sent_release_note": "它还会记录默认扩展和为之创建的新发布版本，以便与默认扩展比较。",
       "parameters_info": "关于 FHIR $expand 操作的参数（在新标签页打开）"
     },
     "rebuild_expansion": "重建扩展",

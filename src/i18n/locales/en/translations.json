@@ -1350,8 +1350,6 @@
       "id_invalid": "Use letters, digits and - . _ @ only.",
       "checking_releases": "One moment: OCL is checking for newer releases.",
       "waits_for_expansions": "One moment: this version's expansions are being read.",
-      "sent_title": "Sent to OCL",
-      "sent_release_note": "It also records the default expansion and the newer releases it is made for, so it can be compared with the default.",
       "parameters_info": "About the parameters of FHIR’s $expand operation (opens in a new tab)"
     },
     "rebuild_expansion": "Rebuild Expansion",
