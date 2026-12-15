@@ -1011,7 +1011,6 @@
       "title": "Nueva expansión",
       "line": "Para la versión {{version}} de esta colección.",
       "line_new_version": "Se crea con la nueva versión {{version}}.",
-      "start_from": "Empezar desde",
       "base": "Versión de la colección · expansión",
       "base_default": "{{expansion}} (predeterminada)",
       "presets": {
@@ -1020,39 +1019,17 @@
           "line": "Cada referencia sin versión se resuelve en la última versión publicada de su repositorio."
         },
         "copy": {
-          "label": "Copiar de una expansión existente",
-          "line": "Rellena los parámetros de abajo con los suyos, para cambiar lo que necesite."
+          "label": "Copiar de una expansión existente"
+        },
+        "custom": {
+          "label": "Personalizado"
         }
       },
-      "changed": "cambiado abajo",
       "parameters_title": "Parámetros de la expansión",
       "id_help": "Único entre las expansiones de esta versión.",
-      "parameters": {
-        "system-version": {
-          "label": "system-version",
-          "help": "Una por línea. Las referencias sin versión a estos repositorios se resuelven en ellas; las demás, en la última versión publicada."
-        },
-        "activeOnly": {
-          "label": "activeOnly",
-          "help": "Deja fuera los conceptos y mapeos retirados."
-        },
-        "filter": {
-          "label": "filter",
-          "help": "Solo los miembros que coinciden con este texto."
-        },
-        "date": {
-          "label": "date",
-          "help": "Una fecha de revisión: AAAA, AAAA-MM o AAAA-MM-DD."
-        },
-        "exclude-system": {
-          "label": "exclude-system",
-          "help": "Una por línea: una URL canónica, con |versión si hace falta. Sus miembros quedan fuera."
-        }
-      },
       "checking": "Un momento: OCL está comprobando que esta versión se puede cambiar.",
       "create": "Crear expansión",
       "id_label": "ID",
-      "canonical_url": "URL canónica",
       "id_required": "El ID es obligatorio",
       "created": "Expansión creada.",
       "date_invalid": "Use AAAA, AAAA-MM o AAAA-MM-DD.",
@@ -1060,7 +1037,8 @@
       "checking_releases": "Un momento: OCL está buscando publicaciones más recientes.",
       "waits_for_expansions": "Un momento: se están leyendo las expansiones de esta versión.",
       "sent_title": "Enviado a OCL",
-      "sent_release_note": "También registra la expansión por defecto y las publicaciones nuevas para las que se crea, para poder compararla con la expansión por defecto."
+      "sent_release_note": "También registra la expansión por defecto y las publicaciones nuevas para las que se crea, para poder compararla con la expansión por defecto.",
+      "parameters_info": "Acerca de los parámetros de la operación $expand de FHIR (se abre en una pestaña nueva)"
     },
     "rebuild_expansion": "Reconstruir expansión",
     "rebuild_expansion_message": "Esto volverá a evaluar todas las referencias de esta versión de la colección. No se puede deshacer.",

@@ -1326,7 +1326,6 @@
       "title": "New Expansion",
       "line": "For version {{version}} of this collection.",
       "line_new_version": "Built with the new version {{version}}.",
-      "start_from": "Start from",
       "base": "Collection version · expansion",
       "base_default": "{{expansion}} (default)",
       "presets": {
@@ -1335,39 +1334,17 @@
           "line": "Each unversioned reference resolves to the latest released version of its repo."
         },
         "copy": {
-          "label": "Copy from an existing expansion",
-          "line": "Fills the parameters below with its parameters, to change as you need."
+          "label": "Copy from an existing expansion"
+        },
+        "custom": {
+          "label": "Custom"
         }
       },
-      "changed": "changed below",
-      "parameters_title": "Expansion parameters",
+      "parameters_title": "Expansion Parameters",
       "id_help": "Unique among this version's expansions.",
-      "parameters": {
-        "system-version": {
-          "label": "system-version",
-          "help": "One per line. Unversioned references to these repos resolve to them; the rest resolve to the latest released version."
-        },
-        "activeOnly": {
-          "label": "activeOnly",
-          "help": "Leaves out retired concepts and mappings."
-        },
-        "filter": {
-          "label": "filter",
-          "help": "Only members that match this text."
-        },
-        "date": {
-          "label": "date",
-          "help": "A revision date: YYYY, YYYY-MM or YYYY-MM-DD."
-        },
-        "exclude-system": {
-          "label": "exclude-system",
-          "help": "One per line: a canonical URL, with |version if you need one. Its members are left out."
-        }
-      },
       "checking": "One moment: OCL is checking that this version can be changed.",
       "create": "Create Expansion",
       "id_label": "ID",
-      "canonical_url": "Canonical URL",
       "id_required": "ID is required",
       "created": "Expansion created.",
       "date_invalid": "Use YYYY, YYYY-MM or YYYY-MM-DD.",
@@ -1375,7 +1352,8 @@
       "checking_releases": "One moment: OCL is checking for newer releases.",
       "waits_for_expansions": "One moment: this version's expansions are being read.",
       "sent_title": "Sent to OCL",
-      "sent_release_note": "It also records the default expansion and the newer releases it is made for, so it can be compared with the default."
+      "sent_release_note": "It also records the default expansion and the newer releases it is made for, so it can be compared with the default.",
+      "parameters_info": "About the parameters of FHIR’s $expand operation (opens in a new tab)"
     },
     "rebuild_expansion": "Rebuild Expansion",
     "rebuild_expansion_message": "This will re-evaluate all references in this collection version. This cannot be undone.",
