@@ -44,6 +44,14 @@ test('the action has one name wherever it appears', () => {
   assert.equal(getNewExpansionLabel(t), 'New Expansion…')
 })
 
+test('a repo version a versioned reference names and unversioned ones resolved to has both badges', () => {
+  const both = {url: CIEL, short_code: 'CIEL', version: '2026-10', version_url: `${CIEL}2026-10/`, type: 'Source Version'}
+  const html = render(h(RepoVersionTags, {expansion: {...DEFAULT, explicit_source_versions: [both], evaluated_source_versions: [both]}}))
+  assert.match(html, /data-kind="both"/)
+  const badges = [...html.matchAll(/data-badge="(\w+)"/g)].map(match => match[1])
+  assert.deepEqual([...new Set(badges)].sort(), ['evaluated', 'lock'])
+})
+
 test("an expansion's line: its one mark, its repo versions by kind, and how a new expansion compares", () => {
   const html = render(h(Fragment, null,
     h(MarkChip, {expansion: DEFAULT, options: {isHead: true, canEdit: true}, actions: {}}),
