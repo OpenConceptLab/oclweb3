@@ -19,7 +19,8 @@ const getChipLabel = (t, chip) => chip.label || t(chip.key, { count: chip.count,
 // action}) in its InfoTip instead of a plain tooltip.
 const ExpansionHealthChip = ({ status, health, onClick, one, isStaff, words }) => {
   const { t } = useTranslation();
-  const chips = one ? getMark(status, health, isStaff) : getHealthChips(status, health);
+  // the mark `words` say (markWords.js) is the one shown, so a mark hidden from owners never takes its place
+  const chips = one ? (words?.mark ? [words.mark] : getMark(status, health, isStaff)) : getHealthChips(status, health);
   if (!chips.length) return null;
 
   const freshness = status.state && FRESHNESS_KEYS[status.freshness] ? t(FRESHNESS_KEYS[status.freshness]) : null;
