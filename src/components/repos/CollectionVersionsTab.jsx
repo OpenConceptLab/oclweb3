@@ -196,7 +196,7 @@ const CollectionVersionsTab = ({
   const [processingStatusByExpansion, setProcessingStatusByExpansion] = React.useState({});
 
   const [expansionFormState, setExpansionFormState] = React.useState({ open: false, version: null, copyFrom: null });
-  // with the marks on, the New Expansion screen: the version it's for, and {base, preset} it starts from (newExpansionPresets.js)
+  // with the marks on, the New Expansion screen: the version it's for, and {base, preset} it opens with (newExpansionPresets.js)
   const [newExpansionState, setNewExpansionState] = React.useState({ open: false, version: null, start: null });
   const [exportVersion, setExportVersion] = React.useState(null);
   const [attributesVersion, setAttributesVersion] = React.useState(null);
@@ -636,14 +636,14 @@ const CollectionVersionsTab = ({
     return () => window.removeEventListener('focus', onFocus);
   }, [headDefault?.url]);
 
-  // Every "New Expansion…" opens the New Expansion screen, from the version it's for and the expansion its preset starts
-  // from (none: the latest released versions, from no parameters). With the marks off, it's the expansion form as before.
+  // Every "New Expansion…" opens the New Expansion screen, for the version it's for, opening with a copy of an expansion
+  // or none (the latest released versions, with no parameters). With the marks off, it's the expansion form as before.
   const openNewExpansion = (version, base = null, similar = false) => {
     // the old form starts blank, but for Create similar
     if (!showMarks) return setExpansionFormState({ open: true, version, copyFrom: similar ? base : null });
     setNewExpansionState({ open: true, version, start: { base, preset: base ? COPY : NONE } });
   };
-  // The expansions a copy can start from, as collection version and expansion pairs, HEAD's default first
+  // The expansions a copy can be made of, as collection version and expansion pairs, HEAD's default first
   const getCopyOptions = () => displayVersions
     .flatMap(version => (expansionsByVersion[getVersionKey(version)] || []).map(expansion => ({ version: getVersionLabel(version), expansion })))
     .sort((a, b) => Number(isHeadDefault(b.expansion)) - Number(isHeadDefault(a.expansion)));
@@ -663,7 +663,7 @@ const CollectionVersionsTab = ({
       return t('repo.release_expansion.news_made', { mnemonic: release.expansion?.mnemonic, interpolation: { escapeValue: false } });
     return getWaitReason(t, release.writeState) || t('repo.release_expansion.waits_for_build');
   };
-  // the preset an expansion's own New Expansion… starts from: the latest released versions for HEAD's default with news
+  // the preset an expansion's own New Expansion… opens with: the latest released versions for HEAD's default with news
   const isSimilar = expansion => !(headDefault && expansion.url === headDefault.url && release.news);
 
   const onDeleteExpansionSubmit = () => {
@@ -836,7 +836,7 @@ const CollectionVersionsTab = ({
         remove: onDeleteVersion
       }
     });
-    // with every expansion listed under its version, there are none to show or hide; New Expansion… starts from the
+    // with every expansion listed under its version, there are none to show or hide; New Expansion… copies the
     // version's default, so it waits until that's read (or says it couldn't be)
     if (!showMarks) return items;
     const waitsForDefault = Boolean(version.expansion_url) && !findDefaultExpansion(version, expansions);

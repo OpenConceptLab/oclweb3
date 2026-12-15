@@ -28,7 +28,7 @@ import {
 //   version: the collection version it's for, or null when that version doesn't exist yet (a new collection version);
 //   versionLabel: its name, said in the screen's line;
 //   expansions: this version's expansions, for an ID that's free; copyFrom: [{version, expansion}], the expansions a copy
-//     can start from, HEAD's default first; start: {base, preset} it opens with;
+//     can copy, HEAD's default first; start: {base, preset} it opens with;
 //   releases: the newer releases the news is about, for the ID it suggests;
 //   line: the line under the title, when the caller says it (a new collection version);
 //   onCreate(payload, {base, preset}): a caller that creates it itself (a new expansion for newer releases, a new

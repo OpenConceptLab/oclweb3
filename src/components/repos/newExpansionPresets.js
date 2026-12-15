@@ -68,8 +68,8 @@ const toFields = (parameters = {}) => Object.fromEntries(PARAMETERS.map(({ name,
   return [name, type === 'number' && Number(value) === 0 ? '' : String(value)]
 }))
 
-// The parameters a preset starts from, as the screen shows them, with `hidden`: the stored parameters the screen
-// doesn't show, sent as they are. None and custom start from no parameters; a copy from the expansion's.
+// The parameters a preset fills in, as the screen shows them, with `hidden`: the stored parameters the screen
+// doesn't show, sent as they are. None and custom fill none; a copy fills the expansion's.
 export const getPresetParameters = (preset, base) => {
   if(preset !== COPY || !base) return { fields: toFields({}), hidden: {} }
   const stored = base.parameters && typeof base.parameters === 'object' ? normalize(base.parameters) : {}
