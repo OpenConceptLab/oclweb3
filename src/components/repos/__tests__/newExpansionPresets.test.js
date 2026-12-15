@@ -116,3 +116,10 @@ test("a copy copies the parameters only: what the expansion resolved to isn't fi
   assert.equal(copy.fields.excludeNested, false)
   assert.deepEqual(getCreatePayload({mnemonic: 'x', ...copy}).parameters, {excludeNested: false})
 })
+
+test('a text parameter of 0 is copied as it is; a number at 0 is left blank', () => {
+  const copy = getPresetParameters(COPY, {...BASE, parameters: {filter: '0', offset: 0, count: 10}})
+  assert.equal(copy.fields.filter, '0')
+  assert.equal(copy.fields.offset, '')
+  assert.equal(copy.fields.count, '10')
+})

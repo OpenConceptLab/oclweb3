@@ -125,9 +125,9 @@ const NewExpansion = ({
   const destination = useResourceNoticeLookup(open && noticesURL ? noticesURL : null)
   const createLock = useNoticeLocks(destination.notices)('editExpansions')
 
-  // a preset fills the parameters, nothing more: the ID follows it until it's been typed. Custom keeps what's shown
+  // a preset fills the parameters, nothing more: the ID follows it until it's been typed. Custom keeps the values shown, and drops the copy's hidden pins (the user couldn't see or remove them)
   const choosePreset = (nextPreset, nextBase = base) => setState(prev => {
-    if(nextPreset === CUSTOM) return { ...prev, preset: CUSTOM, base: null, error: null }
+    if(nextPreset === CUSTOM) return { ...prev, preset: CUSTOM, base: null, hidden: {}, error: null }
     const from = nextPreset === COPY ? (nextBase || copyOptions[0]?.expansion || null) : null
     const next = getPresetParameters(from ? COPY : NONE, from)
     return {

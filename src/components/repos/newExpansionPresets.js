@@ -63,7 +63,9 @@ const toFields = (parameters = {}) => Object.fromEntries(PARAMETERS.map(({ name,
   const value = parameters[name]
   if(type === 'boolean') return [name, value === undefined ? rest.default : value === true]
   if(LIST_PARAMETERS.includes(name)) return [name, getEntries(value).join(',')]
-  return [name, value === undefined || value === null || value === 0 || value === '0' ? '' : String(value)]
+  if(value === undefined || value === null) return [name, '']
+  // a number left at 0 is what the API gives it; a filter or other text is as it is
+  return [name, type === 'number' && Number(value) === 0 ? '' : String(value)]
 }))
 
 // The parameters a preset starts from, as the screen shows them, with `hidden`: the stored parameters the screen
