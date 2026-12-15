@@ -35,3 +35,18 @@ test("Submit waits, saying why, while the version's expansion is built", () => {
 test('Submit is offered as before when nothing waits', () => {
   assert.deepEqual(getSubmit(null), [false, null])
 })
+
+const getCancel = releaseWait => {
+  const html = renderToStaticMarkup(createElement(ThemeProvider, {theme},
+    createElement(ReleaseVersion, {open: true, onClose: () => {}, onSubmit: () => {}, repo: V2, releaseWait})))
+    .replace(/<style[^>]*>.*?<\/style>/g, '')
+  const at = html.indexOf('>Cancel<')
+  if (at === -1) return null
+  const beforeLabel = html.slice(0, at)
+  return {disabled: /Mui-disabled/.test(beforeLabel.slice(beforeLabel.lastIndexOf('<div'))), beforeSubmit: at < html.indexOf('>Submit<')}
+}
+
+test('Cancel sits beside Submit, and stays offered while Submit waits', () => {
+  assert.deepEqual(getCancel(null), {disabled: false, beforeSubmit: true})
+  assert.deepEqual(getCancel(WAIT), {disabled: false, beforeSubmit: true})
+})

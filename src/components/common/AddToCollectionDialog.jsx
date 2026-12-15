@@ -22,7 +22,7 @@ import RepoChip from '../repos/RepoChip'
 import RepoTooltip from '../repos/RepoTooltip'
 import ReferenceOutcomes from './ReferenceOutcomes'
 import { getAddReferencesOutcome } from './referenceResults'
-import { getAddOutcomes, formatAddSummary, getAddDetail } from './referenceOutcomeUtils'
+import { getAddOutcomes, formatAddSummary, getAddDetail, getAddActions } from './referenceOutcomeUtils'
 import { showNotice } from './LimitNotice'
 import { LockTooltip, useNoticeLocks } from './NoticeLocks'
 import { useResourceNoticeLookup } from './useNotices'
@@ -169,6 +169,7 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
 
   const isPending = results === 'pending'
   const done = results !== null
+  const actions = getAddActions({ done, error })
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
@@ -296,7 +297,12 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
         )}
       </DialogContent>
       <DialogActions sx={{ pt: 2, px: 0 }}>
-        {!done && (
+        {actions.includes('close') && (
+          <Button variant={done ? 'contained' : 'text'} onClick={onClose} sx={{ textTransform: 'none' }}>
+            {t('common.close')}
+          </Button>
+        )}
+        {actions.includes('add') && (
           <LockTooltip title={addLock} placement='top' display='inline-block'>
             <Button
               variant="contained"
