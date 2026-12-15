@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 const i18next = (await import('i18next')).default
 const {
   ADD_OUTCOMES, TRANSFORM_OUTCOMES, getAddOutcomeKey, getAddOutcomes, groupOutcomes, formatAddSummary,
-  formatTransformSummary, getAddDetail, describeError,
+  formatTransformSummary, getAddDetail, describeError, getAddActions,
 } = await import('../referenceOutcomeUtils.js')
 
 const LOCALES = ['en', 'es', 'pt-BR', 'zh']
@@ -116,4 +116,10 @@ test('the Transform confirmation speaks of versioned references, not pinned ones
     const t = await translator(locale)
     assert.ok(!/pinned|fijad|fixad|固定/.test(t('reference.transform_confirm_body')), locale)
   }
+})
+
+test('getAddActions: Add before the request, Close beside Add after an error, Close alone once results show', () => {
+  assert.deepEqual(getAddActions({ done: false, error: null }), ['add'])
+  assert.deepEqual(getAddActions({ done: false, error: 'Something went wrong' }), ['close', 'add'])
+  assert.deepEqual(getAddActions({ done: true, error: null }), ['close'])
 })

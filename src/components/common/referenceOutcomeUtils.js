@@ -121,3 +121,9 @@ export const describeError = message => {
   const lines = errorEntries(message).map(entry => (typeof entry === 'string' ? entry : entry?.description)).filter(Boolean)
   return lines.length ? lines.join('\n') : null
 }
+
+export const getAddActions = ({ done, error }) => {
+  if (done) return ['close']
+  if (error) return ['close', 'add']
+  return ['add']
+}
