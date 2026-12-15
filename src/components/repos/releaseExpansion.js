@@ -1,6 +1,6 @@
 // A new expansion of HEAD made for newer releases. When an expansion is evaluated, its unversioned references resolve to
-// repo versions (normally each source's latest released version), and version locking keeps them there. When a source
-// releases a newer version, the default expansion doesn't change: a new expansion of HEAD with the default's
+// repo versions (normally each source's latest released version), which stay as they are until it's evaluated again.
+// When a source releases a newer version, the default expansion doesn't change: a new expansion of HEAD with the default's
 // parameters resolves them to the latest released versions, is compared with the default, and can be set as default.
 // It's an ordinary expansion, listed with HEAD's others; nothing deletes it by itself.
 import isEqual from 'lodash/isEqual'

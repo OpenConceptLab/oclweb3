@@ -1116,8 +1116,8 @@
       "reason_inconsistent_resolution_other": "{{count}} repositórios resolveram para versões sem nenhuma versão em comum",
       "reason_duplicate_repo_versions_one": "{{count}} repositório está registrado em mais de uma versão",
       "reason_duplicate_repo_versions_other": "{{count}} repositórios estão registrados em mais de uma versão",
-      "reason_locked_version_deleted_one": "{{count}} versão de repositório bloqueada foi excluída",
-      "reason_locked_version_deleted_other": "{{count}} versões de repositório bloqueadas foram excluídas",
+      "reason_locked_version_deleted_one": "{{count}} versão de repositório que esta expansão usava foi excluída",
+      "reason_locked_version_deleted_other": "{{count}} versões de repositório que esta expansão usava foram excluídas",
       "reason_resource_versioned_references_one": "{{count}} referência nomeia uma versão específica de conceito ou mapeamento",
       "reason_resource_versioned_references_other": "{{count}} referências nomeiam uma versão específica de conceito ou mapeamento",
       "reason_unresolved_references_one": "{{count}} referência não pôde ser resolvida",
@@ -1146,7 +1146,7 @@
       "description_unknown": "O OCL informou um estado de saúde que esta página ainda não descreve.",
       "reason_inconsistent_resolution_many": "{{count}} repositórios resolveram para versões sem nenhuma versão em comum",
       "reason_duplicate_repo_versions_many": "{{count}} repositórios estão registrados em mais de uma versão",
-      "reason_locked_version_deleted_many": "{{count}} versões de repositório bloqueadas foram excluídas",
+      "reason_locked_version_deleted_many": "{{count}} versões de repositório que esta expansão usava foram excluídas",
       "reason_resource_versioned_references_many": "{{count}} referências nomeiam uma versão específica de conceito ou mapeamento",
       "reason_unresolved_references_many": "{{count}} referências não puderam ser resolvidas",
       "reason_value_set_without_expansion_many": "{{count}} referências apontam para uma versão de conjunto de valores sem expansão",
@@ -1169,11 +1169,11 @@
     "more_repo_versions_many": "+{{count}} mais",
     "more_repo_versions_other": "+{{count}} mais",
     "repo_version_kind": {
-      "explicit_statement": "Uma referência com versão fixa esta expansão em {{repo}} {{version}}.",
+      "explicit_statement": "Uma referência com versão fixa {{repo}} {{version}}.",
       "explicit_line": "Novas publicações de {{repo}} não a mudam.",
       "evaluated_statement": "As referências sem versão foram resolvidas para {{repo}} {{version}}.",
       "evaluated_line": "Uma nova expansão as avalia de novo, com a última versão publicada de {{repo}}.",
-      "both_statement": "Uma referência com versão fixa esta expansão em {{repo}} {{version}}.",
+      "both_statement": "Uma referência com versão fixa {{repo}} {{version}}.",
       "both_line": "As referências sem versão a {{repo}} também foram resolvidas para ela.",
       "open": "Abrir {{repo}} {{version}}",
       "evaluated_named_line": "Os parâmetros da expansão a nomeiam, então uma nova expansão com os mesmos parâmetros a usa de novo."
@@ -1368,6 +1368,10 @@
           "label": "As mesmas versões de repositório",
           "line": "As referências sem versão são resolvidas para as versões de repositório que ela usou, indicadas abaixo."
         },
+        "head": {
+          "label": "Igual ao HEAD",
+          "line": "Os parâmetros da expansão padrão do HEAD. O OCL acrescenta as versões de repositório que ela usou. Um parâmetro que você mudar substitui o do HEAD."
+        },
         "same": {
           "label": "Os mesmos parâmetros",
           "line": "Uma cópia dos seus parâmetros, para mudar o que precisar."
@@ -1407,7 +1411,8 @@
       "date_invalid": "Use AAAA, AAAA-MM ou AAAA-MM-DD.",
       "id_invalid": "Use apenas letras, dígitos e - . _ @.",
       "checking_releases": "Um momento: o OCL está verificando se há publicações mais recentes.",
-      "waits_for_expansions": "Um momento: as expansões desta versão estão sendo lidas."
+      "waits_for_expansions": "Um momento: as expansões desta versão estão sendo lidas.",
+      "sent_title": "Enviado ao OCL"
     }
   },
   "org": {

@@ -7,10 +7,29 @@ import { getReleaseName, getUniqueMnemonic } from './releaseExpansion.js'
 // - latest: the base expansion's parameters with no repo versions named, so each unversioned reference resolves to the
 //   latest released version of its repo;
 // - match: the base expansion's parameters, naming the repo versions its unversioned references resolved to;
-// - same: the base expansion's parameters as they are ("Create similar").
+// - same: the base expansion's parameters as they are ("Create similar");
+// - head: only from HEAD's default expansion, once the API takes `parameters_from` (oclapi2#1187): HEAD's default
+//   expansion's parameters, and the API adds the repo versions and value set versions that expansion used. It replaces
+//   match there, since the client can't name a value set's version or a wildcard's pick.
 // Without a base expansion there's only latest, from no parameters.
-export const LATEST = 'latest', MATCH = 'match', SAME = 'same'
+export const LATEST = 'latest', MATCH = 'match', SAME = 'same', HEAD = 'head'
 export const PRESETS = [LATEST, MATCH, SAME]
+
+// What the API's create takes, to ask for HEAD's default expansion's parameters and pins
+export const PARAMETERS_FROM_HEAD = 'HEAD'
+
+// Whether the API takes `parameters_from` (oclapi2#1187, not released yet). An API that doesn't would ignore it and
+// create an expansion without HEAD's parameters, so nothing is sent until the deployment says it's there: the
+// `EXPANSION_PARAMETERS_FROM_HEAD` toggle of the API's toggles, or the page's window.EXPANSION_PARAMETERS_FROM_HEAD
+// set to true. Without it the screen names the repo versions itself, as match does.
+export const supportsParametersFrom = toggles => {
+  const flag = typeof window !== 'undefined' ? window.EXPANSION_PARAMETERS_FROM_HEAD : undefined
+  return [toggles?.EXPANSION_PARAMETERS_FROM_HEAD, flag].some(value => [true, 'true'].includes(value))
+}
+
+// HEAD's default expansion
+export const isHeadDefault = expansion => Boolean(expansion?.default) &&
+  (expansion.collection_version === 'HEAD' || String(expansion.url || '').includes('/HEAD/expansions/'))
 
 // The parameters OCL applies when it evaluates the references, in the screen's order: the others an expansion stores
 // are accepted and ignored, so the screen doesn't show them, and a create sends them only as the base expansion has them.
@@ -59,11 +78,17 @@ export const getPresetParameters = (preset, base) => {
   if(!base) return { fields: toFields({}), hidden: {} }
   if(preset === LATEST) return { fields: toFields({ ...stored, [SYSTEM_VERSION]: '' }), hidden }
   if(preset === MATCH) return { fields: toFields({ ...stored, [SYSTEM_VERSION]: getResolvedPins(base).join(',') }), hidden }
+  // head: the API adds what it pins, so what's shown is HEAD's default's parameters, and none of them go as hidden
+  if(preset === HEAD) return { fields: toFields(stored), hidden: {} }
   return { fields: toFields(stored), hidden }
 }
 
-// The presets the screen offers: all three with a base expansion, else latest only
-export const getPresets = base => base ? PRESETS : [LATEST]
+// The presets the screen offers: all three with a base expansion, else latest only. From HEAD's default, same as HEAD
+// takes the place of match once the API takes parameters_from (`sameAsHead`).
+export const getPresets = (base, { sameAsHead = false } = {}) => {
+  if(!base) return [LATEST]
+  return sameAsHead && isHeadDefault(base) ? [LATEST, HEAD, SAME] : PRESETS
+}
 
 // An ID none of the version's expansions has, from the preset: the release when there's one newer release, else the
 // base expansion's ID, else the day's date
@@ -74,10 +99,31 @@ export const getSuggestedID = ({ preset, base, releases = [], expansions = [], t
   return getUniqueMnemonic(base?.mnemonic || `expansion-${day}`, expansions)
 }
 
+// Whether a parameter is as the preset sets it
+const isFieldUnchanged = (name, fields, presetFields) => {
+  if(BOOLEAN_PARAMETERS.includes(name)) return Boolean(fields?.[name]) === Boolean(presetFields[name])
+  return getEntries(fields?.[name]).join('\n') === getEntries(presetFields[name]).join('\n')
+}
+
 // What a create sends: the ID, the canonical URL when there's one, and the parameters: the shown ones that are set (a
 // list as the API takes it, comma-separated), then the hidden ones as the base has them
-export const getCreatePayload = ({ mnemonic, canonicalURL, fields = {}, hidden = {} }) => {
+export const getCreatePayload = ({ mnemonic, canonicalURL, fields = {}, hidden = {}, preset, base }) => {
   const parameters = { ...hidden }
+  // same as HEAD: `parameters_from` and only the parameters changed from HEAD's default's; the API merges them over the
+  // parameters and pins it takes from HEAD, so a parameter sent replaces HEAD's whole (a cleared one is sent empty)
+  if(preset === HEAD) {
+    const { fields: from } = getPresetParameters(HEAD, base)
+    SHOWN_PARAMETERS.filter(name => !isFieldUnchanged(name, fields, from)).forEach(name => {
+      parameters[name] = BOOLEAN_PARAMETERS.includes(name) ? Boolean(fields[name]) :
+        ([SYSTEM_VERSION, 'exclude-system', 'date'].includes(name) ? getEntries(fields[name]).join(',') : String(fields[name] ?? '').trim())
+    })
+    return {
+      mnemonic: String(mnemonic || '').trim(),
+      ...(String(canonicalURL || '').trim() ? { canonical_url: String(canonicalURL).trim() } : {}),
+      parameters_from: PARAMETERS_FROM_HEAD,
+      parameters,
+    }
+  }
   SHOWN_PARAMETERS.forEach(name => {
     const value = fields[name]
     if(BOOLEAN_PARAMETERS.includes(name)) {
@@ -99,10 +145,7 @@ export const getCreatePayload = ({ mnemonic, canonicalURL, fields = {}, hidden =
 // Whether the fields are still what the preset set: once they aren't, the screen says the preset was changed
 export const isPresetUnchanged = (preset, base, fields) => {
   const { fields: presetFields } = getPresetParameters(preset, base)
-  return SHOWN_PARAMETERS.every(name => {
-    if(BOOLEAN_PARAMETERS.includes(name)) return Boolean(fields?.[name]) === Boolean(presetFields[name])
-    return getEntries(fields?.[name]).join('\n') === getEntries(presetFields[name]).join('\n')
-  })
+  return SHOWN_PARAMETERS.every(name => isFieldUnchanged(name, fields, presetFields))
 }
 
 // The repo versions system-version names, as chips can show them: {url, repo, version}; an entry that isn't a repo

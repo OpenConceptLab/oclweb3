@@ -644,11 +644,11 @@ const CollectionVersionsTab = ({
   };
   // A new expansion of HEAD from its default, with the latest released versions and no repo version named, while there's
   // news of newer releases: it's the new expansion for newer releases (useReleaseExpansion), compared with the default
-  // and set as default through its checks, one at a time (getReleaseWait says why it waits). Any other is a plain create.
+  // and set as default through its checks, one at a time (getReleaseCreateWait says why it waits). Any other is a plain create.
   const isReleaseChoice = ({ base, preset, pinned }) => isReleaseCreate({
     isHead: isHeadVersion(newExpansionState.version), base, headDefault, preset, pinned, release
   });
-  const getReleaseWait = choice => {
+  const getReleaseCreateWait = choice => {
     // whether there's news isn't known until HEAD's default's newer releases are read: it waits for them
     const isHead = isHeadVersion(newExpansionState.version);
     if (headDefault && repoUpdatesByExpansion[headDefault.url] === undefined && isLatestFromHeadDefault({ ...choice, isHead, headDefault }))
@@ -1358,7 +1358,7 @@ const CollectionVersionsTab = ({
           start={newExpansionState.start}
           releases={release.news?.releases || []}
           onCreate={(payload, choice) => (isReleaseChoice(choice) ? release.create(payload) : undefined)}
-          getWait={getReleaseWait}
+          getWait={getReleaseCreateWait}
           onCreated={() => {
             refreshSelectedExpansions(newExpansionState.version);
             onDataChange?.();

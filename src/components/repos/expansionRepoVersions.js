@@ -100,7 +100,7 @@ export const getRepoFromURL = (url, version) => {
 }
 
 // A repo version's kind, in OCL's words: 'explicit' (a reference names it), 'evaluated' (unversioned references resolved
-// to it, and version locking keeps them there: the locked repo version), or 'both'
+// to it, and a rebuild keeps them there), or 'both'
 export const getRepoVersionKind = item => {
   if(item?.explicit && item?.evaluated) return 'both'
   return item?.explicit ? 'explicit' : 'evaluated'

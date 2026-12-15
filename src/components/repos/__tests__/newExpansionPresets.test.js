@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 const {
-  LATEST, MATCH, SAME, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getPresets, getResolvedPins, getSuggestedID,
-  isPresetUnchanged, isReleaseCreate, isValidDate, isValidID,
+  HEAD, LATEST, MATCH, SAME, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getPresets, getResolvedPins, getSuggestedID,
+  isHeadDefault, isPresetUnchanged, isReleaseCreate, isValidDate, isValidID, supportsParametersFrom,
 } = loadModule('components/repos/newExpansionPresets')
 
 const CIEL_10 = '/orgs/CIEL/sources/CIEL/2026-10/'
@@ -91,4 +91,37 @@ test('second review: stored keys as the API reads them, real days, and IDs the A
   assert.equal(isValidDate('2026-02-28T10:00:00Z'), true)
   assert.equal(isValidID('my expansion'), false)
   assert.equal(isValidID('CIEL-2026-11_v.2@x'), true)
+})
+
+test('same as HEAD: only from HEAD\'s default, only once the API takes parameters_from, and it sends only what changed', () => {
+  const headBase = {...BASE, collection_version: 'HEAD'}
+  const other = {...BASE, url: '/orgs/O/collections/C/v1/expansions/e/', collection_version: 'v1', default: true}
+  assert.equal(isHeadDefault(headBase), true)
+  assert.equal(isHeadDefault({...headBase, default: false}), false)
+  assert.equal(isHeadDefault(other), false)
+  // without the API's support the presets are as before; with it, same as HEAD takes match's place
+  assert.deepEqual(getPresets(headBase), [LATEST, MATCH, SAME])
+  assert.deepEqual(getPresets(headBase, {sameAsHead: true}), [LATEST, HEAD, SAME])
+  assert.deepEqual(getPresets(other, {sameAsHead: true}), [LATEST, MATCH, SAME])
+  assert.deepEqual(getPresets(null, {sameAsHead: true}), [LATEST])
+  // it shows HEAD's default's parameters as stored; the API adds the pins, so nothing goes as hidden
+  const {fields, hidden} = getPresetParameters(HEAD, headBase)
+  assert.equal(fields['system-version'], CIEL_10)
+  assert.deepEqual(hidden, {})
+  // unchanged: parameters_from and no parameters of its own
+  assert.deepEqual(getCreatePayload({mnemonic: 'x', fields, hidden, preset: HEAD, base: headBase}),
+    {mnemonic: 'x', parameters_from: 'HEAD', parameters: {}})
+  // changed: a parameter sent replaces HEAD's, a cleared one goes empty
+  assert.deepEqual(getCreatePayload({mnemonic: 'x', canonicalURL: 'http://x/vs', fields: {...fields, filter: 'urine', activeOnly: false}, hidden, preset: HEAD, base: headBase}),
+    {mnemonic: 'x', canonical_url: 'http://x/vs', parameters_from: 'HEAD', parameters: {filter: 'urine', activeOnly: false}})
+  assert.equal(isPresetUnchanged(HEAD, headBase, fields), true)
+  // any other preset never sends parameters_from
+  assert.equal('parameters_from' in getCreatePayload({mnemonic: 'x', fields, hidden, preset: MATCH, base: headBase}), false)
+})
+
+test('nothing is sent as parameters_from until the deployment says the API takes it', () => {
+  assert.equal(supportsParametersFrom({}), false)
+  assert.equal(supportsParametersFrom(undefined), false)
+  assert.equal(supportsParametersFrom({EXPANSION_PARAMETERS_FROM_HEAD: false}), false)
+  assert.equal(supportsParametersFrom({EXPANSION_PARAMETERS_FROM_HEAD: true}), true)
 })

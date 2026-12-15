@@ -17,7 +17,7 @@ import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 import { useResourceNoticeLookup } from '../common/useNotices'
 import {
   LATEST, SYSTEM_VERSION, getCreatePayload, getEntries, getPresetParameters, getPresets, getSuggestedID, isPresetUnchanged,
-  isValidDate, isValidID,
+  isValidDate, isValidID, supportsParametersFrom,
 } from './newExpansionPresets'
 
 // The New Expansion screen: where every "New Expansion…" leads (the versions tab's menus, a chip's news, a mark's
@@ -44,9 +44,9 @@ const getVersionEndpoint = version => {
   return version?.version === 'HEAD' ? `${dropVersion(versionURL)}HEAD/` : versionURL
 }
 
-const getStartState = ({ start, expansions, releases }) => {
+const getStartState = ({ start, expansions, releases, sameAsHead }) => {
   const base = start?.base || null
-  const preset = getPresets(base).includes(start?.preset) ? start.preset : LATEST
+  const preset = getPresets(base, { sameAsHead }).includes(start?.preset) ? start.preset : LATEST
   const { fields, hidden } = getPresetParameters(preset, base)
   return {
     base, preset, fields, hidden, canonicalURL: preset === LATEST ? '' : (base?.canonical_url || ''),
@@ -78,9 +78,11 @@ const NewExpansion = ({
   open, onClose, version, versionLabel, line, expansions = [], start, releases = [], onCreate, getWait, submitLabel, onCreated,
 }) => {
   const { t } = useTranslation()
-  const { setAlert } = React.useContext(OperationsContext) || {}
+  const { setAlert, toggles } = React.useContext(OperationsContext) || {}
+  // the API takes parameters_from (oclapi2#1187)
+  const sameAsHead = supportsParametersFrom(toggles)
   const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'))
-  const [state, setState] = React.useState(() => getStartState({ start, expansions, releases }))
+  const [state, setState] = React.useState(() => getStartState({ start, expansions, releases, sameAsHead }))
   const { base, preset, fields, hidden, canonicalURL, mnemonic, error, dateError, saving } = state
   // each opening is a session: a create answers only the session that sent it
   const session = React.useRef(0)
@@ -89,7 +91,7 @@ const NewExpansion = ({
   React.useEffect(() => {
     if(open) {
       session.current += 1
-      setState(getStartState({ start, expansions, releases }))
+      setState(getStartState({ start, expansions, releases, sameAsHead }))
     }
   }, [open])
 
@@ -100,6 +102,8 @@ const NewExpansion = ({
   const createLock = useNoticeLocks(destination.notices)('editExpansions')
 
   const choosePreset = (nextPreset, nextBase = base) => setState(prev => {
+    // a preset the other expansion doesn't offer (same as HEAD) gives way to the latest released versions
+    if(!getPresets(nextBase, { sameAsHead }).includes(nextPreset)) nextPreset = LATEST
     const next = getPresetParameters(nextPreset, nextBase)
     return {
       ...prev, base: nextBase, preset: nextPreset, fields: next.fields, hidden: next.hidden,
@@ -112,7 +116,7 @@ const NewExpansion = ({
   // what the caller needs to know of the choice: where it starts, and whether it names repo versions
   const choice = { base, preset, pinned: getEntries(fields[SYSTEM_VERSION]).length > 0 }
 
-  const presets = getPresets(base)
+  const presets = getPresets(base, { sameAsHead })
   const changed = !isPresetUnchanged(preset, base, fields)
   const waitReason = getWait?.(choice) || (destination.pending ? t('repo.new_expansion_screen.checking') : null)
   const disabled = saving || Boolean(waitReason) || Boolean(createLock)
@@ -122,7 +126,7 @@ const NewExpansion = ({
     event.preventDefault()
     event.stopPropagation()
     if(disabled) return
-    const payload = getCreatePayload({ mnemonic, canonicalURL, fields, hidden })
+    const payload = getCreatePayload({ mnemonic, canonicalURL, fields, hidden, preset, base })
     if(!payload.mnemonic) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_required') }))
     if(!isValidID(payload.mnemonic)) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_invalid') }))
     if(!isValidDate(fields.date)) return setState(prev => ({ ...prev, dateError: t('repo.new_expansion_screen.date_invalid') }))
@@ -276,6 +280,17 @@ const NewExpansion = ({
               sx={fieldSx}
             />
           </Stack>
+          <Typography component='h3' sx={{ ...sectionSx, mt: 2 }}>{t('repo.new_expansion_screen.sent_title')}</Typography>
+          <Box
+            component='pre'
+            data-testid='new-expansion-sent'
+            sx={{
+              m: 0, p: 1.25, borderRadius: '8px', backgroundColor: 'surface.n96', fontSize: '12px', lineHeight: 1.45,
+              fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all', color: 'surface.dark',
+            }}
+          >
+            {JSON.stringify(getCreatePayload({ mnemonic, canonicalURL, fields, hidden, preset, base }), null, 2)}
+          </Box>
         </Box>
 
         <Box sx={{ px: { xs: 2, sm: 3 }, pt: 1.5, pb: { xs: 2, sm: 3 }, borderTop: isPhone ? '1px solid' : 0, borderColor: 'surface.nv80' }}>

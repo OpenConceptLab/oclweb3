@@ -1123,8 +1123,8 @@
       "reason_inconsistent_resolution_other": "{{count}} repositories resolved to versions with no single version in common",
       "reason_duplicate_repo_versions_one": "{{count}} repository is recorded at more than one version",
       "reason_duplicate_repo_versions_other": "{{count}} repositories are recorded at more than one version",
-      "reason_locked_version_deleted_one": "{{count}} locked repository version was deleted",
-      "reason_locked_version_deleted_other": "{{count}} locked repository versions were deleted",
+      "reason_locked_version_deleted_one": "{{count}} repository version this expansion used was deleted",
+      "reason_locked_version_deleted_other": "{{count}} repository versions this expansion used were deleted",
       "reason_resource_versioned_references_one": "{{count}} reference names a specific concept or mapping version",
       "reason_resource_versioned_references_other": "{{count}} references name a specific concept or mapping version",
       "reason_unresolved_references_one": "{{count}} reference couldn't be resolved",
@@ -1161,11 +1161,11 @@
     "more_repo_versions_one": "+{{count}} more",
     "more_repo_versions_other": "+{{count}} more",
     "repo_version_kind": {
-      "explicit_statement": "A versioned reference locks this expansion to {{repo}} {{version}}.",
+      "explicit_statement": "A versioned reference pins {{repo}} {{version}}.",
       "explicit_line": "New releases of {{repo}} don't change it.",
       "evaluated_statement": "Unversioned references resolved to {{repo}} {{version}}.",
       "evaluated_line": "A new expansion evaluates them again, against the latest released version of {{repo}}.",
-      "both_statement": "A versioned reference locks this expansion to {{repo}} {{version}}.",
+      "both_statement": "A versioned reference pins {{repo}} {{version}}.",
       "both_line": "Unversioned references to {{repo}} resolved to it too.",
       "open": "Open {{repo}} {{version}}",
       "evaluated_named_line": "The expansion's parameters name it, so a new expansion with the same parameters uses it again."
@@ -1338,6 +1338,10 @@
           "label": "Same repo versions",
           "line": "Unversioned references resolve to the repo versions it used, named below."
         },
+        "head": {
+          "label": "Same as HEAD",
+          "line": "HEAD's default expansion's parameters. OCL adds the repo versions it used. A parameter you change replaces HEAD's."
+        },
         "same": {
           "label": "Same parameters",
           "line": "A copy of its parameters, to change as you need."
@@ -1377,7 +1381,8 @@
       "date_invalid": "Use YYYY, YYYY-MM or YYYY-MM-DD.",
       "id_invalid": "Use letters, digits and - . _ @ only.",
       "checking_releases": "One moment: OCL is checking for newer releases.",
-      "waits_for_expansions": "One moment: this version's expansions are being read."
+      "waits_for_expansions": "One moment: this version's expansions are being read.",
+      "sent_title": "Sent to OCL"
     }
   },
   "org": {

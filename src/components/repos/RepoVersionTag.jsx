@@ -11,10 +11,11 @@ import InfoTip from '../common/InfoTip'
 import { getRepoVersionKind } from './expansionRepoVersions'
 
 // A repo version an expansion uses, as TBv3's repo chip (BaseEntityChip, small), with two things inside its border
-// (Jonathan's chip 2, Dec 11: the chip says how the collection is authored, not OCL's version locking):
+// (Jonathan's chip 2, Dec 11: the chip says how the collection is authored; Dec 15: an expansion is made from its
+// parameters, and nothing says OCL locks it):
 // - its kind, as the chip's icon (getRepoVersionKind): an explicit repo version (a versioned reference names it, so
-//   the expansion is locked to it) has the lock; an evaluated one (unversioned references resolved to it, and resolve
-//   again in a new expansion) has TBv3's "evaluated" icon, never the lock;
+//   the reference pins it) has the lock icon he chose; an evaluated one (unversioned references resolved to it, and
+//   resolve again in a new expansion) has TBv3's "evaluated" icon;
 // - `news`, that a new release of its repo is available, as the "!" new-release badge at its end.
 // Its words are in its InfoTip: the news when there's some ({statement, line, action}), else what its kind means. The
 // chip links to its repo version, so on a phone, where a tap opens the words, they lead there too.
