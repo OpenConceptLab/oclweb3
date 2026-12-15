@@ -50,27 +50,44 @@ const toFields = (parameters = {}) => Object.fromEntries(SHOWN_PARAMETERS.map(na
 }))
 
 // Whether a copy also names the repo versions the expansion's unversioned references resolved to (its evaluated source
-// versions) in system-version, unless it already names some, so the copy has the same members as the expansion and not
-// the latest released versions. One switch: false copies the stored parameters alone. A copy opened to move to newer
-// releases (the news, a mark's New Expansion…) passes `resolved: false`: naming the old versions would keep it from moving.
+// versions) in system-version, for each repo it doesn't already name, so the copy has the same members as the expansion
+// and not the latest released versions. One switch: false copies the stored parameters alone. A copy opened to move to
+// newer releases (the news, a mark's New Expansion…) passes `resolved: false`: naming the old versions would keep it from
+// moving. A repo version only a versioned reference names isn't among the evaluated ones, so it gets no entry.
 export const COPY_FILLS_RESOLVED_VERSIONS = true
 
-// OCL names a source evaluated at HEAD by its bare URL (version 'HEAD'), which system-version would read as the latest
-// release: HEAD is named with /HEAD/. A collection version (a value set) isn't named: system-version doesn't reach one.
-const getPinURL = version => {
+// A system-version entry as FHIR writes it, canonical|version, when OCL's API reads it so (oclapi2 splits an entry at "|"
+// and resolves the canonical URL); else the repo version's own URL. A source evaluated at HEAD is named with its version,
+// HEAD, or /HEAD/ (OCL gives HEAD's bare URL, which would read as the latest release). A collection version (a value set)
+// isn't named: system-version doesn't reach one.
+const getPin = version => {
   const url = version?.version_url
   if(!url || String(url).includes('/collections/')) return null
+  if(version.canonical_url && version.version) return `${version.canonical_url}|${version.version}`
   if(version.version !== 'HEAD' || /\/HEAD\/?$/.test(url)) return url
   return `${url.replace(/\/+$/, '')}/HEAD/`
 }
-export const getResolvedPins = expansion => [...new Set((expansion?.evaluated_source_versions || []).map(getPinURL).filter(Boolean))]
+// Whether an entry already names a version's repo, by its canonical URL (with or without |version) or its URL
+const namesRepo = (entry, version) => {
+  const name = withoutSlash(String(entry).split('|')[0])
+  return Boolean(name) && (name === withoutSlash(version.canonical_url) || name === withoutSlash(version.url) ||
+    name.startsWith(`${withoutSlash(version.url)}/`))
+}
+// The entries of a copy's system-version: those the expansion names, then one per repo it doesn't name
+export const getCopiedSystemVersions = (expansion, stored) => {
+  const named = getEntries(stored)
+  const added = (expansion?.evaluated_source_versions || [])
+    .filter(version => !named.some(entry => namesRepo(entry, version)))
+    .map(getPin).filter(Boolean)
+  return [...named, ...new Set(added)]
+}
 
 // The parameters a preset starts from, as the screen shows them, with `hidden`: the stored parameters the screen
 // doesn't show, sent as they are. None starts from no parameters; a copy from the expansion's.
 export const getPresetParameters = (preset, base, { resolved = true } = {}) => {
   if(preset !== COPY || !base) return { fields: toFields({}), hidden: {} }
   const stored = base.parameters && typeof base.parameters === 'object' ? normalize(base.parameters) : {}
-  if(COPY_FILLS_RESOLVED_VERSIONS && resolved && !getEntries(stored[SYSTEM_VERSION]).length) stored[SYSTEM_VERSION] = getResolvedPins(base).join(',')
+  if(COPY_FILLS_RESOLVED_VERSIONS && resolved) stored[SYSTEM_VERSION] = getCopiedSystemVersions(base, stored[SYSTEM_VERSION]).join(',')
   return { fields: toFields(stored), hidden: Object.fromEntries(Object.entries(stored).filter(([name]) => !SHOWN_PARAMETERS.includes(name))) }
 }
 
@@ -80,7 +97,7 @@ export const getSuggestedID = ({ preset, base, releases = [], expansions = [], t
   const day = today.toISOString().slice(0, 10)
   // named for the release only when the copy names no repo version: with one, it doesn't move to the release
   const pinned = getEntries(normalize(base?.parameters)[SYSTEM_VERSION]).length > 0 ||
-    (COPY_FILLS_RESOLVED_VERSIONS && resolved && getResolvedPins(base).length > 0)
+    (COPY_FILLS_RESOLVED_VERSIONS && resolved && getCopiedSystemVersions(base, '').length > 0)
   if(preset === COPY && releases.length === 1 && isHeadDefault(base) && !pinned) return getUniqueMnemonic(getReleaseName(releases[0]), expansions)
   return getUniqueMnemonic(preset === COPY && base?.mnemonic ? base.mnemonic : `expansion-${day}`, expansions)
 }
