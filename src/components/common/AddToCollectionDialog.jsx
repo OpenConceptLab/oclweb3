@@ -309,6 +309,11 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
             </Button>
           </LockTooltip>
         )}
+        {done && (
+          <Button variant="contained" onClick={onClose} sx={{ textTransform: 'none' }}>
+            {t('common.close')}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );
