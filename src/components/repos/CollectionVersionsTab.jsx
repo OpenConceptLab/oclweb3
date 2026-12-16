@@ -59,7 +59,7 @@ import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionsUnderVersions from './ExpansionsUnderVersions';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import {
-  ComparisonChip, MarkChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionLabel, getWaitReason, sayPhrase
+  BuildFailedChip, ComparisonChip, MarkChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionLabel, getWaitReason, sayPhrase
 } from './ExpansionChips';
 import { createBuildReadGuard, findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, isDefaultBuildFailed } from './defaultExpansion';
 import { getDefaultExpansionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
@@ -1045,6 +1045,15 @@ const CollectionVersionsTab = ({
           healthStatus && getMarkWords(healthStatus, expansion, getMarkOptions(version)) &&
             <MarkChip key="mark" expansion={expansion} options={getMarkOptions(version)} actions={getMarkActions(version, expansion)} />,
           compared && <ComparisonChip key="comparison" release={release} />,
+          // a build that failed stays on its row; a comparison that didn't finish already says so, and a rebuild, or the
+          // Processed chip after one, is about the build that replaces it
+          !processingState && !(compared && release.phase === 'failed') && (
+            <BuildFailedChip
+              key="build-failed"
+              expansion={expansion}
+              onRebuild={hasAccess ? () => setRebuildExpansion({ ...expansion, __version: version }) : undefined}
+            />
+          ),
           processingState === 'processing' ?
             <ProcessingFlag key="processing" entity={stageVersion} processing /> :
             processingState && <ProcessingChip key="processing" processed={processingState === 'processed'} fading={processingState === 'processed'} />
@@ -1174,6 +1183,7 @@ const CollectionVersionsTab = ({
                   onSelectExpansion={expansion => setDetailsExpansion(expansion)}
                   onOpenExpansionMenu={(event, expansion) => openExpansionMenu(event, version, expansion)}
                   onRebuild={expansion => setRebuildExpansion({ ...expansion, __version: version })}
+                  canRebuild={hasAccess}
                   onCreateSimilar={expansion => {
                     GAService.recordActionEvent('Expansion', 'create_similar_expansion', expansion.mnemonic || expansion.url, { expansion: expansion.url });
                     setExpansionFormState({ open: true, version, copyFrom: expansion });

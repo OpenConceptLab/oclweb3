@@ -9,6 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import ProcessingChip from '../common/ProcessingChip';
+import { BuildFailedChip } from './ExpansionChips';
 import ProcessingFlag from './ProcessingFlag';
 import { isProcessing } from './processingStages';
 import { dropVersion, formatDate } from '../../common/utils';
@@ -77,7 +78,8 @@ const ExpansionRowListWithoutMarks = ({
   getRepoUpdates,
   onSelectExpansion,
   onOpenExpansionMenu,
-  onRebuild
+  onRebuild,
+  canRebuild
 }) => {
   const { t } = useTranslation();
 
@@ -158,6 +160,9 @@ const ExpansionRowListWithoutMarks = ({
                       <WarningIcon sx={{ width: 14, height: 14, color: 'error.main' }} />
                       <Typography sx={{ fontSize: '11px', color: 'error.main' }}>{t('repo.stale')}</Typography>
                     </Stack>
+                  )}
+                  {!processingState(expansion) && (
+                    <BuildFailedChip expansion={expansion} onRebuild={canRebuild ? () => onRebuild(expansion) : undefined} />
                   )}
                   {processingState(expansion) === 'processing' ? (
                     <ProcessingFlag entity={isProcessing(stageVersion) ? stageVersion : expansion} processing />

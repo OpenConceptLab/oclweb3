@@ -191,3 +191,31 @@ export const ComparisonChip = ({ release }) => {
     </InfoTip>
   )
 }
+
+// An expansion whose last build failed (its build_failed_at), for good rather than for the seconds the Processed chip
+// shows: the same words as a comparison that didn't finish, and Rebuild, which opens the rebuild confirmation
+// (`onRebuild`, left out for someone who can't edit). A finished build gets no chip: its counts are its "ready".
+export const getBuildFailedWords = (t, onRebuild) => ({
+  statement: t('repo.release_expansion.failed_statement'),
+  line: t('repo.release_expansion.build_failed_line'),
+  action: onRebuild ? { label: t('repo.rebuild'), onClick: onRebuild } : null,
+})
+
+export const BuildFailedChip = ({ expansion, onRebuild }) => {
+  const { t } = useTranslation()
+  if(!expansion?.build_failed_at) return null
+  return (
+    <InfoTip {...getBuildFailedWords(t, onRebuild)}>
+      <Chip
+        size='small'
+        variant='outlined'
+        color='warning'
+        icon={<FailedIcon sx={iconSx} />}
+        label={t('repo.release_expansion.failed')}
+        data-build-failed='true'
+        tabIndex={0}
+        sx={chipSx}
+      />
+    </InfoTip>
+  )
+}

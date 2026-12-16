@@ -845,6 +845,7 @@
       "failed": "No terminó",
       "failed_statement": "Esta expansión no terminó.",
       "failed_line": "Nada más cambió. Elimínela, o empiece de nuevo con Nueva expansión… en el menú ⋮ de la expansión predeterminada.",
+      "build_failed_line": "Su última compilación se detuvo antes de terminar. Reconstrúyala para intentarlo de nuevo.",
       "outcome_none": "Sin cambios",
       "outcome_minor": "Mismos códigos, cambios menores",
       "outcome_meaningful": "Mismos códigos, cambios importantes",
