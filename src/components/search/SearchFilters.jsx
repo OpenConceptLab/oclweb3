@@ -61,11 +61,9 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
       blacklisted = [...blacklisted, 'concept', 'conceptOwner', 'conceptOwnerType', 'conceptSource', 'expansion']
   }
 
-  let uiFilters = omit(omitBy(filters, isEmpty), blacklisted)
-  if(has(uiFilters, VERIFIED_FACET)) {
-    const verifiedValues = getVerifiedFacetValues(uiFilters[VERIFIED_FACET])
-    uiFilters = verifiedValues.length ? {...uiFilters, [VERIFIED_FACET]: verifiedValues} : omit(uiFilters, VERIFIED_FACET)
-  }
+  // Verified is rendered above every other group, so it stays out of the ordering and grouping below
+  const verifiedValues = getVerifiedFacetValues(filters?.[VERIFIED_FACET])
+  let uiFilters = omit(omitBy(filters, isEmpty), [...blacklisted, VERIFIED_FACET])
   if(isSourceChild)
     uiFilters = omit(uiFilters, ['expansion'])
   if(isObject(kwargs) && !kwargs.collection && isSourceChild && !isEmpty(uiFilters) && !isEmpty(uiFilters.collection)){
@@ -403,7 +401,7 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
   const isFixedConceptField = field => isConcept && ['conceptClass', 'datatype'].includes(field)
   const canUpdateDefaultFilters = nested && onSaveAsDefaultFilters && currentUserHasAccess()
   const topBarHeight = shouldShowActionBar ? 36 : 0
-  let totalFilters = {...propertyFacets, ...uiFilters}
+  let totalFilters = {...(verifiedValues.length ? {[VERIFIED_FACET]: verifiedValues} : {}), ...propertyFacets, ...uiFilters}
 
   return (
     <div className='col-xs-12 padding-0'>
@@ -484,6 +482,12 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
             </div>
         }
         {
+          verifiedValues.length > 0 &&
+            <List dense sx={{width: '100%', position: 'relative', padding: 0, display: 'inline-block'}}>
+              {getFilterList(verifiedValues, VERIFIED_FACET)}
+            </List>
+        }
+        {
           !isEmpty(propertyFacets) &&
             <List
               dense
@@ -530,9 +534,8 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
                     {t('repo.additional_metadata_filters_subheader')}
                   </ListSubheader>
               }
-              {has(uiFilters, VERIFIED_FACET) && getFilterList(uiFilters[VERIFIED_FACET], VERIFIED_FACET)}
               {retiredControl && getRetiredControl()}
-              {map(omit(uiFilters, VERIFIED_FACET), getFilterList)}
+              {map(uiFilters, getFilterList)}
             </List>
         }
       </div>
