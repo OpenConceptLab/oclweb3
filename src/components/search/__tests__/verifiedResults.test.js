@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { getVerifiedFacetCount, getVerifiedFacetValues, getVerifiedVersion, getVerifiedReposURL, isVerifiedResult } = await import('../verifiedResults.js')
+const { getVerifiedFacetCount, getVerifiedFacetValues, getVerifiedVersion, getVerifiedReposURL, isVerifiedConceptVersion, isVerifiedResult } = await import('../verifiedResults.js')
 
 test('the Verification filter offers only Verified', () => {
   assert.deepEqual(getVerifiedFacetValues([['false', 18, false], ['true', 1, false]]), [['true', 1, false]])
@@ -37,4 +37,13 @@ test('the verified count is the facet\'s Verified bucket, and unknown without th
   assert.equal(getVerifiedFacetCount({ verified: [['false', 19, false]] }), 0)
   assert.equal(getVerifiedFacetCount({ owner: [['WHO', 20, false]] }), null)
   assert.equal(getVerifiedFacetCount(undefined), null)
+})
+
+test('a concept row marks its version only when that version is the verified release', () => {
+  assert.equal(isVerifiedConceptVersion({ verified: true, latest_source_version: 'v1', verified_source_version: 'v1' }), true)
+  // in verified release v1 and in a newer version v2 that isn't released: the row shows v2
+  assert.equal(isVerifiedConceptVersion({ verified: true, latest_source_version: 'v2', verified_source_version: 'v1' }), false)
+  assert.equal(isVerifiedConceptVersion({ verified: true, latest_source_version: 'v1', verified_source_version: null }), false)
+  assert.equal(isVerifiedConceptVersion({ verified: true, latest_source_version: 'v1' }), false)
+  assert.equal(isVerifiedConceptVersion({}), false)
 })

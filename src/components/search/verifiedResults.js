@@ -24,3 +24,7 @@ export const isVerifiedResult = item => isTrue(item?.verified)
 
 // The version a repository result is verified for; null when it isn't
 export const getVerifiedVersion = item => (isVerifiedResult(item) && item.latest_released_version) || null
+
+// A concept row shows one version, the latest holding the concept, and the API names the verified release it's in:
+// the mark goes on the version only when they're the same one
+export const isVerifiedConceptVersion = item => Boolean(item?.verified_source_version) && item.verified_source_version === item.latest_source_version

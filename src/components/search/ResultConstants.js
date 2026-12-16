@@ -14,7 +14,7 @@ import RepoVersionButton from '../repos/RepoVersionButton';
 import RepoChip from '../repos/RepoChip';
 import RepoContentSummary from '../repos/RepoContentSummary';
 import VerifiedVersionLabel from './VerifiedVersionLabel';
-import { isVerifiedResult } from './verifiedResults';
+import { isVerifiedConceptVersion, isVerifiedResult } from './verifiedResults';
 import FromAndTargetSource from '../mappings/FromAndTargetSource'
 import ConceptCell from '../mappings/ConceptCell'
 import ReferenceChip from '../common/ReferenceChip';
@@ -64,7 +64,7 @@ export const ALL_COLUMNS = {
     {id: 'concept_class', labelKey: 'concept.concept_class', value: 'concept_class', sortOn: 'concept_class', className: 'searchable', sx: {whiteSpace: 'pre'}, property: true},
     {id: 'datatype', labelKey: 'concept.datatype', value: 'datatype', sortOn: 'datatype', className: 'searchable', property: true},
     {id: 'owner', labelKey: 'common.owner', value: 'owner', sortOn: 'owner', nested: false, renderer: item => (<span style={{display: 'flex', whiteSpace: 'nowrap'}}><OwnerIcon noTooltip ownerType={item.owner_type} fontSize='small' sx={{marginRight: '4px'}}/>{item.owner}</span>)},
-    {id: 'parent', labelKey: 'repo.repo', value: 'source', sortOn: 'source', nested: false, renderer: item => <RepoVersionButton repoType='Source' repo={item.source} version={isVerifiedResult(item) && sourceVersionOf(item) ? <VerifiedVersionLabel version={sourceVersionOf(item)} /> : sourceVersionOf(item)} vertical />},
+    {id: 'parent', labelKey: 'repo.repo', value: 'source', sortOn: 'source', nested: false, renderer: item => <RepoVersionButton repoType='Source' repo={item.source} version={isVerifiedConceptVersion(item) ? <VerifiedVersionLabel version={sourceVersionOf(item)} /> : sourceVersionOf(item)} vertical />},
   ],
   mappings: [
     {id: 'fromAndTargetSource', labelKey: 'mapping.fromAndTargetSource', sortable: false, className: 'searchable', sx: {width: '28%'}, renderer: item => <FromAndTargetSource mapping={item} />},
