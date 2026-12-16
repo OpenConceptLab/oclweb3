@@ -327,6 +327,7 @@
     "source_mappings": "Mapeos de la fuente",
     "concepts_with_answers_and_set_members": "Conceptos con sus respuestas y miembros de conjunto",
     "concepts_with_answers_and_set_members_help": "También abarca los mapeos, las respuestas, los miembros de conjunto y los conceptos hijos de cada concepto, en todos los niveles. Transformación queda marcada, como en la cascada compatible con OpenMRS, así que cada uno se añade como su propia referencia y volver a añadir un concepto solo trae lo nuevo.",
+    "concepts_with_answers_and_set_members_pinned_help": "También abarca los mapeos, las respuestas, los miembros de conjunto y los conceptos hijos de cada concepto, en todos los niveles. Transformación queda sin marcar porque hay una versión fijada: las referencias transformadas seguirían HEAD en lugar de esa versión.",
     "method": "Método",
     "mappings_and_target_concepts": "Mapeos y conceptos de destino",
     "map_types": "Tipos de mapeo",

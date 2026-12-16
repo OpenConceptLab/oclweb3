@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { getReferenceBasePath, getExpressionToSeed } from '../referenceExpression.js'
+import { getReferenceBasePath, getExpressionToSeed, isPinnedToRelease } from '../referenceExpression.js'
 
 const B = '/orgs/OCL/sources/B/'
 const path = (pinVersion, version, seedUrl = B) => getReferenceBasePath({ seedUrl, pinVersion, version, resourceType: 'concepts' })
@@ -27,4 +27,17 @@ test('a change of the path starts the field again', () => {
   assert.equal(getExpressionToSeed(`${B}concepts/`, path(false, '', '/orgs/OCL/sources/C/')), '/orgs/OCL/sources/C/concepts/')
   // leaving Expression mode forgets the path, so coming back starts the field again
   assert.equal(getExpressionToSeed(null, `${B}concepts/`), `${B}concepts/`)
+})
+
+test('an expression is pinned when it names a release of its source or collection, not HEAD', () => {
+  assert.equal(isPinnedToRelease(`${B}v1/concepts/123/`), true)
+  assert.equal(isPinnedToRelease(`${B}v1/mappings/`), true)
+  assert.equal(isPinnedToRelease('/orgs/OCL/collections/C/2024-01/concepts/9/'), true)
+  assert.equal(isPinnedToRelease('http://example.org/fhir/CodeSystem/x|1.0'), true)
+  assert.equal(isPinnedToRelease(`${B}concepts/123/`), false)
+  assert.equal(isPinnedToRelease(`${B}concepts/123/456/`), false)
+  assert.equal(isPinnedToRelease(`${B}HEAD/concepts/123/`), false)
+  assert.equal(isPinnedToRelease(`${B}`), false)
+  assert.equal(isPinnedToRelease('http://example.org/fhir/CodeSystem/x|'), false)
+  assert.equal(isPinnedToRelease(''), false)
 })

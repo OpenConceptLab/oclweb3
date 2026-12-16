@@ -461,6 +461,7 @@
     "source_mappings": "Source Mappings",
     "concepts_with_answers_and_set_members": "Concepts with their answers & set members",
     "concepts_with_answers_and_set_members_help": "Also covers each concept's mappings, answers, set members and child concepts, at every level. Transform is ticked, as in the OpenMRS-compatible cascade, so each one is added as its own reference and adding a concept again brings in only what's new.",
+    "concepts_with_answers_and_set_members_pinned_help": "Also covers each concept's mappings, answers, set members and child concepts, at every level. Transform is left unticked because a release is pinned: transformed references would follow HEAD instead of that release.",
     "method": "Method",
     "mappings_and_target_concepts": "Mappings and target concepts",
     "map_types": "Map Types",

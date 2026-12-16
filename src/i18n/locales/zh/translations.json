@@ -858,6 +858,7 @@
     "source_mappings": "源映射",
     "concepts_with_answers_and_set_members": "概念及其答案和集合成员",
     "concepts_with_answers_and_set_members_help": "还涵盖每个概念的映射、答案、集合成员和子概念，包括所有层级。与 OpenMRS 兼容级联一样会勾选“转换”，因此每一项都作为独立引用添加，再次添加概念时只会加入新增的内容。",
+    "concepts_with_answers_and_set_members_pinned_help": "还涵盖每个概念的映射、答案、集合成员和子概念，包括所有层级。由于已固定某个发布版本，“转换”保持未勾选：转换后的引用会跟随 HEAD，而不是该发布版本。",
     "method": "方法",
     "mappings_and_target_concepts": "映射和目标概念",
     "map_types": "映射类型",

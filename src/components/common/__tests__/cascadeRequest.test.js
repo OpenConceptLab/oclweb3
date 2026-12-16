@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest, getCascadePresetId, getPresetTransform } = await import('../cascadeRequest.js')
+const { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest, getCascadePresetId, getPresetTransform, getPresetHelpKey } = await import('../cascadeRequest.js')
 
 // The cascade each preset sends in the request body. The references API reads the cascade only there,
 // and a bare method name cascades one level along every map type.
@@ -63,4 +63,11 @@ test('choosing answers and set members ticks Transform, as TBv2\'s OpenMRS-compa
     getCascadeRequest('sourcetoconcepts', DEFAULT_CUSTOM_PARAMS, getPresetTransform('sourcetoconcepts')),
     {cascade: SENT.sourcetoconcepts, queryParams: {transformReferences: 'extensional'}}
   )
+})
+
+test('a pinned release leaves Transform for the user to tick: a transformed reference would follow HEAD instead', () => {
+  assert.equal(getPresetTransform('sourcetoconcepts', true), false)
+  assert.equal(getPresetHelpKey('sourcetoconcepts', true), 'reference.concepts_with_answers_and_set_members_pinned_help')
+  assert.equal(getPresetHelpKey('sourcetoconcepts', false), 'reference.concepts_with_answers_and_set_members_help')
+  assert.equal(getPresetHelpKey('none', true), undefined)
 })

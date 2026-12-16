@@ -9,3 +9,17 @@ export const getReferenceBasePath = ({ seedUrl, pinVersion, version, resourceTyp
 // What Expression mode puts in its field when its inputs change: the path, only if it isn't the one put there last, so an
 // answer that leaves the path as it is (a repository's versions, while none is pinned) keeps what was typed. null: keep
 export const getExpressionToSeed = (seededPath, path) => (path === seededPath ? null : path)
+
+const RESOURCE_SEGMENTS = ['concepts', 'mappings']
+
+export const isPinnedToRelease = expression => {
+  const path = String(expression || '').split(/[?#]/)[0]
+  if (path.includes('|')) {
+    const version = path.split('|')[1].split('/')[0]
+    return Boolean(version) && version !== 'HEAD'
+  }
+  const parts = path.split('/').filter(Boolean)
+  const repoIndex = parts.findIndex(part => ['sources', 'collections'].includes(part))
+  const version = repoIndex === -1 ? undefined : parts[repoIndex + 2]
+  return Boolean(version) && !RESOURCE_SEGMENTS.includes(version) && version !== 'HEAD'
+}

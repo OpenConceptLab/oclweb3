@@ -31,7 +31,7 @@ import { getAddOutcomes, formatAddSummary, getAddDetail } from '../common/refere
 import { showRefusalNotice } from '../common/LimitNotice'
 import { getErrorBodyDetail } from '../../common/utils'
 import ReferenceVersionHint from './ReferenceVersionHint'
-import { getReferenceBasePath, getExpressionToSeed } from './referenceExpression'
+import { getReferenceBasePath, getExpressionToSeed, isPinnedToRelease } from './referenceExpression'
 import { filterSeedOptions } from './seedOptions'
 
 // ---- error formatting (same pattern as AddToCollectionDialog) ----
@@ -448,6 +448,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
         <CascadeSelector
           onChange={setCascadeRequest}
           collectionUrl={collectionUrl}
+          pinned={expressionList.some(isPinnedToRelease)}
         />
 
         {/* Submitting */}

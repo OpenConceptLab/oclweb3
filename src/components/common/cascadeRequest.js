@@ -17,6 +17,7 @@ export const PRESETS = [
     id: 'sourcetoconcepts',
     labelKey: 'reference.concepts_with_answers_and_set_members',
     helpKey: 'reference.concepts_with_answers_and_set_members_help',
+    pinnedHelpKey: 'reference.concepts_with_answers_and_set_members_pinned_help',
     transform: true,
     params: { method: 'sourcetoconcepts', map_types: 'Q-AND-A,CONCEPT-SET', cascade_levels: '*', return_map_types: '*' },
   },
@@ -80,7 +81,13 @@ const toCascade = params => {
   return cascade
 }
 
-export const getPresetTransform = presetId => Boolean(PRESETS.find(preset => preset.id === presetId)?.transform)
+export const getPresetTransform = (presetId, pinned = false) =>
+  !pinned && Boolean(PRESETS.find(preset => preset.id === presetId)?.transform)
+
+export const getPresetHelpKey = (presetId, pinned = false) => {
+  const preset = PRESETS.find(preset => preset.id === presetId)
+  return (pinned && preset?.pinnedHelpKey) || preset?.helpKey
+}
 
 // Transform stores each concept and mapping the reference resolves to as its own extensional reference
 export const getCascadeRequest = (presetId, customParams, transform) => ({
