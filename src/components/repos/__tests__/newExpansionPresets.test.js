@@ -1,0 +1,162 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import { loadModule } from '../../../common/__tests__/loadComponent.js'
+
+const {
+  COPY, CUSTOM, NONE, PARAMETERS, SHOWN_PARAMETERS, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getSuggestedID, isHeadDefault,
+  isReleaseCreate, isValidDate, isValidID, isValidWholeNumber,
+} = loadModule('components/repos/newExpansionPresets')
+
+const CIEL_10 = '/orgs/CIEL/sources/CIEL/2026-10/'
+const BASE = {
+  url: '/orgs/O/collections/C/HEAD/expansions/e/', mnemonic: 'e', default: true, collection_version: 'HEAD', canonical_url: 'http://x/vs',
+  parameters: {activeOnly: true, filter: 'blood', 'system-version': CIEL_10, includeDesignations: true},
+}
+
+const BLANK = {
+  filter: '', date: '', offset: '', count: '', includeDesignations: true, includeDefinition: false, activeOnly: false, excludeNested: true,
+  excludeNotForUI: true, excludePostCoordinated: true, 'exclude-system': '', 'system-version': '', 'check-system-version': '', 'force-system-version': '',
+}
+
+test("custom shows every parameter OCL's API accepts, in FHIR's $expand order, under FHIR's names", () => {
+  assert.deepEqual(SHOWN_PARAMETERS, [
+    'filter', 'date', 'offset', 'count', 'includeDesignations', 'includeDefinition', 'activeOnly', 'excludeNested', 'excludeNotForUI',
+    'excludePostCoordinated', 'exclude-system', 'system-version', 'check-system-version', 'force-system-version',
+  ])
+  assert.equal(PARAMETERS.length, 14)
+  assert.equal(CUSTOM, 'custom')
+})
+
+test("none and custom start from no parameters; a copy fills them with the expansion's, nothing more", () => {
+  assert.deepEqual(getPresetParameters(NONE, BASE), {fields: BLANK, hidden: {}})
+  assert.deepEqual(getPresetParameters(CUSTOM, BASE), {fields: BLANK, hidden: {}})
+  assert.deepEqual(getPresetParameters(COPY, null).hidden, {})
+  const copy = getPresetParameters(COPY, BASE)
+  assert.deepEqual(copy.fields, {...BLANK, filter: 'blood', activeOnly: true, 'system-version': CIEL_10})
+  assert.deepEqual(copy.hidden, {})
+})
+
+test('a create sends the ID and the parameters that differ from what the API gives one left out, never parameters_from', () => {
+  const {fields, hidden} = getPresetParameters(COPY, BASE)
+  const payload = getCreatePayload({mnemonic: ' e-2 ', fields: {...fields, filter: ' '}, hidden})
+  assert.deepEqual(payload, {mnemonic: 'e-2', parameters: {'system-version': CIEL_10, activeOnly: true}})
+  assert.equal('parameters_from' in payload, false)
+  // no canonical URL is asked for
+  assert.deepEqual(getCreatePayload({mnemonic: 'x', fields: getPresetParameters(NONE, null).fields}), {mnemonic: 'x', parameters: {}})
+  // a default that's turned off, and a number, go as the API takes them
+  const custom = getCreatePayload({mnemonic: 'x', fields: {...BLANK, includeDesignations: false, count: '25', offset: '0', 'check-system-version': 'http://loinc.org|2.82'}})
+  assert.deepEqual(custom.parameters, {includeDesignations: false, count: 25, 'check-system-version': 'http://loinc.org|2.82'})
+})
+
+test('stored keys as the API reads them; pins the API added are kept in a copy', () => {
+  const made = {...BASE, parameters: {'system - version': CIEL_10, unknownKey: 1, 'default-valueset-version': '/orgs/O/collections/VS/v1/', versionsMatch: true}}
+  const {fields, hidden} = getPresetParameters(COPY, made)
+  assert.equal(fields['system-version'], CIEL_10)
+  assert.deepEqual(hidden, {'default-valueset-version': '/orgs/O/collections/VS/v1/', versionsMatch: true})
+})
+
+test("HEAD's default is the one with HEAD's URL that is the default", () => {
+  assert.equal(isHeadDefault(BASE), true)
+  assert.equal(isHeadDefault({...BASE, default: false}), false)
+  assert.equal(isHeadDefault({...BASE, url: '/orgs/O/collections/C/v1/expansions/e/', collection_version: 'v1'}), false)
+})
+
+test('the ID it suggests is free in the version, from the release, the copy or the day', () => {
+  const today = new Date('2026-12-11T10:00:00Z')
+  const expansions = [{mnemonic: 'CIEL-2026-11'}, {mnemonic: 'e'}]
+  assert.equal(getSuggestedID({preset: COPY, base: {...BASE, parameters: {}}, releases: ['/orgs/CIEL/sources/CIEL/2026-11/'], expansions, today}), 'CIEL-2026-11-2')
+  assert.equal(getSuggestedID({preset: COPY, base: BASE, releases: [], expansions, today}), 'e-2')
+  // a copy that names a repo version doesn't move to the release, so isn't named for it
+  assert.equal(getSuggestedID({preset: COPY, base: BASE, releases: ['/orgs/CIEL/sources/CIEL/2026-11/'], expansions: [], today}), 'e')
+  // its parameters alone: what it resolved to isn't copied, so a copy with none named is named for the release
+  assert.equal(getSuggestedID({preset: COPY, base: {...BASE, parameters: {}, evaluated_source_versions: [{version: '2026-10', version_url: CIEL_10}]}, releases: ['/orgs/CIEL/sources/CIEL/2026-11/'], expansions: [], today}), 'CIEL-2026-11')
+  assert.equal(getSuggestedID({preset: NONE, base: null, expansions, today}), 'expansion-2026-12-11')
+})
+
+test('repo versions named are shown by repo and version', () => {
+  assert.deepEqual(getPinnedRepoVersions(`${CIEL_10}\nhttp://loinc.org|2.82`), [
+    {url: CIEL_10, repo: 'CIEL', version: '2026-10'}, {url: null, repo: 'http://loinc.org', version: '2.82'},
+  ])
+})
+
+test("a copy of HEAD's default on HEAD with news and no repo version named is the one for newer releases", () => {
+  const release = {news: {releases: ['/orgs/CIEL/sources/CIEL/2026-11/']}}
+  const args = {isHead: true, base: BASE, headDefault: BASE, preset: COPY, release}
+  assert.equal(isReleaseCreate(args), true)
+  assert.equal(isReleaseCreate({...args, preset: NONE}), false)
+  assert.equal(isReleaseCreate({...args, pinned: true}), false)
+  assert.equal(isReleaseCreate({...args, isHead: false}), false)
+  assert.equal(isReleaseCreate({...args, release: {news: null}}), false)
+  assert.equal(isReleaseCreate({...args, base: {url: 'other/'}}), false)
+})
+
+test('the date takes only what OCL can apply, a real day, and IDs the API takes', () => {
+  assert.equal(isValidDate(''), true)
+  assert.equal(isValidDate('2026, 2026-11, 2026-11-25, 2026-11-25T10:00:00Z'), true)
+  assert.equal(isValidDate('yesterday'), false)
+  assert.equal(isValidDate('2026-13'), false)
+  assert.equal(isValidDate('2026-02-30'), false)
+  assert.equal(isValidID('my expansion'), false)
+  assert.equal(isValidID('CIEL-2026-11_v.2@x'), true)
+})
+
+test('a filter is one text, and a parameter cleared is left out', () => {
+  const {fields, hidden} = getPresetParameters(COPY, {...BASE, parameters: {filter: 'A,B'}})
+  assert.equal(getCreatePayload({mnemonic: 'x', fields: {...fields, filter: 'A, B'}, hidden}).parameters.filter, 'A, B')
+  assert.deepEqual(getCreatePayload({mnemonic: 'x', fields: {...fields, filter: ''}, hidden}).parameters, {})
+})
+
+test("a copy copies the parameters only: what the expansion resolved to isn't filled in", () => {
+  const made = {...BASE, parameters: {excludeNested: false}, evaluated_source_versions: [
+    {url: '/orgs/RI/sources/LOINC/', canonical_url: 'http://loinc.org', version: '2.82', version_url: '/orgs/RI/sources/LOINC/2.82/'},
+  ]}
+  const copy = getPresetParameters(COPY, made)
+  assert.equal(copy.fields['system-version'], '')
+  assert.equal(copy.fields.excludeNested, false)
+  assert.deepEqual(getCreatePayload({mnemonic: 'x', ...copy}).parameters, {excludeNested: false})
+})
+
+test('a text parameter of 0 is copied as it is; a number at 0 is left blank', () => {
+  const copy = getPresetParameters(COPY, {...BASE, parameters: {filter: '0', offset: 0, count: 10}})
+  assert.equal(copy.fields.filter, '0')
+  assert.equal(copy.fields.offset, '')
+  assert.equal(copy.fields.count, '10')
+})
+
+test("choosing an expansion to copy fills every field Custom shows from that expansion's stored parameters", () => {
+  const stored = {
+    filter: 'blood', date: '2026-11', offset: 5, count: 50, includeDesignations: false, includeDefinition: true, activeOnly: true,
+    excludeNested: false, excludeNotForUI: false, excludePostCoordinated: false, 'exclude-system': 'http://snomed.info/sct',
+    'system-version': `${CIEL_10},http://loinc.org|2.82`, 'check-system-version': 'http://loinc.org|2.81', 'force-system-version': 'http://loinc.org|2.82',
+    'default-valueset-version': '/orgs/O/collections/VS/v1/',
+  }
+  const {fields, hidden} = getPresetParameters(COPY, {...BASE, parameters: stored})
+  assert.deepEqual(fields, {
+    filter: 'blood', date: '2026-11', offset: '5', count: '50', includeDesignations: false, includeDefinition: true, activeOnly: true,
+    excludeNested: false, excludeNotForUI: false, excludePostCoordinated: false, 'exclude-system': 'http://snomed.info/sct',
+    'system-version': `${CIEL_10},http://loinc.org|2.82`, 'check-system-version': 'http://loinc.org|2.81', 'force-system-version': 'http://loinc.org|2.82',
+  })
+  // every field Custom shows is one of these; the keys it doesn't show are hidden: a copy sends them, Custom drops them
+  assert.deepEqual(Object.keys(fields), SHOWN_PARAMETERS)
+  assert.deepEqual(hidden, {'default-valueset-version': '/orgs/O/collections/VS/v1/'})
+  // and what a create sends is what was copied
+  assert.deepEqual(getCreatePayload({mnemonic: 'x', fields, hidden}).parameters, {...stored, offset: 5, count: 50})
+})
+
+test('a copy of an auto-expansion is named for the day, not autoexpand-…', () => {
+  const today = new Date('2026-12-11T10:00:00Z')
+  const auto = {...BASE, mnemonic: 'autoexpand-HEAD', default: false, parameters: {}}
+  assert.equal(getSuggestedID({preset: COPY, base: auto, expansions: [{mnemonic: 'autoexpand-HEAD'}], today}), 'expansion-2026-12-11')
+  assert.equal(getSuggestedID({preset: COPY, base: BASE, expansions: [], today}), 'e')
+})
+
+test('count and offset take a whole number of 0 or more, or nothing', () => {
+  for(const ok of ['', '0', '25', ' 7 ', undefined]) assert.equal(isValidWholeNumber(ok), true, String(ok))
+  for(const bad of ['-1', '1.5', 'ten', '1e3']) assert.equal(isValidWholeNumber(bad), false, bad)
+})
+
+test('a boolean stored as the text true fills as checked', () => {
+  const {fields} = getPresetParameters(COPY, {...BASE, parameters: {activeOnly: 'true', excludeNested: 'false', includeDefinition: true}})
+  assert.deepEqual([fields.activeOnly, fields.excludeNested, fields.includeDefinition], [true, false, true])
+})

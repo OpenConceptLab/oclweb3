@@ -19,7 +19,7 @@ const locked = {
   evaluated_source_versions: [{...LOINC, version: '2.80', version_url: `${LOINC.url}2.80/`}],
   evaluated_collection_versions: [{...VALUE_SET, version: 'v1', version_url: `${VALUE_SET.url}v1/`}],
 }
-const LOCK = 'Locked: references added without a version resolve to this version until a rebuild'
+const LOCK = 'References added without a version resolve to this version until a rebuild'
 
 const show = (props, toggles = {EXPANSION_LOCKED_REPO_VERSION_TOGGLE: true}) => {
   const html = renderToStaticMarkup(createElement(OperationsProvider, {value: {toggles}},

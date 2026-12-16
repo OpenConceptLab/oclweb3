@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const { getExpansionRepoVersions, getLockedRepoVersion, getRepoFromURL } = await import('../expansionRepoVersions.js')
+const { getExpansionRepoVersions, getLockedRepoVersion, getRepoFromURL, getRepoVersionKind } = await import('../expansionRepoVersions.js')
 
 const repoVersion = (type, shortCode, name, owner) => ({
   owner, short_code: shortCode, version: name, url: `/orgs/${owner}/${type}/${shortCode}/`,
@@ -151,4 +151,12 @@ test('reads a repo, or one of its versions, from a URL', () => {
   assert.equal(getRepoFromURL('/orgs/OCL/sources/CIEL/v2/').version_url, '/orgs/OCL/sources/CIEL/v2/')
   assert.equal(getRepoFromURL('/orgs/OCL/'), null)
   assert.equal(getRepoFromURL(null), null)
+})
+
+test("a repo version's kind: explicit when a reference names it, evaluated when unversioned references resolved to it", () => {
+  const first = version('CIEL', 'v1')
+  const items = getExpansionRepoVersions({explicit_source_versions: [first], evaluated_source_versions: [first, version('LOINC', '2.82')]})
+  assert.deepEqual(items.map(getRepoVersionKind), ['both', 'evaluated'])
+  assert.equal(getRepoVersionKind({explicit: true, evaluated: false}), 'explicit')
+  assert.equal(getRepoVersionKind({explicit: false, evaluated: true}), 'evaluated')
 })
