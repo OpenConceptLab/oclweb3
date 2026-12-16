@@ -109,7 +109,7 @@ test("on a phone, a repo version chip's sheet still leads to its repo version", 
 
 test('layout C2: each version a group, its expansions in columns that line up, and cards with the same names on a phone', () => {
   const ctx = {
-    keyOf: version => version.id, expansionsOf: () => [DEFAULT, {url: 'other/', mnemonic: 'other'}], isAuto: () => false,
+    keyOf: version => version.id, expansionsOf: () => [DEFAULT, {url: 'other/', mnemonic: 'other'}],
     versionTitle: version => version.id, status: () => 'Draft', versionKebab: () => null, versionNote: () => null,
     expansionIcon: () => null, expansionKebab: () => null,
     parts: (version, expansion) => ({contains: `${expansion.mnemonic} counts`, repoVersions: 'its repo versions', status: expansion.default ? ['a mark'] : []}),
@@ -127,7 +127,7 @@ test('layout C2: each version a group, its expansions in columns that line up, a
   assert.match(cards, />Contains<[^]*e counts[^]*>Resolved repo versions<[^]*its repo versions[^]*>Status<[^]*a mark/)
   assert.equal([...cards.matchAll(/>Status</g)].length, 1)
   // a version's only auto-expansion is named too: the column holds nothing else
-  const auto = render(h(ExpansionsUnderVersions, {ctx: {...ctx, expansionsOf: () => [{url: 'a/', mnemonic: 'autoexpand-v1'}], isAuto: () => true}, versions: [{id: 'v1'}]}))
+  const auto = render(h(ExpansionsUnderVersions, {ctx: {...ctx, expansionsOf: () => [{url: 'a/', mnemonic: 'autoexpand-v1'}]}, versions: [{id: 'v1'}]}))
   assert.match(auto, />autoexpand-v1</)
 })
 
@@ -158,4 +158,15 @@ test('the tab renders with the marks on and off', () => {
   }
   delete globalThis.document
   delete globalThis.localStorage
+})
+
+test('a released version whose expansion has Uses HEAD and deprecated references shows one mark, the same in its chip and its words', () => {
+  const released = {
+    ...DEFAULT, explicit_source_versions: [],
+    health: {state: 'head_resolved', head_resolved_repositories: [CIEL], reasons: [{code: 'resource_versioned_references', count: 1}], members: {}},
+  }
+  const html = render(h(MarkChip, {expansion: released, options: {released: true, canEdit: true}, actions: {}}))
+  // the words hide Uses HEAD on a release no reference names at HEAD; the chip says what they say, never the hidden one
+  assert.doesNotMatch(html, /Uses HEAD/)
+  assert.match(html, /data-mark="resource_versioned_references"/)
 })

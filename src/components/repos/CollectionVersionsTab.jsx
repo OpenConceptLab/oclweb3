@@ -133,7 +133,6 @@ const findExpansionFromQuery = (expansions, value) =>
   find(expansions, expansion => matchesByValue(value, [expansion?.mnemonic, expansion?.id, expansion?.url]));
 
 // what a version expands itself into when it's created: an auto-expansion
-const isAutoExpansion = expansion => String(expansion?.mnemonic || '').startsWith('autoexpand-');
 
 const formatExpansions = (version, versionExpansions = []) => {
   let expansions = [...versionExpansions]
@@ -827,7 +826,7 @@ const CollectionVersionsTab = ({
         exportVersion: setExportVersion,
         viewExternalExports: setExternalExportsVersion,
         compare: compareVersion,
-        addExpansion: () => openNewExpansion(version, findDefaultExpansion(version, expansions) || null),
+        addExpansion: () => openNewExpansion(version),
         toggleExpansions: toggleVersionExpand,
         edit: editVersion,
         release: onReleaseVersion,
@@ -836,14 +835,9 @@ const CollectionVersionsTab = ({
         remove: onDeleteVersion
       }
     });
-    // with every expansion listed under its version, there are none to show or hide; New Expansion… copies the
-    // version's default, so it waits until that's read (or says it couldn't be)
+    // with every expansion listed under its version, there are none to show or hide
     if (!showMarks) return items;
-    const waitsForDefault = Boolean(version.expansion_url) && !findDefaultExpansion(version, expansions);
-    const failed = Boolean(expansionReads.failed[getVersionKey(version)]);
-    return items.filter(item => item.key !== 'manage-expansions').map(item => (item.key === 'new-expansion' && waitsForDefault ? {
-      ...item, disabled: true, tooltip: t(failed ? 'repo.expansions_not_loaded' : 'repo.new_expansion_screen.waits_for_expansions')
-    } : item));
+    return items.filter(item => item.key !== 'manage-expansions');
   };
 
   // What a newer release adds to the menu of one of HEAD's expansions: on HEAD's default, the new expansion with it; on
@@ -971,7 +965,6 @@ const CollectionVersionsTab = ({
   const layoutCtx = {
     keyOf: getVersionKey,
     expansionsOf: version => expansionsByVersion[getVersionKey(version)] || [],
-    isAuto: expansion => isAutoExpansion(expansion),
     versionTitle: version => (
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25, minWidth: 0 }}>
         <MuiButton

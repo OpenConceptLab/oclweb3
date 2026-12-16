@@ -73,7 +73,7 @@ const InfoTip = ({ statement, line, action, link, children }) => {
           setOpen(true)
         },
       })}
-      <Drawer anchor='bottom' open={open} onClose={() => setOpen(false)} PaperProps={{ sx: { borderRadius: '16px 16px 0 0' } }}>
+      <Drawer anchor='bottom' open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { borderRadius: '16px 16px 0 0' } } }}>
         <Box sx={{ px: 2.5, pt: 2.5, pb: 3 }}>
           <InfoTipWords statement={statement} line={line} action={action} link={link} onDone={() => setOpen(false)} />
         </Box>

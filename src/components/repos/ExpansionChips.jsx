@@ -126,6 +126,7 @@ export const MarkChip = ({ expansion, options, actions = {} }) => {
       status={status}
       health={expansion.health}
       words={{
+        mark: words.mark,
         statement: sayPhrase(t, i18n, words.statement),
         line: sayPhrase(t, i18n, words.line),
         action: (words.action && actions[words.action]) || null,

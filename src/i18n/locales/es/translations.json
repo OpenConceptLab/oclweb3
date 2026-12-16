@@ -1034,8 +1034,8 @@
       "date_invalid": "Use AAAA, AAAA-MM o AAAA-MM-DD.",
       "id_invalid": "Use solo letras, dígitos y - . _ @.",
       "checking_releases": "Un momento: OCL está buscando publicaciones más recientes.",
-      "waits_for_expansions": "Un momento: se están leyendo las expansiones de esta versión.",
-      "parameters_info": "Acerca de los parámetros de la operación $expand de FHIR (se abre en una pestaña nueva)"
+      "parameters_info": "Acerca de los parámetros de la operación $expand de FHIR (se abre en una pestaña nueva)",
+      "number_invalid": "Use un número entero, 0 o más."
     },
     "rebuild_expansion": "Reconstruir expansión",
     "rebuild_expansion_message": "Esto volverá a evaluar todas las referencias de esta versión de la colección. No se puede deshacer.",

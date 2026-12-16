@@ -5,7 +5,7 @@ import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 const {
   COPY, CUSTOM, NONE, PARAMETERS, SHOWN_PARAMETERS, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getSuggestedID, isHeadDefault,
-  isReleaseCreate, isValidDate, isValidID,
+  isReleaseCreate, isValidDate, isValidID, isValidWholeNumber,
 } = loadModule('components/repos/newExpansionPresets')
 
 const CIEL_10 = '/orgs/CIEL/sources/CIEL/2026-10/'
@@ -142,4 +142,21 @@ test("choosing an expansion to copy fills every field Custom shows from that exp
   assert.deepEqual(hidden, {'default-valueset-version': '/orgs/O/collections/VS/v1/'})
   // and what a create sends is what was copied
   assert.deepEqual(getCreatePayload({mnemonic: 'x', fields, hidden}).parameters, {...stored, offset: 5, count: 50})
+})
+
+test('a copy of an auto-expansion is named for the day, not autoexpand-…', () => {
+  const today = new Date('2026-12-11T10:00:00Z')
+  const auto = {...BASE, mnemonic: 'autoexpand-HEAD', default: false, parameters: {}}
+  assert.equal(getSuggestedID({preset: COPY, base: auto, expansions: [{mnemonic: 'autoexpand-HEAD'}], today}), 'expansion-2026-12-11')
+  assert.equal(getSuggestedID({preset: COPY, base: BASE, expansions: [], today}), 'e')
+})
+
+test('count and offset take a whole number of 0 or more, or nothing', () => {
+  for(const ok of ['', '0', '25', ' 7 ', undefined]) assert.equal(isValidWholeNumber(ok), true, String(ok))
+  for(const bad of ['-1', '1.5', 'ten', '1e3']) assert.equal(isValidWholeNumber(bad), false, bad)
+})
+
+test('a boolean stored as the text true fills as checked', () => {
+  const {fields} = getPresetParameters(COPY, {...BASE, parameters: {activeOnly: 'true', excludeNested: 'false', includeDefinition: true}})
+  assert.deepEqual([fields.activeOnly, fields.excludeNested, fields.includeDefinition], [true, false, true])
 })

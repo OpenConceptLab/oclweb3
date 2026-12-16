@@ -1349,8 +1349,8 @@
       "date_invalid": "Use YYYY, YYYY-MM or YYYY-MM-DD.",
       "id_invalid": "Use letters, digits and - . _ @ only.",
       "checking_releases": "One moment: OCL is checking for newer releases.",
-      "waits_for_expansions": "One moment: this version's expansions are being read.",
-      "parameters_info": "About the parameters of FHIR’s $expand operation (opens in a new tab)"
+      "parameters_info": "About the parameters of FHIR’s $expand operation (opens in a new tab)",
+      "number_invalid": "Use a whole number, 0 or more."
     },
     "rebuild_expansion": "Rebuild Expansion",
     "rebuild_expansion_message": "This will re-evaluate all references in this collection version. This cannot be undone.",

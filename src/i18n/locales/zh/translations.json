@@ -905,8 +905,8 @@
       "date_invalid": "请使用 YYYY、YYYY-MM 或 YYYY-MM-DD。",
       "id_invalid": "只能使用字母、数字和 - . _ @。",
       "checking_releases": "请稍候：OCL 正在检查更新的发布版本。",
-      "waits_for_expansions": "请稍候：正在读取此版本的扩展。",
-      "parameters_info": "关于 FHIR $expand 操作的参数（在新标签页打开）"
+      "parameters_info": "关于 FHIR $expand 操作的参数（在新标签页打开）",
+      "number_invalid": "请输入 0 或更大的整数。"
     },
     "rebuild_expansion": "重建扩展",
     "rebuild_expansion_message": "这将重新评估此集合版本中的所有引用。此操作无法撤销。",

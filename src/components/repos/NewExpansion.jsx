@@ -16,7 +16,7 @@ import { showRefusalNotice } from '../common/LimitNotice'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 import { useResourceNoticeLookup } from '../common/useNotices'
 import {
-  COPY, CUSTOM, NONE, PARAMETERS, SYSTEM_VERSION, getCreatePayload, getEntries, getPresetParameters, getSuggestedID, isValidDate, isValidID,
+  COPY, CUSTOM, NONE, PARAMETERS, SYSTEM_VERSION, getCreatePayload, getEntries, getPresetParameters, getSuggestedID, isValidDate, isValidID, isValidWholeNumber,
 } from './newExpansionPresets'
 
 // The New Expansion screen: where every "New Expansion…" leads (the versions tab's menus, a chip's news, a mark's
@@ -106,7 +106,7 @@ const NewExpansion = ({
   const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'))
   const [state, setState] = React.useState(() => getStartState({ start, expansions, releases }))
   const copyOptions = copyFrom || expansions.map(expansion => ({ version: versionLabel || '', expansion }))
-  const { base, preset, fields, hidden, mnemonic, error, dateError, saving } = state
+  const { base, preset, fields, hidden, mnemonic, error, fieldErrors = {}, saving } = state
   // each opening is a session: a create answers only the session that sent it
   const session = React.useRef(0)
 
@@ -130,12 +130,12 @@ const NewExpansion = ({
     const from = nextPreset === COPY ? (nextBase || copyOptions[0]?.expansion || null) : null
     const next = getPresetParameters(from ? COPY : NONE, from)
     return {
-      ...prev, base: from, preset: from ? COPY : NONE, fields: next.fields, hidden: next.hidden, dateError: null,
+      ...prev, base: from, preset: from ? COPY : NONE, fields: next.fields, hidden: next.hidden, fieldErrors: {},
       mnemonic: prev.mnemonicTouched ? prev.mnemonic : getSuggestedID({ preset: from ? COPY : NONE, base: from, releases, expansions }),
       error: null,
     }
   })
-  const setField = (name, value) => setState(prev => ({ ...prev, fields: { ...prev.fields, [name]: value }, ...(name === 'date' ? { dateError: null } : {}) }))
+  const setField = (name, value) => setState(prev => ({ ...prev, fields: { ...prev.fields, [name]: value }, fieldErrors: { ...prev.fieldErrors, [name]: null } }))
   // what the caller needs to know of the choice: where it starts, and whether it names repo versions
   const choice = { base, preset, pinned: getEntries(fields[SYSTEM_VERSION]).length > 0 }
 
@@ -149,7 +149,11 @@ const NewExpansion = ({
     const payload = getCreatePayload({ mnemonic, fields, hidden })
     if(!payload.mnemonic) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_required') }))
     if(!isValidID(payload.mnemonic)) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_invalid') }))
-    if(!isValidDate(fields.date)) return setState(prev => ({ ...prev, dateError: t('repo.new_expansion_screen.date_invalid') }))
+    const invalid = {
+      ...(isValidDate(fields.date) ? {} : { date: t('repo.new_expansion_screen.date_invalid') }),
+      ...Object.fromEntries(['count', 'offset'].filter(name => !isValidWholeNumber(fields[name])).map(name => [name, t('repo.new_expansion_screen.number_invalid')])),
+    }
+    if(Object.keys(invalid).length) return setState(prev => ({ ...prev, fieldErrors: invalid }))
     setState(prev => ({ ...prev, saving: true }))
     GAService.recordUpsertEvent('Expansion', false)
     const sent = session.current
@@ -276,7 +280,7 @@ const NewExpansion = ({
                   parameter={parameter}
                   value={fields[parameter.name]}
                   onChange={setField}
-                  error={parameter.name === 'date' ? dateError : null}
+                  error={fieldErrors[parameter.name]}
                 />
               ))}
             </Stack>

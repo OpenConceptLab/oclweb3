@@ -61,7 +61,7 @@ export const getEntries = value => (Array.isArray(value) ? value : String(value 
 // What the screen shows for each parameter, from stored parameters: a list on one line, comma-separated as the API takes it
 const toFields = (parameters = {}) => Object.fromEntries(PARAMETERS.map(({ name, type, ...rest }) => {
   const value = parameters[name]
-  if(type === 'boolean') return [name, value === undefined ? rest.default : value === true]
+  if(type === 'boolean') return [name, value === undefined ? rest.default : (value === true || value === 'true')]
   if(LIST_PARAMETERS.includes(name)) return [name, getEntries(value).join(',')]
   if(value === undefined || value === null) return [name, '']
   // a number left at 0 is what the API gives it; a filter or other text is as it is
@@ -83,7 +83,9 @@ export const getSuggestedID = ({ preset, base, releases = [], expansions = [], t
   // named for the release only when the copy names no repo version: with one, it doesn't move to the release
   const pinned = getEntries(normalize(base?.parameters)[SYSTEM_VERSION]).length > 0
   if(preset === COPY && releases.length === 1 && isHeadDefault(base) && !pinned) return getUniqueMnemonic(getReleaseName(releases[0]), expansions)
-  return getUniqueMnemonic(preset === COPY && base?.mnemonic ? base.mnemonic : `expansion-${day}`, expansions)
+  // an ID that starts with autoexpand- reads as the version's auto-expansion, so a copy of one is named for the day
+  const copied = preset === COPY && base?.mnemonic && !String(base.mnemonic).startsWith('autoexpand-')
+  return getUniqueMnemonic(copied ? base.mnemonic : `expansion-${day}`, expansions)
 }
 
 // What a create sends: the ID and the parameters: the shown ones that differ from what the API gives a parameter left
@@ -133,6 +135,9 @@ const isRealDay = entry => {
   return date.getUTCMonth() === month - 1 && date.getUTCDate() === day && (entry.length <= 10 || !isNaN(Date.parse(entry.replace(' ', 'T'))))
 }
 export const isValidDate = value => getEntries(value).every(entry => DATE.test(entry) && isRealDay(entry))
+
+// Whether a number parameter (count, offset) is a whole number of 0 or more, or left blank
+export const isValidWholeNumber = value => /^\d*$/.test(String(value ?? '').trim())
 
 // An ID the API takes: letters, digits, and - . _ @
 export const isValidID = value => /^[a-zA-Z0-9\-._@]+$/.test(String(value || '').trim())
