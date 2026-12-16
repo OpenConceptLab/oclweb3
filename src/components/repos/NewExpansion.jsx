@@ -2,7 +2,7 @@ import React from 'react'
 import {
   Box, Button, Checkbox, Dialog, FormControlLabel, IconButton, Link, MenuItem, Radio, RadioGroup, Stack, TextField, Typography,
 } from '@mui/material'
-import { InfoOutlined as InfoIcon, LockOutlined as LockIcon } from '@mui/icons-material'
+import { HelpOutlineOutlined as HelpIcon, LockOutlined as LockIcon } from '@mui/icons-material'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { get } from 'lodash'
 import { useTranslation } from 'react-i18next'
@@ -230,7 +230,7 @@ const NewExpansion = ({
               aria-label={t('repo.new_expansion_screen.parameters_info')}
               sx={{ color: 'secondary.main', ml: 0.25 }}
             >
-              <InfoIcon fontSize='small' />
+              <HelpIcon fontSize='small' />
             </IconButton>
           </Stack>
           <RadioGroup value={preset} onChange={event => choosePreset(event.target.value)}>
