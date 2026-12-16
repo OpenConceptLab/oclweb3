@@ -192,6 +192,7 @@ test('the marks-off list shows a failed build, except while it builds', () => {
     onOpenExpansionMenu() {}, onRebuild() {}, canRebuild: true,
   }))
   assert.match(list(null), /data-build-failed="true"/)
+  assert.doesNotMatch(list('processing'), /data-build-failed/)
   // the Processed chip after a build that failed would only repeat it
   assert.match(list('processed'), /data-build-failed/)
   assert.doesNotMatch(list('processed'), /Processed/)
