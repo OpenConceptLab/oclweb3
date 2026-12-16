@@ -1046,14 +1046,11 @@ const CollectionVersionsTab = ({
         status: [
           healthStatus && getMarkWords(healthStatus, expansion, getMarkOptions(version)) &&
             <MarkChip key="mark" expansion={expansion} options={getMarkOptions(version)} actions={getMarkActions(version, expansion)} />,
-          // a build that failed stays on its row, with Rebuild, and takes the place of a comparison that didn't finish
-          // for it; the Processed chip after a build that failed would only repeat it
+          // a failed build takes the place of a failed comparison, and of the Processed chip after it
           compared && !(buildFailed && release.phase === 'failed') && <ComparisonChip key="comparison" release={release} />,
           buildFailed && (
             <BuildFailedChip
               key="build-failed"
-              expansion={expansion}
-              failed
               onRebuild={canRebuild ? () => setRebuildExpansion({ ...expansion, __version: version }) : undefined}
             />
           ),

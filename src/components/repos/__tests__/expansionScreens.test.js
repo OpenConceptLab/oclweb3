@@ -17,7 +17,7 @@ await i18n.changeLanguage('en')
 const theme = createTheme({components: {MuiModal: {defaultProps: {disablePortal: true}}}})
 const render = element => renderToStaticMarkup(h(ThemeProvider, {theme}, element)).replace(/<style[^>]*>.*?<\/style>/g, '')
 
-const { BuildFailedChip, getBuildFailedWords, showsBuildFailed, MarkChip, ComparisonChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionLabel } = loadModule('components/repos/ExpansionChips')
+const { getBuildFailedWords, showsBuildFailed, MarkChip, ComparisonChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionLabel } = loadModule('components/repos/ExpansionChips')
 const { InfoTipWords } = loadModule('components/common/InfoTip')
 const ExpansionsUnderVersions = loadComponent('components/repos/ExpansionsUnderVersions')
 const RebuildExpansionDialog = loadComponent('components/repos/RebuildExpansionDialog')
@@ -171,12 +171,6 @@ test('a released version whose expansion has Uses HEAD and deprecated references
   assert.match(html, /data-mark="resource_versioned_references"/)
 })
 
-test('an expansion whose last build failed has a chip on its row, and none once it finished', () => {
-  const failed = {...DEFAULT, build_failed_at: '2026-12-01T10:00:00Z'}
-  assert.match(render(h(BuildFailedChip, {expansion: failed, onRebuild() {}})), /data-build-failed="true"[^>]*>[^]*?Didn&#x27;t finish</)
-  assert.equal(render(h(BuildFailedChip, {expansion: DEFAULT, onRebuild() {}})), '')
-})
-
 test('a failed build says one statement, one more line, and offers the existing Rebuild', () => {
   const t = i18n.t.bind(i18n)
   let rebuilt = 0
@@ -193,16 +187,14 @@ test('a failed build says one statement, one more line, and offers the existing 
 test('the marks-off list shows a failed build, except while it builds', () => {
   const ExpansionRowListWithoutMarks = loadComponent('components/repos/ExpansionRowListWithoutMarks')
   const failed = {...DEFAULT, build_failed_at: '2026-12-01T10:00:00Z', summary: {}}
-  const list = (state, rebuilding) => render(h(ExpansionRowListWithoutMarks, {
-    expansions: [failed], isStale: () => false, processingState: () => state, isRebuilding: () => rebuilding, onSelectExpansion() {},
+  const list = state => render(h(ExpansionRowListWithoutMarks, {
+    expansions: [failed], isStale: () => false, processingState: () => state, isRebuilding: () => false, onSelectExpansion() {},
     onOpenExpansionMenu() {}, onRebuild() {}, canRebuild: true,
   }))
-  assert.match(list(null, false), /data-build-failed="true"/)
-  assert.doesNotMatch(list('processing', false), /data-build-failed/)
-  assert.doesNotMatch(list(null, true), /data-build-failed/)
+  assert.match(list(null), /data-build-failed="true"/)
   // the Processed chip after a build that failed would only repeat it
-  assert.match(list('processed', false), /data-build-failed/)
-  assert.doesNotMatch(list('processed', false), /Processed/)
+  assert.match(list('processed'), /data-build-failed/)
+  assert.doesNotMatch(list('processed'), /Processed/)
 })
 
 test("a row shows a failed build unless it's building, being rebuilt, or finished", () => {

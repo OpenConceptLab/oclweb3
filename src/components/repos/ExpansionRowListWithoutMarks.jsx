@@ -162,10 +162,10 @@ const ExpansionRowListWithoutMarks = ({
                       <Typography sx={{ fontSize: '11px', color: 'error.main' }}>{t('repo.stale')}</Typography>
                     </Stack>
                   )}
-                  {showsBuildFailed(expansion, { processingState: processingState(expansion), rebuilding: isRebuilding?.(expansion) }) && (
+                  {showsBuildFailed(expansion, { processingState: processingState(expansion), rebuilding: isRebuilding(expansion) }) && (
                     // its sheet on a phone sits in this row, so a tap on it isn't a tap on the row
                     <span onClick={event => event.stopPropagation()}>
-                      <BuildFailedChip expansion={expansion} onRebuild={canRebuild ? () => onRebuild(expansion) : undefined} />
+                      <BuildFailedChip onRebuild={canRebuild ? () => onRebuild(expansion) : undefined} />
                     </span>
                   )}
                   {processingState(expansion) === 'processing' ? (
