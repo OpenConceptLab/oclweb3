@@ -2,7 +2,7 @@ import React from 'react'
 import {
   Box, Button, Checkbox, Dialog, FormControlLabel, IconButton, Link, MenuItem, Radio, RadioGroup, Stack, TextField, Typography,
 } from '@mui/material'
-import { HelpOutlined as HelpIcon, LockOutlined as LockIcon } from '@mui/icons-material'
+import { HelpOutlineOutlined as HelpIcon, LockOutlined as LockIcon } from '@mui/icons-material'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { get } from 'lodash'
 import { useTranslation } from 'react-i18next'
