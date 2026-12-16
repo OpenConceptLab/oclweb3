@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { getVerifiedFacetValues, getVerifiedVersion, getVerifiedReposURL, isVerifiedResult } = await import('../verifiedResults.js')
+const { getVerifiedFacetCount, getVerifiedFacetValues, getVerifiedVersion, getVerifiedReposURL, isVerifiedResult } = await import('../verifiedResults.js')
 
 test('the Verification filter offers only Verified', () => {
   assert.deepEqual(getVerifiedFacetValues([['false', 18, false], ['true', 1, false]]), [['true', 1, false]])
@@ -30,4 +30,11 @@ test('a verified result is one the API flags, for a repository or a concept', ()
   assert.equal(isVerifiedResult({ verified: true }), true)
   assert.equal(isVerifiedResult({ verified: false }), false)
   assert.equal(isVerifiedResult({}), false)
+})
+
+test('the verified count is the facet\'s Verified bucket, and unknown without the facet', () => {
+  assert.equal(getVerifiedFacetCount({ verified: [['false', 18, false], ['true', 2, false]] }), 2)
+  assert.equal(getVerifiedFacetCount({ verified: [['false', 19, false]] }), 0)
+  assert.equal(getVerifiedFacetCount({ owner: [['WHO', 20, false]] }), null)
+  assert.equal(getVerifiedFacetCount(undefined), null)
 })

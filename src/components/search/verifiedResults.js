@@ -8,6 +8,14 @@ const isTrue = value => value === true || value === 'true'
 // The facet counts both 'true' and 'false'; the filter offers one choice, Verified
 export const getVerifiedFacetValues = values => (Array.isArray(values) ? values.filter(value => isTrue(value?.[0])) : [])
 
+// How many results the facet counts as verified; null when the API sent no verified facet (it doesn't know the filter)
+export const getVerifiedFacetCount = facets => {
+  if(!Array.isArray(facets?.[VERIFIED_FACET]))
+    return null
+  const count = Number(getVerifiedFacetValues(facets[VERIFIED_FACET])[0]?.[1])
+  return Number.isFinite(count) ? count : 0
+}
+
 // An owner's Repositories tab with the Verified filter on, where its summary's verified count links
 export const getVerifiedReposURL = ownerURL => `${ownerURL}repos?filters=${encodeURIComponent(JSON.stringify({[VERIFIED_FACET]: 'true'}))}`
 
