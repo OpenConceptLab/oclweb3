@@ -947,6 +947,11 @@ const CollectionVersionsTab = ({
   };
   // what a mark's action does here (markWords.js): New Expansion… from this expansion, with the latest released versions
   // or its own parameters, or the version's references
+  // whether an expansion's last build failed: a newer read of it (buildReads) over the list's build_failed_at
+  const isBuildFailed = expansion => {
+    const read = buildReads[expansion.url];
+    return read ? Boolean(read.buildFailedAt) : Boolean(expansion.build_failed_at);
+  };
   const getMarkActions = (version, expansion) => ({
     [NEW_EXPANSION]: { label: getNewExpansionLabel(t), onClick: () => openNewExpansion(version, expansion) },
     [REFERENCES]: {
@@ -1026,6 +1031,8 @@ const CollectionVersionsTab = ({
       const healthStatus = getDefaultExpansionHealthStatus(expansion);
       const isHeadDefault = Boolean(headDefault) && expansion.url === headDefault.url;
       const compared = release.expansion?.url === expansion.url && ['running', 'failed', 'answered'].includes(release.phase);
+      const buildFailed = isBuildFailed(expansion);
+      const canRebuild = hasAccess && !isVersionProcessing(version);
       return {
         // on a narrow screen it wraps between the two counts, never inside one
         contains: (
@@ -1044,19 +1051,20 @@ const CollectionVersionsTab = ({
         status: [
           healthStatus && getMarkWords(healthStatus, expansion, getMarkOptions(version)) &&
             <MarkChip key="mark" expansion={expansion} options={getMarkOptions(version)} actions={getMarkActions(version, expansion)} />,
-          compared && <ComparisonChip key="comparison" release={release} />,
-          // a build that failed stays on its row; a comparison that didn't finish already says so, and a rebuild, or the
-          // Processed chip after one, is about the build that replaces it
-          !processingState && !(compared && release.phase === 'failed') && (
+          // a build that failed stays on its row, with Rebuild, and takes the place of a comparison that didn't finish
+          // for it; the Processed chip after a build that failed would only repeat it
+          compared && !(buildFailed && release.phase === 'failed') && <ComparisonChip key="comparison" release={release} />,
+          buildFailed && processingState !== 'processing' && (
             <BuildFailedChip
               key="build-failed"
               expansion={expansion}
-              onRebuild={hasAccess ? () => setRebuildExpansion({ ...expansion, __version: version }) : undefined}
+              failed
+              onRebuild={canRebuild ? () => setRebuildExpansion({ ...expansion, __version: version }) : undefined}
             />
           ),
           processingState === 'processing' ?
             <ProcessingFlag key="processing" entity={stageVersion} processing /> :
-            processingState && <ProcessingChip key="processing" processed={processingState === 'processed'} fading={processingState === 'processed'} />
+            processingState && !buildFailed && <ProcessingChip key="processing" processed={processingState === 'processed'} fading={processingState === 'processed'} />
         ].filter(Boolean)
       };
     },
@@ -1183,7 +1191,8 @@ const CollectionVersionsTab = ({
                   onSelectExpansion={expansion => setDetailsExpansion(expansion)}
                   onOpenExpansionMenu={(event, expansion) => openExpansionMenu(event, version, expansion)}
                   onRebuild={expansion => setRebuildExpansion({ ...expansion, __version: version })}
-                  canRebuild={hasAccess}
+                  isBuildFailed={isBuildFailed}
+                  canRebuild={hasAccess && !isVersionProcessing(version)}
                   onCreateSimilar={expansion => {
                     GAService.recordActionEvent('Expansion', 'create_similar_expansion', expansion.mnemonic || expansion.url, { expansion: expansion.url });
                     setExpansionFormState({ open: true, version, copyFrom: expansion });

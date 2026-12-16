@@ -79,6 +79,7 @@ const ExpansionRowListWithoutMarks = ({
   onSelectExpansion,
   onOpenExpansionMenu,
   onRebuild,
+  isBuildFailed,
   canRebuild
 }) => {
   const { t } = useTranslation();
@@ -161,12 +162,15 @@ const ExpansionRowListWithoutMarks = ({
                       <Typography sx={{ fontSize: '11px', color: 'error.main' }}>{t('repo.stale')}</Typography>
                     </Stack>
                   )}
-                  {!processingState(expansion) && (
-                    <BuildFailedChip expansion={expansion} onRebuild={canRebuild ? () => onRebuild(expansion) : undefined} />
+                  {isBuildFailed?.(expansion) && processingState(expansion) !== 'processing' && (
+                    // its sheet on a phone sits in this row, so a tap on it isn't a tap on the row
+                    <span onClick={event => event.stopPropagation()}>
+                      <BuildFailedChip expansion={expansion} failed onRebuild={canRebuild ? () => onRebuild(expansion) : undefined} />
+                    </span>
                   )}
                   {processingState(expansion) === 'processing' ? (
                     <ProcessingFlag entity={isProcessing(stageVersion) ? stageVersion : expansion} processing />
-                  ) : processingState(expansion) && (
+                  ) : processingState(expansion) && !isBuildFailed?.(expansion) && (
                     <ProcessingChip processed={processingState(expansion) === 'processed'} fading={processingState(expansion) === 'processed'} />
                   )}
                 </Stack>

@@ -189,3 +189,17 @@ test('a failed build says one statement, one more line, and offers the existing 
   // someone who can't edit gets the words without the action
   assert.doesNotMatch(render(h(InfoTipWords, getBuildFailedWords(t))), /<button/)
 })
+
+test('the marks-off list shows a failed build, except while it builds', () => {
+  const ExpansionRowListWithoutMarks = loadComponent('components/repos/ExpansionRowListWithoutMarks')
+  const failed = {...DEFAULT, build_failed_at: '2026-12-01T10:00:00Z', summary: {}}
+  const list = (state, isBuildFailed) => render(h(ExpansionRowListWithoutMarks, {
+    expansions: [failed], isStale: () => false, processingState: () => state, isBuildFailed, onSelectExpansion() {},
+    onOpenExpansionMenu() {}, onRebuild() {}, canRebuild: true,
+  }))
+  assert.match(list(null, () => true), /data-build-failed="true"/)
+  assert.doesNotMatch(list(null, () => false), /data-build-failed/)
+  assert.doesNotMatch(list('processing', () => true), /data-build-failed/)
+  // the Processed chip after a build that failed would only repeat it
+  assert.doesNotMatch(list('processed', () => true), /Processed/)
+})

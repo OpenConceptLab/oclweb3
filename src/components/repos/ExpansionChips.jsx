@@ -201,9 +201,10 @@ export const getBuildFailedWords = (t, onRebuild) => ({
   action: onRebuild ? { label: t('repo.rebuild'), onClick: onRebuild } : null,
 })
 
-export const BuildFailedChip = ({ expansion, onRebuild }) => {
+// `failed`: whether it failed, as the tab last read it (its build_failed_at when it reads nothing newer)
+export const BuildFailedChip = ({ expansion, failed = Boolean(expansion?.build_failed_at), onRebuild }) => {
   const { t } = useTranslation()
-  if(!expansion?.build_failed_at) return null
+  if(!failed) return null
   return (
     <InfoTip {...getBuildFailedWords(t, onRebuild)}>
       <Chip
