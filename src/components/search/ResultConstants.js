@@ -13,8 +13,8 @@ import PrivateLock from '../common/PrivateLock';
 import RepoVersionButton from '../repos/RepoVersionButton';
 import RepoChip from '../repos/RepoChip';
 import RepoContentSummary from '../repos/RepoContentSummary';
-import VerifiedVersionLabel from './VerifiedVersionLabel';
-import { isVerifiedConceptVersion, isVerifiedResult } from './verifiedResults';
+import VerifiedVersionLabel, { VerifiedMark } from './VerifiedVersionLabel';
+import { getVerifiedVersion, isVerifiedConceptVersion } from './verifiedResults';
 import FromAndTargetSource from '../mappings/FromAndTargetSource'
 import ConceptCell from '../mappings/ConceptCell'
 import ReferenceChip from '../common/ReferenceChip';
@@ -91,12 +91,12 @@ export const ALL_COLUMNS = {
   ],
   repos: [
     {id: 'id', labelKey: 'common.id', value: 'id', sortOn: 'id', className: 'searchable', renderer: item => (<span style={{display: 'flex', alignItems: 'center'}}>{item.id}<PrivateLock public_access={item.public_access} /></span>)},
-    {id: 'name', labelKey: 'common.name', value: 'name', sortOn: 'name', className: 'searchable'},
+    {id: 'name', labelKey: 'common.name', value: 'name', sortOn: 'name', className: 'searchable', renderer: item => (
+      getVerifiedVersion(item) ? <span style={{display: 'inline-flex', alignItems: 'center', gap: '8px'}}>{item.name}<VerifiedMark version={getVerifiedVersion(item)} /></span> : item.name
+    )},
     {id: 'type', labelKey: 'repo.repo_type', value: 'repo_type', sortable: false},
     {id: 'owner', labelKey: 'common.owner', value: 'owner', sortOn: 'owner', renderer: item => (<span style={{display: 'flex', alignItems: 'center'}}><OwnerIcon noTooltip ownerType={item.owner_type} fontSize='small' sx={{marginRight: '4px'}}/>{item.owner}</span>)},
-    {id: 'latest_released_version', labelKey: 'repo.latest_version', value: 'latest_released_version', sortable: false, renderer: item => (
-      isVerifiedResult(item) && item.latest_released_version ? <VerifiedVersionLabel version={item.latest_released_version} /> : item.latest_released_version
-    )},
+    {id: 'latest_released_version', labelKey: 'repo.latest_version', value: 'latest_released_version', sortable: false},
     {id: 'summary', labelKey: 'common.content_summary', value: 'summary', sortable: false, renderer: (item, _, rows) => <RepoContentSummary summary={item.summary} summaries={map(rows, 'summary')} baseURL={item.url} />},
   ],
   orgs: [

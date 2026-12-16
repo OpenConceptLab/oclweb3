@@ -1332,7 +1332,8 @@
     "select_all_users": "Selecionar todos os usuários",
     "release_search_tooltip": "A busca global só mostra resultados da última versão publicada de cada Source. <0>Saiba mais</0>",
     "release_search_tooltip_label": "Como funciona a busca global",
-    "verification": "Verificação"
+    "verification": "Verificação",
+    "verified_version": "Verificado · {{version}}"
   },
   "url_registry": {
     "url_registry": "Registro de URL canônica",

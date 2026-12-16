@@ -9,7 +9,7 @@ import Typography from '@mui/material/Typography';
 import EntityIcon from './EntityIcon'
 import PinIcon from './PinIcon'
 import PrivateLock from './PrivateLock'
-import VerifiedVersionLabel from '../search/VerifiedVersionLabel'
+import { VerifiedMark } from '../search/VerifiedVersionLabel'
 import { getVerifiedVersion } from '../search/verifiedResults'
 
 
@@ -32,9 +32,9 @@ const Title = ({ bookmark }) => {
       </div>
       {
         verified &&
-          <Typography component='div' sx={{fontSize: '12px', color: 'secondary.main'}}>
-            <VerifiedVersionLabel version={verified} />
-          </Typography>
+          <div className='padding-0'>
+            <VerifiedMark version={verified} />
+          </div>
       }
     </div>
   )

@@ -4,19 +4,24 @@ import Typography from '@mui/material/Typography';
 import VerifiedIcon from '@mui/icons-material/GppGoodOutlined';
 import { VERIFIED_COLORS } from '../repos/verifiedColors';
 
-// A concept result's version with a small Verified mark inside it. It sits in the repository button, so it isn't
-// a link of its own.
-const VerifiedVersionLabel = ({ version }) => {
+// The small Verified mark. With a `version` it names it ("Verified · <version>"), for use beside a repository's name.
+export const VerifiedMark = ({ version }) => {
   const { t } = useTranslation();
   return (
-    <span style={{display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap'}}>
-      {version}
-      <Typography component='span' variant='caption' sx={{display: 'inline-flex', alignItems: 'center', gap: '3px', color: VERIFIED_COLORS.dark, fontWeight: 'fontWeightMedium'}}>
-        <VerifiedIcon sx={{fontSize: '14px', color: VERIFIED_COLORS.main, alignSelf: 'center'}} />
-        {t('repo.verification.verified')}
-      </Typography>
-    </span>
+    <Typography component='span' variant='caption' sx={{display: 'inline-flex', alignItems: 'center', gap: '3px', whiteSpace: 'nowrap', color: VERIFIED_COLORS.dark, fontWeight: 'fontWeightMedium'}}>
+      <VerifiedIcon sx={{fontSize: '14px', color: VERIFIED_COLORS.main, alignSelf: 'center'}} />
+      {version ? t('search.verified_version', {version}) : t('repo.verification.verified')}
+    </Typography>
   );
 };
+
+// A concept result's version with the Verified mark inside it. It sits in the repository button, so it isn't
+// a link of its own.
+const VerifiedVersionLabel = ({ version }) => (
+  <span style={{display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap'}}>
+    {version}
+    <VerifiedMark />
+  </span>
+);
 
 export default VerifiedVersionLabel;
