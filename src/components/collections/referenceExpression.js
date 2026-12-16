@@ -19,7 +19,8 @@ export const isPinnedToRelease = expression => {
     return Boolean(version) && version !== 'HEAD'
   }
   const parts = path.split('/').filter(Boolean)
-  const repoIndex = parts.findIndex(part => ['sources', 'collections'].includes(part))
-  const version = repoIndex === -1 ? undefined : parts[repoIndex + 2]
+  const ownerIndex = parts.findIndex((part, index) =>
+    ['orgs', 'users'].includes(part) && ['sources', 'collections'].includes(parts[index + 2]))
+  const version = ownerIndex === -1 ? undefined : parts[ownerIndex + 4]
   return Boolean(version) && !RESOURCE_SEGMENTS.includes(version) && version !== 'HEAD'
 }

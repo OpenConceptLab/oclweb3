@@ -84,6 +84,9 @@ const toCascade = params => {
 export const getPresetTransform = (presetId, pinned = false) =>
   !pinned && Boolean(PRESETS.find(preset => preset.id === presetId)?.transform)
 
+export const getTransform = (choice, presetId, pinned = false) =>
+  choice?.pinned === pinned ? choice.value : getPresetTransform(presetId, pinned)
+
 export const getPresetHelpKey = (presetId, pinned = false) => {
   const preset = PRESETS.find(preset => preset.id === presetId)
   return (pinned && preset?.pinnedHelpKey) || preset?.helpKey

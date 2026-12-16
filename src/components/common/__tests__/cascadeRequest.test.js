@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest, getCascadePresetId, getPresetTransform, getPresetHelpKey } = await import('../cascadeRequest.js')
+const { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest, getCascadePresetId, getPresetTransform, getPresetHelpKey, getTransform } = await import('../cascadeRequest.js')
 
 // The cascade each preset sends in the request body. The references API reads the cascade only there,
 // and a bare method name cascades one level along every map type.
@@ -70,4 +70,14 @@ test('a pinned release leaves Transform for the user to tick: a transformed refe
   assert.equal(getPresetHelpKey('sourcetoconcepts', true), 'reference.concepts_with_answers_and_set_members_pinned_help')
   assert.equal(getPresetHelpKey('sourcetoconcepts', false), 'reference.concepts_with_answers_and_set_members_help')
   assert.equal(getPresetHelpKey('none', true), undefined)
+})
+
+test('a Transform choice holds only while the pin it was made under holds: pinning a release asks for it again', () => {
+  const ticked = {pinned: false, value: true}
+  assert.equal(getTransform(ticked, 'sourcetoconcepts', false), true)
+  assert.equal(getTransform(ticked, 'sourcetoconcepts', true), false)
+  assert.equal(getTransform({pinned: true, value: true}, 'sourcetoconcepts', true), true)
+  assert.equal(getTransform({pinned: false, value: false}, 'sourcetoconcepts', false), false)
+  assert.equal(getTransform(null, 'sourcetoconcepts', false), true)
+  assert.equal(getTransform(null, 'none', false), false)
 })

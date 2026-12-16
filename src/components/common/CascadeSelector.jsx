@@ -15,7 +15,7 @@ import Tooltip from '@mui/material/Tooltip'
 import IconButton from '@mui/material/IconButton'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
 import CodeIcon from '@mui/icons-material/CodeOutlined'
-import { PRESETS, DEFAULT_CUSTOM_PARAMS, CASCADE_METHODS, getCascadeRequest, getPresetTransform, getPresetHelpKey, getCascadeMethodLabel, getCascadeParamLabel } from './cascadeRequest'
+import { PRESETS, DEFAULT_CUSTOM_PARAMS, CASCADE_METHODS, getCascadeRequest, getTransform, getPresetHelpKey, getCascadeMethodLabel, getCascadeParamLabel } from './cascadeRequest'
 
 export const CascadePresetSelect = ({ value, onChange, pinned = false }) => {
   const { t } = useTranslation()
@@ -53,7 +53,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
   const [showPreview, setShowPreview] = React.useState(showPreviewDefault)
   const [showAdvanced, setShowAdvanced] = React.useState(false)
 
-  const transform = transformChoice ?? getPresetTransform(selectedPresetId, pinned)
+  const transform = getTransform(transformChoice, selectedPresetId, pinned)
   const request = getCascadeRequest(selectedPresetId, customParams, transform)
 
   React.useEffect(() => {
@@ -167,7 +167,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
                 <Checkbox
                   size="small"
                   checked={transform}
-                  onChange={e => setTransformChoice(e.target.checked)}
+                  onChange={e => setTransformChoice({ pinned, value: e.target.checked })}
                 />
               }
               label={t('reference.transform')}

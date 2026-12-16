@@ -41,3 +41,10 @@ test('an expression is pinned when it names a release of its source or collectio
   assert.equal(isPinnedToRelease('http://example.org/fhir/CodeSystem/x|'), false)
   assert.equal(isPinnedToRelease(''), false)
 })
+
+test('the release is read by position after the owner, whatever the owner and repository are called', () => {
+  assert.equal(isPinnedToRelease('/orgs/sources/sources/HEAD/v1/concepts/123/'), true)
+  assert.equal(isPinnedToRelease('/orgs/sources/sources/B/concepts/123/'), false)
+  assert.equal(isPinnedToRelease('/users/collections/collections/concepts/v2/concepts/1/'), true)
+  assert.equal(isPinnedToRelease('https://api.openconceptlab.org/orgs/OCL/sources/B/v1/concepts/123/'), true)
+})
