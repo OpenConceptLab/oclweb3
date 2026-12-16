@@ -1,5 +1,5 @@
 import React from 'react'
-import { TextField, CircularProgress, Divider, DialogContent, DialogActions } from '@mui/material'
+import { TextField, CircularProgress, Divider, DialogContent, DialogActions, Checkbox, FormControlLabel } from '@mui/material'
 import Autocomplete from '@mui/material/Autocomplete'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
@@ -9,7 +9,7 @@ import LockIcon from '@mui/icons-material/LockOutlined'
 import { includes, toLower } from 'lodash'
 import { useTranslation } from 'react-i18next'
 import APIService from '../../services/APIService'
-import { getCurrentUserCollections, dropVersion } from '../../common/utils'
+import { getCurrentUserCollections } from '../../common/utils'
 import GAService from '../../services/GAService'
 import Dialog from './Dialog'
 import DialogTitle from './DialogTitle'
@@ -22,21 +22,11 @@ import RepoChip from '../repos/RepoChip'
 import RepoTooltip from '../repos/RepoTooltip'
 import ReferenceOutcomes from './ReferenceOutcomes'
 import { getAddReferencesOutcome } from './referenceResults'
+import { getAddToCollectionExpressions, getExpressionLabel } from './addToCollectionExpressions'
 import { getAddOutcomes, formatAddSummary, getAddDetail, getAddActions } from './referenceOutcomeUtils'
 import { showNotice } from './LimitNotice'
 import { LockTooltip, useNoticeLocks } from './NoticeLocks'
 import { useResourceNoticeLookup } from './useNotices'
-
-// Extract "[id] [name]" from an expression URL like /orgs/CIEL/sources/CIEL/concepts/1234/
-const extractConceptLabel = expression => {
-  if (!expression) return expression
-  const parts = expression.replace(/\/$/, '').split('/')
-  const conceptsIdx = parts.lastIndexOf('concepts')
-  if (conceptsIdx !== -1 && parts[conceptsIdx + 1]) {
-    return parts[conceptsIdx + 1]
-  }
-  return expression
-}
 
 // Format one error entry object { description, conflicting_references, conflicting_concept_id, ... }
 const formatErrorEntry = entry => {
@@ -78,9 +68,12 @@ const formatErrorMessage = message => {
   return allErrors.length ? allErrors.join('\n') : JSON.stringify(message)
 }
 
-const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp }) => {
+const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp, mapping, mappings: mappingsProp }) => {
   const { t } = useTranslation()
-  const concepts = conceptsProp || (concept ? [concept] : [])
+  const isMapping = Boolean(mappingsProp || mapping)
+  const resources = (isMapping ? mappingsProp : conceptsProp) || [isMapping ? mapping : concept].filter(Boolean)
+  const [fromConcepts, setFromConcepts] = React.useState(false)
+  const [toConcepts, setToConcepts] = React.useState(false)
   const [collections, setCollections] = React.useState([])
   const [selected, setSelected] = React.useState(null)
   const [input, setInput] = React.useState('')
@@ -100,6 +93,8 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
       setSelected(null)
       setResults(null)
       setError(null)
+      setFromConcepts(false)
+      setToConcepts(false)
       const seen = new Set()
       getCurrentUserCollections(batch => {
         setCollections(prev => {
@@ -133,13 +128,15 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
     )
   }
 
-  const conceptUrls = concepts.map(c => dropVersion(c.url) || c.url).filter(Boolean)
+  const expressions = getAddToCollectionExpressions(resources, isMapping ? { fromConcepts, toConcepts } : {})
+  const cascade = isMapping ? {} : cascadeRequest
 
   const handleSubmit = () => {
-    if (!selected || !conceptUrls.length || destination.pending || addLock) return
+    if (!selected || !expressions.length || destination.pending || addLock) return
     GAService.recordActionEvent('Collection References', 'add_to_collection', selected?.short_code || selected?.id, {
       collection: selected?.url,
-      count: conceptUrls.length
+      count: expressions.length,
+      resource: isMapping ? 'mappings' : 'concepts'
     })
     setSubmitting(true)
     setError(null)
@@ -151,10 +148,10 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
       .collections(selected.short_code || selected.id)
       .appendToUrl('references/')
       .put(
-        { data: { expressions: conceptUrls }, cascade: cascadeRequest.cascade },
+        { data: { expressions }, cascade: cascade.cascade },
         null,
         {},
-        cascadeRequest.queryParams
+        cascade.queryParams
       )
       .then(response => {
         setSubmitting(false)
@@ -180,20 +177,19 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
         </Box>
       </DialogTitle>
       <DialogContent sx={{ padding: '16px 0 0 0 !important', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        {/* Concept(s) being added */}
-        {concepts.length === 1 && (
+        {resources.length === 1 && (
           <Typography variant="body2" sx={{
             color: "text.secondary"
           }}>
-            Adding: <strong>{concepts[0].display_name || concepts[0].id}</strong>
-            {concepts[0].source && <React.Fragment> from <strong>{concepts[0].source}</strong></React.Fragment>}
+            Adding: <strong>{resources[0].display_name || resources[0].id}</strong>
+            {resources[0].source && <React.Fragment> from <strong>{resources[0].source}</strong></React.Fragment>}
           </Typography>
         )}
-        {concepts.length > 1 && (
+        {resources.length > 1 && (
           <Typography variant="body2" sx={{
             color: "text.secondary"
           }}>
-            {t('addToCollection.adding_multiple', { count: concepts.length })}
+            {t(isMapping ? 'addToCollection.adding_multiple_mappings' : 'addToCollection.adding_multiple', { count: resources.length })}
           </Typography>
         )}
         {/* Collection selector */}
@@ -257,12 +253,24 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
           )}
         />
 
-        {/* Cascade selector */}
-        <CascadeSelector
-          onChange={setCascadeRequest}
-          conceptUrl={conceptUrls.length === 1 ? conceptUrls[0] : null}
-          collectionUrl={selected ? selected.url : null}
-        />
+        {isMapping ? (
+          <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+            <FormControlLabel
+              control={<Checkbox size="small" checked={fromConcepts} onChange={e => setFromConcepts(e.target.checked)} disabled={submitting || done} />}
+              label={t('addToCollection.include_from_concept')}
+            />
+            <FormControlLabel
+              control={<Checkbox size="small" checked={toConcepts} onChange={e => setToConcepts(e.target.checked)} disabled={submitting || done} />}
+              label={t('addToCollection.include_to_concept')}
+            />
+          </Box>
+        ) : (
+          <CascadeSelector
+            onChange={setCascadeRequest}
+            conceptUrl={expressions.length === 1 ? expressions[0] : null}
+            collectionUrl={selected ? selected.url : null}
+          />
+        )}
 
         {/* Submitting spinner */}
         {submitting && (
@@ -289,7 +297,7 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp 
               <ReferenceOutcomes
                 summary={formatAddSummary(results, t)}
                 groups={getAddOutcomes(results)}
-                getLabel={row => extractConceptLabel(row.item.expression)}
+                getLabel={row => getExpressionLabel(row.item.expression)}
                 getDetail={row => getAddDetail(row, t, formatErrorMessage)}
               />
             )}

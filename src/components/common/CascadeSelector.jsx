@@ -15,12 +15,12 @@ import Tooltip from '@mui/material/Tooltip'
 import IconButton from '@mui/material/IconButton'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
 import CodeIcon from '@mui/icons-material/CodeOutlined'
-import { PRESETS, DEFAULT_CUSTOM_PARAMS, CASCADE_METHODS, getCascadeRequest, getCascadeMethodLabel, getCascadeParamLabel } from './cascadeRequest'
+import { PRESETS, DEFAULT_CUSTOM_PARAMS, CASCADE_METHODS, getCascadeRequest, getTransform, getPresetHelpKey, getCascadeMethodLabel, getCascadeParamLabel } from './cascadeRequest'
 
-export const CascadePresetSelect = ({ value, onChange }) => {
+export const CascadePresetSelect = ({ value, onChange, pinned = false }) => {
   const { t } = useTranslation()
   const helpId = React.useId()
-  const helpKey = PRESETS.find(preset => preset.id === value)?.helpKey
+  const helpKey = getPresetHelpKey(value, pinned)
 
   return (
     <React.Fragment>
@@ -45,19 +45,25 @@ export const CascadePresetSelect = ({ value, onChange }) => {
 }
 
 // onChange gets {cascade, queryParams}: the request body's cascade and the query params to send
-const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefault = false }) => {
+const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefault = false, pinned = false }) => {
   const { t } = useTranslation()
   const [selectedPresetId, setSelectedPresetId] = React.useState('none')
-  const [transform, setTransform] = React.useState(false)
+  const [transformChoice, setTransformChoice] = React.useState(null)
   const [customParams, setCustomParams] = React.useState(DEFAULT_CUSTOM_PARAMS)
   const [showPreview, setShowPreview] = React.useState(showPreviewDefault)
   const [showAdvanced, setShowAdvanced] = React.useState(false)
 
+  const transform = getTransform(transformChoice, selectedPresetId, pinned)
   const request = getCascadeRequest(selectedPresetId, customParams, transform)
 
   React.useEffect(() => {
     if (onChange) onChange(request)
   }, [onChange, selectedPresetId, customParams, transform])
+
+  const handlePresetChange = presetId => {
+    setSelectedPresetId(presetId)
+    setTransformChoice(null)
+  }
 
   const handleCustomParamChange = field => event => {
     setCustomParams(prev => ({ ...prev, [field]: event.target.value }))
@@ -71,7 +77,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
 
   return (
     <Box>
-      <CascadePresetSelect value={selectedPresetId} onChange={setSelectedPresetId} />
+      <CascadePresetSelect value={selectedPresetId} onChange={handlePresetChange} pinned={pinned} />
 
       {/* Custom params form */}
       <Collapse in={selectedPresetId === 'custom'} unmountOnExit>
@@ -161,10 +167,10 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
                 <Checkbox
                   size="small"
                   checked={transform}
-                  onChange={e => setTransform(e.target.checked)}
+                  onChange={e => setTransformChoice({ pinned, value: e.target.checked })}
                 />
               }
-              label="Transform"
+              label={t('reference.transform')}
               sx={{ mr: 0, '& .MuiFormControlLabel-label': { fontSize: '0.875rem' } }}
             />
             <Tooltip
