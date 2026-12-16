@@ -1,8 +1,9 @@
 import isEqual from 'lodash/isEqual'
 
 // What a version's expansions/ read asks for: every expansion, with its summary and repo versions. The API lists 25 by
-// default and at most 1000 a page; the tab lists every expansion of a version.
-export const EXPANSIONS_QUERY = { includeSummary: true, verbose: true, limit: 1000 }
+// default; the tab lists every expansion of a version.
+// limit 100: no version comes near 100 expansions (production's most has 11), and 100 is the most a list read should ask for.
+export const EXPANSIONS_QUERY = { includeSummary: true, verbose: true, limit: 100 }
 
 // What a version's expansions/ read leaves in {loaded, failed}, both by version key. A read that brought no list isn't
 // taken as "no expansions": it's remembered as failed, so the version says its expansions couldn't be loaded and offers

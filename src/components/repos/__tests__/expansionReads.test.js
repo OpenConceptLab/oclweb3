@@ -44,7 +44,7 @@ test('a new expansion is listed as its create answered, whatever the read after 
 })
 
 test("every expansion of a version is read, not the API's first page", () => {
-  assert.equal(EXPANSIONS_QUERY.limit, 1000)
+  assert.equal(EXPANSIONS_QUERY.limit, 100)
   assert.equal(EXPANSIONS_QUERY.verbose, true)
   assert.equal(EXPANSIONS_QUERY.includeSummary, true)
 })
