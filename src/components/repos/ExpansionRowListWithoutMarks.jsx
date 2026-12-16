@@ -9,7 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import ProcessingChip from '../common/ProcessingChip';
-import { BuildFailedChip } from './ExpansionChips';
+import { BuildFailedChip, showsBuildFailed } from './ExpansionChips';
 import ProcessingFlag from './ProcessingFlag';
 import { isProcessing } from './processingStages';
 import { dropVersion, formatDate } from '../../common/utils';
@@ -79,7 +79,7 @@ const ExpansionRowListWithoutMarks = ({
   onSelectExpansion,
   onOpenExpansionMenu,
   onRebuild,
-  isBuildFailed,
+  isRebuilding,
   canRebuild
 }) => {
   const { t } = useTranslation();
@@ -162,15 +162,15 @@ const ExpansionRowListWithoutMarks = ({
                       <Typography sx={{ fontSize: '11px', color: 'error.main' }}>{t('repo.stale')}</Typography>
                     </Stack>
                   )}
-                  {isBuildFailed?.(expansion) && processingState(expansion) !== 'processing' && (
+                  {showsBuildFailed(expansion, { processingState: processingState(expansion), rebuilding: isRebuilding?.(expansion) }) && (
                     // its sheet on a phone sits in this row, so a tap on it isn't a tap on the row
                     <span onClick={event => event.stopPropagation()}>
-                      <BuildFailedChip expansion={expansion} failed onRebuild={canRebuild ? () => onRebuild(expansion) : undefined} />
+                      <BuildFailedChip expansion={expansion} onRebuild={canRebuild ? () => onRebuild(expansion) : undefined} />
                     </span>
                   )}
                   {processingState(expansion) === 'processing' ? (
                     <ProcessingFlag entity={isProcessing(stageVersion) ? stageVersion : expansion} processing />
-                  ) : processingState(expansion) && !isBuildFailed?.(expansion) && (
+                  ) : processingState(expansion) && !expansion.build_failed_at && (
                     <ProcessingChip processed={processingState(expansion) === 'processed'} fading={processingState(expansion) === 'processed'} />
                   )}
                 </Stack>

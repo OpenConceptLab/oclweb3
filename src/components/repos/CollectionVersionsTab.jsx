@@ -59,7 +59,7 @@ import ExpansionDetailsDialog from './ExpansionDetailsDialog';
 import ExpansionsUnderVersions from './ExpansionsUnderVersions';
 import ExpansionRowListWithoutMarks from './ExpansionRowListWithoutMarks';
 import {
-  BuildFailedChip, ComparisonChip, MarkChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionLabel, getWaitReason, sayPhrase
+  BuildFailedChip, ComparisonChip, MarkChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionLabel, getWaitReason, sayPhrase, showsBuildFailed
 } from './ExpansionChips';
 import { createBuildReadGuard, findDefaultExpansion, getDefaultExpansionLabel, getReleaseWait, isDefaultBuildFailed } from './defaultExpansion';
 import { getDefaultExpansionHealthStatus, isCheckingHealth, pollHealth } from './expansionHealth';
@@ -947,11 +947,6 @@ const CollectionVersionsTab = ({
   };
   // what a mark's action does here (markWords.js): New Expansion… from this expansion, with the latest released versions
   // or its own parameters, or the version's references
-  // whether an expansion's last build failed: a newer read of it (buildReads) over the list's build_failed_at
-  const isBuildFailed = expansion => {
-    const read = buildReads[expansion.url];
-    return read ? Boolean(read.buildFailedAt) : Boolean(expansion.build_failed_at);
-  };
   const getMarkActions = (version, expansion) => ({
     [NEW_EXPANSION]: { label: getNewExpansionLabel(t), onClick: () => openNewExpansion(version, expansion) },
     [REFERENCES]: {
@@ -1031,7 +1026,7 @@ const CollectionVersionsTab = ({
       const healthStatus = getDefaultExpansionHealthStatus(expansion);
       const isHeadDefault = Boolean(headDefault) && expansion.url === headDefault.url;
       const compared = release.expansion?.url === expansion.url && ['running', 'failed', 'answered'].includes(release.phase);
-      const buildFailed = isBuildFailed(expansion);
+      const buildFailed = showsBuildFailed(expansion, { processingState, rebuilding: rebuildingURLs.includes(expansion.url) });
       const canRebuild = hasAccess && !isVersionProcessing(version);
       return {
         // on a narrow screen it wraps between the two counts, never inside one
@@ -1054,7 +1049,7 @@ const CollectionVersionsTab = ({
           // a build that failed stays on its row, with Rebuild, and takes the place of a comparison that didn't finish
           // for it; the Processed chip after a build that failed would only repeat it
           compared && !(buildFailed && release.phase === 'failed') && <ComparisonChip key="comparison" release={release} />,
-          buildFailed && processingState !== 'processing' && (
+          buildFailed && (
             <BuildFailedChip
               key="build-failed"
               expansion={expansion}
@@ -1191,7 +1186,7 @@ const CollectionVersionsTab = ({
                   onSelectExpansion={expansion => setDetailsExpansion(expansion)}
                   onOpenExpansionMenu={(event, expansion) => openExpansionMenu(event, version, expansion)}
                   onRebuild={expansion => setRebuildExpansion({ ...expansion, __version: version })}
-                  isBuildFailed={isBuildFailed}
+                  isRebuilding={expansion => rebuildingURLs.includes(expansion.url)}
                   canRebuild={hasAccess && !isVersionProcessing(version)}
                   onCreateSimilar={expansion => {
                     GAService.recordActionEvent('Expansion', 'create_similar_expansion', expansion.mnemonic || expansion.url, { expansion: expansion.url });

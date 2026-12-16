@@ -17,7 +17,7 @@ await i18n.changeLanguage('en')
 const theme = createTheme({components: {MuiModal: {defaultProps: {disablePortal: true}}}})
 const render = element => renderToStaticMarkup(h(ThemeProvider, {theme}, element)).replace(/<style[^>]*>.*?<\/style>/g, '')
 
-const { BuildFailedChip, getBuildFailedWords, MarkChip, ComparisonChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionLabel } = loadModule('components/repos/ExpansionChips')
+const { BuildFailedChip, getBuildFailedWords, showsBuildFailed, MarkChip, ComparisonChip, RepoVersionTags, getComparisonWaitLine, getNewExpansionLabel } = loadModule('components/repos/ExpansionChips')
 const { InfoTipWords } = loadModule('components/common/InfoTip')
 const ExpansionsUnderVersions = loadComponent('components/repos/ExpansionsUnderVersions')
 const RebuildExpansionDialog = loadComponent('components/repos/RebuildExpansionDialog')
@@ -193,13 +193,23 @@ test('a failed build says one statement, one more line, and offers the existing 
 test('the marks-off list shows a failed build, except while it builds', () => {
   const ExpansionRowListWithoutMarks = loadComponent('components/repos/ExpansionRowListWithoutMarks')
   const failed = {...DEFAULT, build_failed_at: '2026-12-01T10:00:00Z', summary: {}}
-  const list = (state, isBuildFailed) => render(h(ExpansionRowListWithoutMarks, {
-    expansions: [failed], isStale: () => false, processingState: () => state, isBuildFailed, onSelectExpansion() {},
+  const list = (state, rebuilding) => render(h(ExpansionRowListWithoutMarks, {
+    expansions: [failed], isStale: () => false, processingState: () => state, isRebuilding: () => rebuilding, onSelectExpansion() {},
     onOpenExpansionMenu() {}, onRebuild() {}, canRebuild: true,
   }))
-  assert.match(list(null, () => true), /data-build-failed="true"/)
-  assert.doesNotMatch(list(null, () => false), /data-build-failed/)
-  assert.doesNotMatch(list('processing', () => true), /data-build-failed/)
+  assert.match(list(null, false), /data-build-failed="true"/)
+  assert.doesNotMatch(list('processing', false), /data-build-failed/)
+  assert.doesNotMatch(list(null, true), /data-build-failed/)
   // the Processed chip after a build that failed would only repeat it
-  assert.doesNotMatch(list('processed', () => true), /Processed/)
+  assert.match(list('processed', false), /data-build-failed/)
+  assert.doesNotMatch(list('processed', false), /Processed/)
+})
+
+test("a row shows a failed build unless it's building, being rebuilt, or finished", () => {
+  const failed = {...DEFAULT, build_failed_at: '2026-12-01T10:00:00Z'}
+  assert.equal(showsBuildFailed(failed, {processingState: null}), true)
+  assert.equal(showsBuildFailed(failed, {processingState: 'processed'}), true)
+  assert.equal(showsBuildFailed(failed, {processingState: 'processing'}), false)
+  assert.equal(showsBuildFailed(failed, {rebuilding: true}), false)
+  assert.equal(showsBuildFailed(DEFAULT, {}), false)
 })

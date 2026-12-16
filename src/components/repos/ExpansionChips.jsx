@@ -195,6 +195,11 @@ export const ComparisonChip = ({ release }) => {
 // An expansion whose last build failed (its build_failed_at), for good rather than for the seconds the Processed chip
 // shows: the same words as a comparison that didn't finish, and Rebuild, which opens the rebuild confirmation
 // (`onRebuild`, left out for someone who can't edit). A finished build gets no chip: its counts are its "ready".
+// Whether a row shows its failed build: not while a build of it runs or its rebuild request is out, whose outcome
+// replaces it, and not by the Processed chip of the build that failed
+export const showsBuildFailed = (expansion, { processingState, rebuilding } = {}) =>
+  Boolean(expansion?.build_failed_at) && processingState !== 'processing' && !rebuilding
+
 export const getBuildFailedWords = (t, onRebuild) => ({
   statement: t('repo.release_expansion.failed_statement'),
   line: t('repo.release_expansion.build_failed_line'),
