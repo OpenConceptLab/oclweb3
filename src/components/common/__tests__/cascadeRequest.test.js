@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest, getCascadePresetId } = await import('../cascadeRequest.js')
+const { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest, getCascadePresetId, getPresetTransform } = await import('../cascadeRequest.js')
 
 // The cascade each preset sends in the request body. The references API reads the cascade only there,
 // and a bare method name cascades one level along every map type.
@@ -52,4 +52,15 @@ test('a saved cascade is the preset only when it says exactly what the preset se
   assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, exclude_map_types: 'SAME-AS'}), 'custom')
   assert.equal(getCascadePresetId({...SENT.sourcetoconcepts, cascade_hierarchy: false}), 'custom')
   assert.equal(getCascadePresetId({method: 'sourcemappings', map_types: 'SAME-AS'}), 'custom')
+})
+
+test('choosing answers and set members ticks Transform, as TBv2\'s OpenMRS-compatible cascade did; the others leave it off', () => {
+  assert.deepEqual(
+    Object.fromEntries(PRESETS.map(preset => [preset.id, getPresetTransform(preset.id)])),
+    {none: false, sourcemappings: false, sourcetoconcepts: true, custom: false}
+  )
+  assert.deepEqual(
+    getCascadeRequest('sourcetoconcepts', DEFAULT_CUSTOM_PARAMS, getPresetTransform('sourcetoconcepts')),
+    {cascade: SENT.sourcetoconcepts, queryParams: {transformReferences: 'extensional'}}
+  )
 })

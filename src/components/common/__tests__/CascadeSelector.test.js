@@ -12,7 +12,7 @@ const { CascadePresetSelect } = loadModule('components/common/CascadeSelector')
 const getDescription = value => {
   const html = renderToStaticMarkup(createElement(CascadePresetSelect, {value, onChange: () => {}}))
   const [, id] = html.match(/<div[^>]*role="combobox"[^>]*>/)[0].match(/aria-describedby="([^"]+)"/) || []
-  return id && html.split(`id="${id}"`)[1].match(/>([^<]*)</)[1].replace('&#x27;', "'")
+  return id && html.split(`id="${id}"`)[1].match(/>([^<]*)</)[1].replace(/&#x27;/g, "'")
 }
 
 test('Concepts with their answers & set members says what it covers, in each language', async () => {

@@ -15,7 +15,7 @@ import Tooltip from '@mui/material/Tooltip'
 import IconButton from '@mui/material/IconButton'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
 import CodeIcon from '@mui/icons-material/CodeOutlined'
-import { PRESETS, DEFAULT_CUSTOM_PARAMS, CASCADE_METHODS, getCascadeRequest, getCascadeMethodLabel, getCascadeParamLabel } from './cascadeRequest'
+import { PRESETS, DEFAULT_CUSTOM_PARAMS, CASCADE_METHODS, getCascadeRequest, getPresetTransform, getCascadeMethodLabel, getCascadeParamLabel } from './cascadeRequest'
 
 export const CascadePresetSelect = ({ value, onChange }) => {
   const { t } = useTranslation()
@@ -59,6 +59,11 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
     if (onChange) onChange(request)
   }, [onChange, selectedPresetId, customParams, transform])
 
+  const handlePresetChange = presetId => {
+    setSelectedPresetId(presetId)
+    setTransform(getPresetTransform(presetId))
+  }
+
   const handleCustomParamChange = field => event => {
     setCustomParams(prev => ({ ...prev, [field]: event.target.value }))
   }
@@ -71,7 +76,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
 
   return (
     <Box>
-      <CascadePresetSelect value={selectedPresetId} onChange={setSelectedPresetId} />
+      <CascadePresetSelect value={selectedPresetId} onChange={handlePresetChange} />
 
       {/* Custom params form */}
       <Collapse in={selectedPresetId === 'custom'} unmountOnExit>
@@ -164,7 +169,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
                   onChange={e => setTransform(e.target.checked)}
                 />
               }
-              label="Transform"
+              label={t('reference.transform')}
               sx={{ mr: 0, '& .MuiFormControlLabel-label': { fontSize: '0.875rem' } }}
             />
             <Tooltip

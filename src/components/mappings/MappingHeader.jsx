@@ -5,6 +5,7 @@ import DownIcon from '@mui/icons-material/ArrowDropDown';
 import RepeatIcon from '@mui/icons-material/Repeat';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import LockIcon from '@mui/icons-material/LockOutlined';
+import AddIcon from '@mui/icons-material/PlaylistAddOutlined';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import Skeleton from '@mui/material/Skeleton';
@@ -12,16 +13,18 @@ import Fade from '@mui/material/Fade';
 import Tooltip from '@mui/material/Tooltip';
 import CloseIconButton from '../common/CloseIconButton';
 import GAService from '../../services/GAService'
-import { toOwnerURI, toFullURL, currentUserHasAccess, sourceVersionOf } from '../../common/utils';
+import { toOwnerURI, toFullURL, currentUserHasAccess, isLoggedIn, sourceVersionOf } from '../../common/utils';
 import Breadcrumbs from '../common/Breadcrumbs'
 import MappingManagementList from './MappingManagementList'
 import { getEditableHead } from '../repos/utils'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
+import AddToCollectionDialog from '../common/AddToCollectionDialog'
 
 const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onCreateSimilar, repo, isInCollection, isExactVersion, detailsLoaded}) => {
   const { t } = useTranslation()
   const createSimilarLock = useNoticeLocks()('createSimilar')
   const [menu, setMenu] = React.useState(false)
+  const [addToCollectionOpen, setAddToCollectionOpen] = React.useState(false)
   const [menuAnchorEl, setMenuAnchorEl] = React.useState(false)
   const headOf = getEditableHead(repo, mapping)
   const getRepoVersion = () => {
@@ -98,6 +101,18 @@ const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onC
       </div>
       <div className='col-xs-12 padding-0' style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
         <span style={{display: 'flex', alignItems: 'center'}}>
+          {isLoggedIn() && (
+            <Button
+              startIcon={<AddIcon fontSize='inherit' />}
+              variant='text'
+              size='small'
+              color='primary'
+              sx={{textTransform: 'none'}}
+              onClick={() => setAddToCollectionOpen(true)}
+            >
+              {t('addToCollection.add_to_collection')}
+            </Button>
+          )}
           {currentUserHasAccess() && has(repo, 'source_type') && (
             <LockTooltip title={createSimilarLock} placement='bottom' display='inline-block'>
               <Button
@@ -127,6 +142,11 @@ const MappingHeader = ({mapping, onClose, repoURL, nested, onEdit, onRetire, onC
           </span>
         )}
       </div>
+      <AddToCollectionDialog
+        open={addToCollectionOpen}
+        onClose={() => setAddToCollectionOpen(false)}
+        mapping={mapping}
+      />
     </React.Fragment>
   )
 }
