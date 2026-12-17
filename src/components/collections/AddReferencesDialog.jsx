@@ -177,7 +177,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   const versionsCurrent = Boolean(seed) && versionsFor === seed
 
   const buildBasePath = () => getReferenceBasePath({
-    seedUrl: seed?.url, pinVersion, version: selectedVersion, resourceType
+    seedUrl: seed?.url, pinVersion, version: versionsCurrent ? selectedVersion : '', resourceType
   })
 
   // Seed the expression field in Expression mode when the path it starts from changes. A source's versions arriving
