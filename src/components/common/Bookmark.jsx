@@ -9,9 +9,12 @@ import Typography from '@mui/material/Typography';
 import EntityIcon from './EntityIcon'
 import PinIcon from './PinIcon'
 import PrivateLock from './PrivateLock'
+import { VerifiedMark } from '../search/VerifiedVersionLabel'
+import { getVerifiedVersion } from '../search/verifiedResults'
 
 
 const Title = ({ bookmark }) => {
+  const verified = getVerifiedVersion(bookmark.resource)
   return (
     <div className='padding-0'>
       <div className='padding-0'>
@@ -27,6 +30,12 @@ const Title = ({ bookmark }) => {
         </Typography>
         <PrivateLock public_access={bookmark.resource.public_access} sx={{color: 'surface.dark'}} />
       </div>
+      {
+        verified &&
+          <div className='padding-0'>
+            <VerifiedMark version={verified} />
+          </div>
+      }
     </div>
   )
 }
