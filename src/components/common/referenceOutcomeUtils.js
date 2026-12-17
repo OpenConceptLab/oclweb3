@@ -51,7 +51,9 @@ const errorEntries = message => {
   })
 }
 
-const isDuplicate = item => errorEntries(item.message).some(entry => entry?.conflicting_references?.length)
+const isDuplicate = item => errorEntries(item.message).some(
+  entry => entry?.conflicting_references?.length && !entry.conflicting_concept_url
+)
 
 const hasErrors = item => (typeof item.message === 'string' && item.message.trim()) || errorEntries(item.message).length
 
