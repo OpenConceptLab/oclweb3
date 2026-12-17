@@ -86,6 +86,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   const [pinVersion, setPinVersion] = React.useState(false)
   const [versions, setVersions] = React.useState([]) // null when they can't be read
   const [versionsLoading, setVersionsLoading] = React.useState(false)
+  const [versionsFor, setVersionsFor] = React.useState(null) // the url of the source the versions above belong to
   const [selectedVersion, setSelectedVersion] = React.useState('')
 
   // Reference configuration
@@ -153,6 +154,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   // Fetch released versions when seed changes
   React.useEffect(() => {
     setVersions([])
+    setVersionsFor(null)
     setSelectedVersion('')
     setVersionsLoading(Boolean(seed?.url))
     if (!seed?.url) return
@@ -164,6 +166,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
           .filter(v => v.version !== 'HEAD')
           .map(v => v.version || v.id)
         setVersions(Array.isArray(response?.data) ? vList : null)
+        setVersionsFor(seed.url)
         setVersionsLoading(false)
         setSelectedVersion(vList[0] || '')
       })
@@ -324,6 +327,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
             pinned={pinVersion && selectedVersion}
             expressions={expressionList}
             releases={versions}
+            releasesFor={versionsFor}
             loading={versionsLoading}
             expansion={expansion}
           />
