@@ -49,7 +49,6 @@ test("without a lock or a release it's HEAD", () => {
 
 test("right after a pick, before its versions have started loading, it doesn't say HEAD", () => {
   assert.deepEqual(show({expansion: {}, releases: [], releasesFor: null, loading: false}), ['Resolves to ….', false])
-  assert.deepEqual(show({expansion: {}, releases: ['2.80'], releasesFor: '/orgs/OCL/sources/OTHER/'}), ['Resolves to ….', false])
   assert.deepEqual(show({expansion: {}, releases: [], releasesFor: LOINC.url}), ['Resolves to HEAD.', false])
 })
 

@@ -154,7 +154,6 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   // Fetch released versions when seed changes
   React.useEffect(() => {
     setVersions([])
-    setVersionsFor(null)
     setSelectedVersion('')
     setVersionsLoading(Boolean(seed?.url))
     if (!seed?.url) return
