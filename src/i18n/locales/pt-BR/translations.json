@@ -1193,6 +1193,7 @@
       "failed": "Não terminou",
       "failed_statement": "Esta expansão não terminou.",
       "failed_line": "Nada mais mudou. Exclua-a, ou comece de novo com Nova expansão… no menu ⋮ da expansão padrão.",
+      "build_failed_line": "A última compilação parou antes de terminar. Reconstrua-a para tentar de novo.",
       "outcome_none": "Sem mudanças",
       "outcome_minor": "Mesmos códigos, mudanças menores",
       "outcome_meaningful": "Mesmos códigos, mudanças importantes",

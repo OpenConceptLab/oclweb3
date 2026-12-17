@@ -1185,6 +1185,7 @@
       "failed": "Didn't finish",
       "failed_statement": "This expansion didn't finish.",
       "failed_line": "Nothing else changed. Delete it, or start again with New Expansion… in the default expansion's ⋮ menu.",
+      "build_failed_line": "Its last build stopped before it was done. Rebuild it to try again.",
       "outcome_none": "No change",
       "outcome_minor": "Same codes, minor changes",
       "outcome_meaningful": "Same codes, meaningful changes",

@@ -191,3 +191,33 @@ export const ComparisonChip = ({ release }) => {
     </InfoTip>
   )
 }
+
+// A failed build (build_failed_at) stays on its row with Rebuild, which opens the rebuild confirmation (`onRebuild`, left
+// out for someone who can't edit). A finished build gets no chip: its counts are its "ready".
+// Whether a row shows its failed build: not while a build of it runs or its rebuild request is out
+export const showsBuildFailed = (expansion, { processingState, rebuilding } = {}) =>
+  Boolean(expansion?.build_failed_at) && processingState !== 'processing' && !rebuilding
+
+export const getBuildFailedWords = (t, onRebuild) => ({
+  statement: t('repo.release_expansion.failed_statement'),
+  line: t('repo.release_expansion.build_failed_line'),
+  action: onRebuild ? { label: t('repo.rebuild'), onClick: onRebuild } : null,
+})
+
+export const BuildFailedChip = ({ onRebuild }) => {
+  const { t } = useTranslation()
+  return (
+    <InfoTip {...getBuildFailedWords(t, onRebuild)}>
+      <Chip
+        size='small'
+        variant='outlined'
+        color='warning'
+        icon={<FailedIcon sx={iconSx} />}
+        label={t('repo.release_expansion.failed')}
+        data-build-failed='true'
+        tabIndex={0}
+        sx={chipSx}
+      />
+    </InfoTip>
+  )
+}

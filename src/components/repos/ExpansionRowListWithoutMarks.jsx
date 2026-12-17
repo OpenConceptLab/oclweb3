@@ -9,6 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import ProcessingChip from '../common/ProcessingChip';
+import { BuildFailedChip, showsBuildFailed } from './ExpansionChips';
 import ProcessingFlag from './ProcessingFlag';
 import { isProcessing } from './processingStages';
 import { dropVersion, formatDate } from '../../common/utils';
@@ -77,7 +78,9 @@ const ExpansionRowListWithoutMarks = ({
   getRepoUpdates,
   onSelectExpansion,
   onOpenExpansionMenu,
-  onRebuild
+  onRebuild,
+  isRebuilding,
+  canRebuild
 }) => {
   const { t } = useTranslation();
 
@@ -159,9 +162,15 @@ const ExpansionRowListWithoutMarks = ({
                       <Typography sx={{ fontSize: '11px', color: 'error.main' }}>{t('repo.stale')}</Typography>
                     </Stack>
                   )}
+                  {showsBuildFailed(expansion, { processingState: processingState(expansion), rebuilding: isRebuilding(expansion) }) && (
+                    // its sheet on a phone sits in this row, so a tap on it isn't a tap on the row
+                    <span onClick={event => event.stopPropagation()}>
+                      <BuildFailedChip onRebuild={canRebuild ? () => onRebuild(expansion) : undefined} />
+                    </span>
+                  )}
                   {processingState(expansion) === 'processing' ? (
                     <ProcessingFlag entity={isProcessing(stageVersion) ? stageVersion : expansion} processing />
-                  ) : processingState(expansion) && (
+                  ) : processingState(expansion) && !expansion.build_failed_at && (
                     <ProcessingChip processed={processingState(expansion) === 'processed'} fading={processingState(expansion) === 'processed'} />
                   )}
                 </Stack>

@@ -759,6 +759,7 @@
       "failed": "未完成",
       "failed_statement": "此扩展未完成。",
       "failed_line": "其他内容没有变化。删除它，或在默认扩展的 ⋮ 菜单中用“新建扩展…”重新开始。",
+      "build_failed_line": "上一次构建在完成前中断。重新构建即可再试一次。",
       "outcome_none": "无变化",
       "outcome_minor": "代码相同，细微变化",
       "outcome_meaningful": "代码相同，重要变化",
