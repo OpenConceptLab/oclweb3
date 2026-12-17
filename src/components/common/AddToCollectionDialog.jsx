@@ -295,7 +295,7 @@ const AddToCollectionDialog = ({ open, onClose, concept, concepts: conceptsProp,
 
             {!isPending && (
               <ReferenceOutcomes
-                summary={formatAddSummary(results, t)}
+                summary={formatAddSummary(results, t, { collection: selected?.name || selected?.id })}
                 groups={getAddOutcomes(results)}
                 getLabel={row => getExpressionLabel(row.item.expression)}
                 getDetail={row => getAddDetail(row, t, formatErrorMessage)}

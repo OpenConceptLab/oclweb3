@@ -24,6 +24,14 @@ const duplicate = {
   added: false, expression: expression(3),
   message: { [expression(3)]: { errors: [{ description: 'Example duplicate', conflicting_references: ['/r/1/'] }] } },
 }
+const nameClash = {
+  added: false, expression: expression(6),
+  message: { [expression(6)]: { errors: [{
+    description: 'Concept fully specified name must be unique for same collection and locale.',
+    conflicting_concept_url: '/orgs/O/sources/S/concepts/99/', conflicting_concept_id: '99', conflicting_concept_name: 'Example name',
+    conflicting_name_url: '/orgs/O/sources/S/concepts/99/names/1/', conflicting_name: 'Example name', conflicting_references: ['/r/2/'],
+  }] } },
+}
 const invalid = { added: false, expression: expression(4), message: { [expression(4)]: { errors: [{ description: 'Example invalid' }] } } }
 
 test('an added reference with no reason is included; each reason code is its own outcome', () => {
@@ -69,8 +77,32 @@ test('the add summary gives counts first, in each language', async () => {
     assert.ok(!summary.includes('{{'), `${locale}: ${summary}`)
   }
   const t = await translator('en')
-  assert.equal(formatAddSummary([included, included, unresolved('not_found'), invalid], t), '4 references: 3 saved, 1 not saved')
-  assert.equal(formatAddSummary([included], t), '1 reference: 1 saved')
+  assert.equal(formatAddSummary([included, included, unresolved('not_found'), invalid], t), '4 references: 3 added, 1 not saved')
+  assert.equal(formatAddSummary([included], t), '1 reference: 1 added')
+})
+
+test('when every reference is already in the collection the summary says there is nothing new to add', async () => {
+  const t = await translator('en')
+  const duplicates = Array(190).fill(duplicate)
+  assert.equal(formatAddSummary(duplicates, t, { collection: 'MSF & Co' }), 'All 190 are already in MSF & Co. Nothing new to add.')
+  assert.equal(formatAddSummary(duplicates, t), 'All 190 are already in this collection. Nothing new to add.')
+  assert.equal(formatAddSummary([duplicate], t, { collection: 'C1' }), "It's already in C1. Nothing new to add.")
+  for(const locale of LOCALES) {
+    const tl = await translator(locale)
+    for(const summary of [formatAddSummary(duplicates, tl, { collection: 'C1' }), formatAddSummary([duplicate], tl)]) {
+      assert.ok(!summary.includes('{{') && !summary.includes('referenceOutcome'), `${locale}: ${summary}`)
+      assert.ok(!summary.includes(tl('referenceOutcome.not_saved_count', { count: 1 }).replace('1', '').trim()), `${locale}: ${summary}`)
+    }
+    assert.ok(formatAddSummary(duplicates, tl, { collection: 'C1' }).includes('C1'), locale)
+  }
+})
+
+test('a mixed result leads with what was added and keeps duplicates apart from real failures', async () => {
+  const t = await translator('en')
+  assert.equal(formatAddSummary([included, duplicate, duplicate], t), '3 references: 1 added, 2 already in collection')
+  assert.equal(formatAddSummary([duplicate, invalid], t), '2 references: 1 already in collection, 1 not saved')
+  assert.equal(formatAddSummary([included, duplicate, invalid], t, { collection: 'C1' }), '3 references: 1 added, 1 already in collection, 1 not saved')
+  assert.equal(formatAddSummary([invalid, invalid], t), '2 references: 2 not saved')
 })
 
 test('the transform summary counts transformed, unchanged and incomplete references', async () => {
@@ -122,4 +154,18 @@ test('getAddActions: Add before the request, Close beside Add after an error, Cl
   assert.deepEqual(getAddActions({ done: false, error: null }), ['add'])
   assert.deepEqual(getAddActions({ done: false, error: 'Something went wrong' }), ['close', 'add'])
   assert.deepEqual(getAddActions({ done: true, error: null }), ['close'])
+})
+
+test('a name clash with a different concept is a failure, not a duplicate', async () => {
+  assert.equal(getAddOutcomeKey(nameClash), 'invalid_reference')
+  const t = await translator('en')
+  assert.equal(formatAddSummary([nameClash], t, { collection: 'C1' }), '1 reference: 1 not saved')
+  assert.equal(formatAddSummary([duplicate, nameClash], t, { collection: 'C1' }), '2 references: 1 already in collection, 1 not saved')
+  assert.equal(formatAddSummary([included, duplicate, nameClash], t), '3 references: 1 added, 1 already in collection, 1 not saved')
+  for(const locale of LOCALES) {
+    const tl = await translator(locale)
+    const summary = formatAddSummary([nameClash, nameClash], tl, { collection: 'C1' })
+    assert.ok(summary.includes(tl('referenceOutcome.not_saved_count', { count: 2 })), `${locale}: ${summary}`)
+    assert.ok(!summary.includes('C1'), `${locale}: ${summary}`)
+  }
 })
