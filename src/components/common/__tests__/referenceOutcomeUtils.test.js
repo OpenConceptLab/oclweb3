@@ -69,8 +69,32 @@ test('the add summary gives counts first, in each language', async () => {
     assert.ok(!summary.includes('{{'), `${locale}: ${summary}`)
   }
   const t = await translator('en')
-  assert.equal(formatAddSummary([included, included, unresolved('not_found'), invalid], t), '4 references: 3 saved, 1 not saved')
-  assert.equal(formatAddSummary([included], t), '1 reference: 1 saved')
+  assert.equal(formatAddSummary([included, included, unresolved('not_found'), invalid], t), '4 references: 3 added, 1 not saved')
+  assert.equal(formatAddSummary([included], t), '1 reference: 1 added')
+})
+
+test('when every reference is already in the collection the summary says there is nothing new to add', async () => {
+  const t = await translator('en')
+  const duplicates = Array(190).fill(duplicate)
+  assert.equal(formatAddSummary(duplicates, t, { collection: 'MSF & Co' }), 'All 190 are already in MSF & Co. Nothing new to add.')
+  assert.equal(formatAddSummary(duplicates, t), 'All 190 are already in this collection. Nothing new to add.')
+  assert.equal(formatAddSummary([duplicate], t, { collection: 'C1' }), "It's already in C1. Nothing new to add.")
+  for(const locale of LOCALES) {
+    const tl = await translator(locale)
+    for(const summary of [formatAddSummary(duplicates, tl, { collection: 'C1' }), formatAddSummary([duplicate], tl)]) {
+      assert.ok(!summary.includes('{{') && !summary.includes('referenceOutcome'), `${locale}: ${summary}`)
+      assert.ok(!summary.includes(tl('referenceOutcome.not_saved_count', { count: 1 }).replace('1', '').trim()), `${locale}: ${summary}`)
+    }
+    assert.ok(formatAddSummary(duplicates, tl, { collection: 'C1' }).includes('C1'), locale)
+  }
+})
+
+test('a mixed result leads with what was added and keeps duplicates apart from real failures', async () => {
+  const t = await translator('en')
+  assert.equal(formatAddSummary([included, duplicate, duplicate], t), '3 references: 1 added, 2 already in collection')
+  assert.equal(formatAddSummary([duplicate, invalid], t), '2 references: 1 already in collection, 1 not saved')
+  assert.equal(formatAddSummary([included, duplicate, invalid], t, { collection: 'C1' }), '3 references: 1 added, 1 already in collection, 1 not saved')
+  assert.equal(formatAddSummary([invalid, invalid], t), '2 references: 2 not saved')
 })
 
 test('the transform summary counts transformed, unchanged and incomplete references', async () => {

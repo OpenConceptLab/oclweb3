@@ -79,13 +79,19 @@ export const getAddOutcomes = (results, options) => groupOutcomes(
   ADD_OUTCOMES
 )
 
-// "15 references: 13 saved, 2 not saved"
-export const formatAddSummary = (results, t) => {
+export const formatAddSummary = (results, t, { collection } = {}) => {
   const list = Array.isArray(results) ? results : []
-  const saved = list.filter(item => item.added).length
+  const added = list.filter(item => item.added).length
+  const already = list.filter(item => !item.added && isDuplicate(item)).length
+  const failed = list.length - added - already
+  if(already && !added && !failed)
+    return collection ?
+      t('referenceOutcome.all_already_in_named_collection', { count: already, collection, interpolation: { escapeValue: false } }) :
+      t('referenceOutcome.all_already_in_collection', { count: already })
   const parts = [
-    saved && t('referenceOutcome.saved_count', { count: saved }),
-    (list.length - saved) && t('referenceOutcome.not_saved_count', { count: list.length - saved }),
+    added && t('referenceOutcome.added_count', { count: added }),
+    already && t('referenceOutcome.already_in_collection_count', { count: already }),
+    failed && t('referenceOutcome.not_saved_count', { count: failed }),
   ].filter(Boolean)
   return t('referenceOutcome.add_summary', { count: list.length, parts: parts.join(t('referenceOutcome.separator')) })
 }
