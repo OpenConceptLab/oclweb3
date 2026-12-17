@@ -1336,7 +1336,7 @@
         },
         "head": {
           "label": "Same as HEAD",
-          "line": "HEAD's default expansion ({{expansion}}): its parameters and the repo versions it resolved to, so the members match HEAD's. Changing a parameter makes it a copy."
+          "line": "HEAD's default expansion ({{expansion}}), with the repo versions it used."
         }
       },
       "parameters_title": "Expansion Parameters",

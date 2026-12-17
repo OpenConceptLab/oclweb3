@@ -107,8 +107,11 @@ export const getSuggestedID = ({ preset, base, releases = [], expansions = [], t
 // What a create sends: the ID and the parameters: the shown ones that differ from what the API gives a parameter left
 // out (a list as the API takes it, comma-separated), then the hidden ones as the copied expansion has them. An
 // expansion's canonical URL isn't asked for here: the API still takes one.
-export const getCreatePayload = ({ mnemonic, fields = {}, hidden = {}, preset }) => {
-  if(preset === HEAD) return { mnemonic: String(mnemonic || '').trim(), parameters_from: 'HEAD' }
+export const getCreatePayload = ({ mnemonic, fields = {}, hidden = {}, preset, base }) => {
+  if(preset === HEAD) {
+    const changes = getHeadChanges(fields, base)
+    return { mnemonic: String(mnemonic || '').trim(), parameters_from: 'HEAD', ...(Object.keys(changes).length ? { parameters: changes } : {}) }
+  }
   const parameters = { ...hidden }
   PARAMETERS.forEach(({ name, type, ...rest }) => {
     const value = fields[name]
@@ -123,6 +126,36 @@ export const getCreatePayload = ({ mnemonic, fields = {}, hidden = {}, preset })
     else parameters[name] = type === 'number' && /^\d+$/.test(text) ? Number(text) : text
   })
   return { mnemonic: String(mnemonic || '').trim(), parameters }
+}
+
+// Same as HEAD sends only what differs from HEAD's default, which the API merges over HEAD's parameters: by key, an empty
+// value applying none, and system-version and force-system-version entry by entry, so an entry can't be taken away
+const ENTRY_MERGED = [SYSTEM_VERSION, 'force-system-version']
+const toSent = ({ name, type }, value) => {
+  if(type === 'boolean') return Boolean(value)
+  if(LIST_PARAMETERS.includes(name)) return getEntries(value).join(',')
+  const text = String(value ?? '').trim()
+  return type === 'number' && /^\d+$/.test(text) ? Number(text) : text
+}
+const isSame = (parameter, a, b) => {
+  const [x, y] = [toSent(parameter, a), toSent(parameter, b)]
+  return parameter.type === 'number' ? Number(x || 0) === Number(y || 0) : x === y
+}
+export const getHeadChanges = (fields = {}, base = null) => {
+  const head = getPresetParameters(HEAD, base).fields
+  return Object.fromEntries(PARAMETERS.filter(parameter => !isSame(parameter, fields[parameter.name], head[parameter.name]))
+    .map(parameter => [parameter.name, toSent(parameter, fields[parameter.name])]))
+}
+const getEntryRepo = entry => {
+  const parts = withoutSlash(entry).split('/').filter(Boolean)
+  return entry.startsWith('/') && parts.length >= 5 ? `/${parts.slice(0, 4).join('/')}/` : entry.split('|')[0]
+}
+export const removesHeadEntry = (fields = {}, base = null) => {
+  const head = getPresetParameters(HEAD, base).fields
+  return ENTRY_MERGED.some(name => {
+    const named = new Set(getEntries(fields[name]).map(getEntryRepo))
+    return getEntries(head[name]).some(entry => !named.has(getEntryRepo(entry)))
+  })
 }
 
 // The repo versions system-version names, as chips can show them: {url, repo, version}; an entry that isn't a repo
@@ -158,3 +191,13 @@ export const isValidWholeNumber = value => /^\d*$/.test(String(value ?? '').trim
 
 // An ID the API takes: letters, digits, and - . _ @
 export const isValidID = value => /^[a-zA-Z0-9\-._@]+$/.test(String(value || '').trim())
+
+// The parameters a create checks, as {name: why}: under Same as HEAD only those changed, as HEAD's stored ones aren't sent
+export const getInvalidParameters = ({ fields = {}, preset, base }) => {
+  const checked = preset === HEAD ? Object.keys(getHeadChanges(fields, base)) : ['date', 'offset', 'count']
+  return Object.fromEntries(checked.flatMap(name => {
+    if(name === 'date') return isValidDate(fields.date) ? [] : [[name, 'date_invalid']]
+    if(['count', 'offset'].includes(name)) return isValidWholeNumber(fields[name]) ? [] : [[name, 'number_invalid']]
+    return []
+  }))
+}

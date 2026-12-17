@@ -24,7 +24,7 @@ import NewVersionExpansion from './NewVersionExpansion'
 import { isSemanticVersion, withSemanticSearch } from './semanticSearch'
 
 
-class VersionForm extends FormComponent {
+export class VersionFormBase extends FormComponent {
   static contextType = OperationsContext;
 
   constructor(props) {
@@ -115,10 +115,16 @@ class VersionForm extends FormComponent {
     }
   }
 
-  onExpansionDialogClose = () => this.setState({expansionDialog: false})
+  submitID = 0
+
+  onExpansionDialogClose = () => {
+    this.submitID += 1
+    this.setState({expansionDialog: false})
+  }
 
   submit = expansion => {
     const { version, edit } = this.props
+    const submitID = ++this.submitID
     if(version?.url) {
       const isCollectionVersion = this.isCollectionVersion()
       const payload = this.getValues()
@@ -148,7 +154,7 @@ class VersionForm extends FormComponent {
       GAService.recordUpsertEvent(isCollectionVersion ? 'Collection Version' : 'Source Version', edit)
       let service = APIService.new().overrideURL(url)
       service = edit ? service.put(payload) : service.appendToUrl('versions/').post(payload)
-      return service.then(response => this.handleSubmitResponse(response))
+      return service.then(response => submitID === this.submitID && this.handleSubmitResponse(response))
     }
   }
 
@@ -305,4 +311,4 @@ class VersionForm extends FormComponent {
   }
 }
 
-export default withTranslation()(VersionForm);
+export default withTranslation()(VersionFormBase);

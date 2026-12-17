@@ -1366,7 +1366,7 @@
         },
         "head": {
           "label": "Igual ao HEAD",
-          "line": "A expansão padrão do HEAD ({{expansion}}): seus parâmetros e as versões de repositório para as quais foi resolvida, para que os membros correspondam aos do HEAD. Alterar um parâmetro a torna uma cópia."
+          "line": "A expansão padrão do HEAD ({{expansion}}), com as versões de repositório que ela usou."
         }
       },
       "parameters_title": "Parâmetros da expansão",

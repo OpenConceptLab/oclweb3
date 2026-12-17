@@ -892,7 +892,7 @@
         },
         "head": {
           "label": "与 HEAD 相同",
-          "line": "HEAD 的默认扩展（{{expansion}}）：其参数及其解析到的资源库版本，使成员与 HEAD 一致。更改任一参数会使其成为副本。"
+          "line": "HEAD 的默认扩展（{{expansion}}），及其使用的资源库版本。"
         }
       },
       "parameters_title": "扩展参数",

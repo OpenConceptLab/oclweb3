@@ -6,11 +6,12 @@ import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 globalThis.window = globalThis.window || {location: {origin: 'http://localhost', pathname: '/orgs/O/collections/C/'}}
 const APIService = loadModule('services/APIService').default
-const { readWithHeadDefault } = loadModule('components/repos/NewVersionExpansion')
+const { readHeadForNewVersion } = loadModule('components/repos/NewVersionExpansion')
 const { HEAD_READ } = loadModule('components/repos/expansionReads')
 const { HEAD, getCreatePayload, getNewVersionScreen, getPresetParameters } = loadModule('components/repos/newExpansionPresets')
 
-const HEAD_URL = '/orgs/O/collections/C/HEAD/'
+const COLLECTION_URL = '/orgs/O/collections/C/'
+const HEAD_URL = `${COLLECTION_URL}HEAD/`
 const DEFAULT_URL = `${HEAD_URL}expansions/e-101/`
 const PAGE = Array.from({length: 100}, (_, index) => ({url: `${HEAD_URL}expansions/e-${index + 1}/`, mnemonic: `e-${index + 1}`, parameters: {}}))
 const DEFAULT = {url: DEFAULT_URL, mnemonic: 'e-101', parameters: {activeOnly: true}}
@@ -39,33 +40,44 @@ const withAnswers = async (answers, read) => {
   }
 }
 
-test("a page that leaves out HEAD's known default reads it by its URL, and New Version starts on Same as HEAD", async () => {
-  const {read, asked} = await withAnswers({
-    [`${HEAD_URL}expansions/`]: {status: 200, data: PAGE}, [DEFAULT_URL]: {status: 200, data: DEFAULT},
-  }, () => readWithHeadDefault(HEAD_URL, DEFAULT_URL))
-  assert.deepEqual(asked, [`${HEAD_URL}expansions/`, DEFAULT_URL])
-  const screen = getNewVersionScreen(read, DEFAULT_URL)
+const LIST_URL = `${HEAD_URL}expansions/`
+const SUMMARY = {status: 200, data: {url: COLLECTION_URL, expansion_url: DEFAULT_URL}}
+const read = answers => withAnswers({[COLLECTION_URL]: SUMMARY, ...answers}, () => readHeadForNewVersion(COLLECTION_URL))
+
+test("a page that leaves out HEAD's default reads it by its URL, and New Version starts on Same as HEAD", async () => {
+  const {read: answer, asked} = await read({[LIST_URL]: {status: 200, data: PAGE}, [DEFAULT_URL]: {status: 200, data: DEFAULT}})
+  assert.deepEqual(asked, [COLLECTION_URL, LIST_URL, DEFAULT_URL])
+  const screen = getNewVersionScreen(answer, answer.headExpansionURL)
   assert.equal(screen.headDefault.url, DEFAULT_URL)
   assert.equal(screen.start.preset, HEAD)
   const {fields, hidden} = getPresetParameters(screen.start.preset, screen.start.base)
-  assert.deepEqual(getCreatePayload({mnemonic: 'e', fields, hidden, preset: screen.start.preset}), {mnemonic: 'e', parameters_from: 'HEAD'})
+  assert.deepEqual(getCreatePayload({mnemonic: 'e', fields, hidden, preset: screen.start.preset, base: screen.start.base}), {mnemonic: 'e', parameters_from: 'HEAD'})
 })
 
-test("HEAD's default read by its URL failing is a failed read: no screen, so no None start and no payload", async () => {
-  for(const answer of [new Error('timeout'), {status: 500, data: {detail: 'Server error'}}, {status: 200, data: {...DEFAULT, url: `${HEAD_URL}expansions/other/`}}, 'Not found.']) {
-    const {read} = await withAnswers({[`${HEAD_URL}expansions/`]: {status: 200, data: PAGE}, [DEFAULT_URL]: answer},
-      () => readWithHeadDefault(HEAD_URL, DEFAULT_URL))
-    assert.deepEqual(read, {state: HEAD_READ.failed, expansions: null})
-    assert.equal(getNewVersionScreen(read, DEFAULT_URL), null)
+test("HEAD's default read by its URL failing, or HEAD's own read failing, is a failed read: no screen, so no None start and no payload", async () => {
+  for(const answer of [new Error('timeout'), {status: 500, data: {detail: 'Server error'}}, {status: 200, data: {...DEFAULT, url: `${LIST_URL}other/`}}, 'Not found.']) {
+    const byURL = await read({[LIST_URL]: {status: 200, data: PAGE}, [DEFAULT_URL]: answer})
+    assert.deepEqual([byURL.read.state, byURL.read.expansions], [HEAD_READ.failed, null])
+    assert.equal(getNewVersionScreen(byURL.read, DEFAULT_URL), null)
+    const summary = await read({[COLLECTION_URL]: answer, [LIST_URL]: {status: 200, data: [DEFAULT]}})
+    assert.deepEqual(summary.read, {state: HEAD_READ.failed, expansions: null})
+    assert.deepEqual(summary.asked, [COLLECTION_URL])
   }
 })
 
-test("a page with HEAD's default, or no default known, reads nothing more", async () => {
-  const listed = await withAnswers({[`${HEAD_URL}expansions/`]: {status: 200, data: [...PAGE.slice(0, 5), DEFAULT]}},
-    () => readWithHeadDefault(HEAD_URL, DEFAULT_URL))
-  assert.deepEqual(listed.asked, [`${HEAD_URL}expansions/`])
-  assert.equal(getNewVersionScreen(listed.read, DEFAULT_URL).start.preset, HEAD)
-  const none = await withAnswers({[`${HEAD_URL}expansions/`]: {status: 200, data: PAGE}}, () => readWithHeadDefault(HEAD_URL, null))
-  assert.deepEqual(none.asked, [`${HEAD_URL}expansions/`])
-  assert.equal(getNewVersionScreen(none.read, null).start.preset, 'none')
+test("HEAD's default is the one HEAD names when the screen opens, not the one the page loaded with", async () => {
+  const OLD_URL = `${LIST_URL}e-1/`
+  const {read: answer} = await withAnswers({[COLLECTION_URL]: SUMMARY, [LIST_URL]: {status: 200, data: [PAGE[0], DEFAULT]}}, () => readHeadForNewVersion(COLLECTION_URL))
+  assert.equal(answer.headExpansionURL, DEFAULT_URL)
+  assert.notEqual(getNewVersionScreen(answer, answer.headExpansionURL).headDefault.url, OLD_URL)
+})
+
+test("a page with HEAD's default, or no default, reads nothing more", async () => {
+  const listed = await read({[LIST_URL]: {status: 200, data: [...PAGE.slice(0, 5), DEFAULT]}})
+  assert.deepEqual(listed.asked, [COLLECTION_URL, LIST_URL])
+  assert.equal(getNewVersionScreen(listed.read, listed.read.headExpansionURL).start.preset, HEAD)
+  const none = await withAnswers({[COLLECTION_URL]: {status: 200, data: {url: COLLECTION_URL, expansion_url: null}}, [LIST_URL]: {status: 200, data: PAGE}},
+    () => readHeadForNewVersion(COLLECTION_URL))
+  assert.deepEqual(none.asked, [COLLECTION_URL, LIST_URL])
+  assert.equal(getNewVersionScreen(none.read, none.read.headExpansionURL).start.preset, 'none')
 })

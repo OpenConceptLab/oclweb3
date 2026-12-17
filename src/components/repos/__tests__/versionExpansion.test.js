@@ -53,8 +53,14 @@ test('a new version with no expansion sends autoexpand false and no expansion', 
 
 test('"Same as HEAD" sends parameters_from HEAD and no parameters', () => {
   const {fields, hidden} = getPresetParameters(HEAD, HEAD_DEFAULT)
-  const expansion = getCreatePayload({mnemonic: ' e ', fields, hidden, preset: HEAD})
+  const expansion = getCreatePayload({mnemonic: ' e ', fields, hidden, preset: HEAD, base: HEAD_DEFAULT})
   assert.deepEqual(newVersion(expansion), {autoexpand: true, expansion_url: null, expansion: {mnemonic: 'e', parameters_from: 'HEAD'}})
+})
+
+test('"Same as HEAD" with activeOnly turned off sends parameters_from HEAD and that change alone', () => {
+  const {fields, hidden} = getPresetParameters(HEAD, HEAD_DEFAULT)
+  const expansion = getCreatePayload({mnemonic: 'e', fields: {...fields, activeOnly: false}, hidden, preset: HEAD, base: HEAD_DEFAULT})
+  assert.deepEqual(newVersion(expansion).expansion, {mnemonic: 'e', parameters_from: 'HEAD', parameters: {activeOnly: false}})
 })
 
 test('a copy, custom and none send the parameters shown, never parameters_from', () => {

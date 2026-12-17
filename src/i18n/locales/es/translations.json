@@ -1022,7 +1022,7 @@
         },
         "head": {
           "label": "Igual que HEAD",
-          "line": "La expansión por defecto de HEAD ({{expansion}}): sus parámetros y las versiones de repositorio a las que se resolvió, para que los miembros coincidan con los de HEAD. Cambiar un parámetro la convierte en una copia."
+          "line": "La expansión por defecto de HEAD ({{expansion}}), con las versiones de repositorio que usó."
         }
       },
       "parameters_title": "Parámetros de la expansión",

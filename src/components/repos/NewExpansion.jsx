@@ -16,7 +16,8 @@ import { showRefusalNotice } from '../common/LimitNotice'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 import { useResourceNoticeLookup } from '../common/useNotices'
 import {
-  COPY, CUSTOM, HEAD, NONE, PARAMETERS, SYSTEM_VERSION, getCreatePayload, getEntries, getPresetParameters, getSuggestedID, isValidDate, isValidID, isValidWholeNumber,
+  COPY, CUSTOM, HEAD, NONE, PARAMETERS, SYSTEM_VERSION, getCreatePayload, getEntries, getInvalidParameters, getPresetParameters, getSuggestedID, isValidID,
+  removesHeadEntry,
 } from './newExpansionPresets'
 
 // The New Expansion screen: where every "New Expansion…" leads (the versions tab's menus, a chip's news, a mark's
@@ -138,10 +139,12 @@ const NewExpansion = ({
       error: null,
     }
   })
-  // a parameter changed on "Same as HEAD" makes it a copy of HEAD's default
-  const setField = (name, value) => setState(prev => ({
-    ...prev, preset: prev.preset === HEAD ? COPY : prev.preset, fields: { ...prev.fields, [name]: value }, fieldErrors: { ...prev.fieldErrors, [name]: null },
-  }))
+  // Same as HEAD stays so through edits, sent as changes over HEAD's, but for an entry taken out of a merged list: a copy
+  const setField = (name, value) => setState(prev => {
+    const nextFields = { ...prev.fields, [name]: value }
+    const preset = prev.preset === HEAD && removesHeadEntry(nextFields, prev.base) ? COPY : prev.preset
+    return { ...prev, preset, fields: nextFields, fieldErrors: { ...prev.fieldErrors, [name]: null } }
+  })
   // what the caller needs to know of the choice: where it starts, and whether it names repo versions
   const choice = { base, preset, pinned: getEntries(fields[SYSTEM_VERSION]).length > 0 }
 
@@ -152,13 +155,11 @@ const NewExpansion = ({
     event.preventDefault()
     event.stopPropagation()
     if(disabled) return
-    const payload = getCreatePayload({ mnemonic, fields, hidden, preset })
+    const payload = getCreatePayload({ mnemonic, fields, hidden, preset, base })
     if(!payload.mnemonic) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_required') }))
     if(!isValidID(payload.mnemonic)) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_invalid') }))
-    const invalid = {
-      ...(isValidDate(fields.date) ? {} : { date: t('repo.new_expansion_screen.date_invalid') }),
-      ...Object.fromEntries(['count', 'offset'].filter(name => !isValidWholeNumber(fields[name])).map(name => [name, t('repo.new_expansion_screen.number_invalid')])),
-    }
+    const invalid = Object.fromEntries(Object.entries(getInvalidParameters({ fields, preset, base }))
+      .map(([name, why]) => [name, t(`repo.new_expansion_screen.${why}`)]))
     if(Object.keys(invalid).length) return setState(prev => ({ ...prev, fieldErrors: invalid }))
     setState(prev => ({ ...prev, saving: true }))
     GAService.recordUpsertEvent('Expansion', false)

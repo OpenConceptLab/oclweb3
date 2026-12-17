@@ -5,7 +5,7 @@ import omit from 'lodash/omit.js'
 import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 const {
-  COPY, CUSTOM, HEAD, NONE, PARAMETERS, SHOWN_PARAMETERS, getCreatePayload, getHeadCopyOptions, getNewVersionScreen, getNewVersionStart, getPinnedRepoVersions,
+  COPY, CUSTOM, HEAD, NONE, PARAMETERS, SHOWN_PARAMETERS, getCreatePayload, getHeadChanges, getInvalidParameters, removesHeadEntry, getHeadCopyOptions, getNewVersionScreen, getNewVersionStart, getPinnedRepoVersions,
   getPresetParameters, getSuggestedID, isHeadDefault, isReleaseCreate, isValidDate, isValidID, isValidWholeNumber,
 } = loadModule('components/repos/newExpansionPresets')
 const { getHeadExpansionsRead } = loadModule('components/repos/expansionReads')
@@ -168,7 +168,7 @@ test('a boolean stored as the text true fills as checked', () => {
 test("a new collection version's Same as HEAD shows HEAD's default's parameters and sends parameters_from HEAD only", () => {
   const {fields, hidden} = getPresetParameters(HEAD, BASE)
   assert.deepEqual({fields, hidden}, getPresetParameters(COPY, BASE))
-  assert.deepEqual(getCreatePayload({mnemonic: ' e ', fields, hidden, preset: HEAD}), {mnemonic: 'e', parameters_from: 'HEAD'})
+  assert.deepEqual(getCreatePayload({mnemonic: ' e ', fields, hidden, preset: HEAD, base: BASE}), {mnemonic: 'e', parameters_from: 'HEAD'})
   assert.equal(getSuggestedID({preset: HEAD, base: BASE, expansions: []}), 'e')
 })
 
@@ -192,7 +192,60 @@ test("with HEAD's default known, a failed read of HEAD's expansions never starts
   assert.deepEqual(retried.start, {base: BASE, preset: HEAD})
   assert.equal(retried.headDefault, retried.start.base)
   const {fields, hidden} = getPresetParameters(retried.start.preset, retried.start.base)
-  assert.deepEqual(getCreatePayload({mnemonic: 'e', fields, hidden, preset: retried.start.preset}), {mnemonic: 'e', parameters_from: 'HEAD'})
+  assert.deepEqual(getCreatePayload({mnemonic: 'e', fields, hidden, preset: retried.start.preset, base: retried.start.base}), {mnemonic: 'e', parameters_from: 'HEAD'})
   // a list read that's empty is HEAD with no expansions, so None
   assert.deepEqual(getNewVersionScreen(getHeadExpansionsRead({status: 200, data: []}), BASE.url).start, {base: null, preset: NONE})
+})
+
+const HEAD_BASE = {...BASE, parameters: {
+  activeOnly: true, filter: 'blood', date: '2026-1-2', 'exclude-system': 'http://snomed.info/sct',
+  'system-version': `${CIEL_10},http://loinc.org|2.82`, 'force-system-version': 'http://loinc.org|2.82', 'default-valueset-version': '/orgs/O/collections/VS/v1/',
+}}
+const edit = (changes, base = HEAD_BASE) => ({...getPresetParameters(HEAD, base).fields, ...changes})
+const send = fields => getCreatePayload({mnemonic: 'e', fields, hidden: getPresetParameters(HEAD, HEAD_BASE).hidden, preset: HEAD, base: HEAD_BASE})
+
+test('Same as HEAD sends parameters_from HEAD and only what changed; a parameter put back drops out', () => {
+  assert.deepEqual(send(edit({})), {mnemonic: 'e', parameters_from: 'HEAD'})
+  assert.deepEqual(send(edit({includeDefinition: true, count: '25'})), {mnemonic: 'e', parameters_from: 'HEAD', parameters: {count: 25, includeDefinition: true}})
+  assert.deepEqual(send(edit({includeDefinition: false, filter: 'blood'})), {mnemonic: 'e', parameters_from: 'HEAD'})
+  // the stored pins the screen doesn't show are HEAD's for the API to give, never sent
+  assert.equal('default-valueset-version' in (send(edit({count: '1'})).parameters), false)
+})
+
+test('Same as HEAD sends a boolean turned off, even at the value the API gives it', () => {
+  assert.deepEqual(send(edit({activeOnly: false})).parameters, {activeOnly: false})
+  const designations = {...BASE, parameters: {includeDesignations: false}}
+  assert.deepEqual(getHeadChanges(edit({includeDesignations: true}, designations), designations), {includeDesignations: true})
+})
+
+test('Same as HEAD sends a cleared text or number, a replaced list, and a changed version of a repo, as changes', () => {
+  assert.deepEqual(send(edit({filter: '', date: '', 'exclude-system': ''})).parameters, {filter: '', date: '', 'exclude-system': ''})
+  const countBase = {...BASE, parameters: {count: 10}}
+  assert.deepEqual(getHeadChanges(edit({count: ''}, countBase), countBase), {count: ''})
+  const nextCIEL = edit({'system-version': '/orgs/CIEL/sources/CIEL/2026-11/,http://loinc.org|2.82'})
+  assert.equal(removesHeadEntry(nextCIEL, HEAD_BASE), false)
+  assert.deepEqual(send(nextCIEL).parameters, {'system-version': '/orgs/CIEL/sources/CIEL/2026-11/,http://loinc.org|2.82'})
+  assert.equal(removesHeadEntry(edit({'system-version': `${CIEL_10},http://loinc.org|2.82,http://snomed.info/sct|20250101`}), HEAD_BASE), false)
+})
+
+test('Same as HEAD that takes an entry out of system-version or force-system-version is a copy: the merge cannot take one away', () => {
+  assert.equal(removesHeadEntry(edit({'system-version': CIEL_10}), HEAD_BASE), true)
+  assert.equal(removesHeadEntry(edit({'system-version': ''}), HEAD_BASE), true)
+  assert.equal(removesHeadEntry(edit({'force-system-version': ''}), HEAD_BASE), true)
+  assert.equal(removesHeadEntry(edit({'exclude-system': ''}), HEAD_BASE), false)
+  assert.equal(removesHeadEntry(edit({filter: ''}), HEAD_BASE), false)
+})
+
+test('Same as HEAD checks only the parameters changed; the other presets check them all', () => {
+  assert.deepEqual(getInvalidParameters({fields: edit({}), preset: HEAD, base: HEAD_BASE}), {})
+  assert.deepEqual(getInvalidParameters({fields: edit({count: '-1'}), preset: HEAD, base: HEAD_BASE}), {count: 'number_invalid'})
+  assert.deepEqual(getInvalidParameters({fields: edit({date: 'yesterday'}), preset: HEAD, base: HEAD_BASE}), {date: 'date_invalid'})
+  assert.deepEqual(getInvalidParameters({fields: edit({}), preset: COPY, base: HEAD_BASE}), {date: 'date_invalid'})
+})
+
+test('the versions tab never sends parameters_from, whatever was changed', () => {
+  for(const preset of [NONE, COPY, CUSTOM]) {
+    const payload = getCreatePayload({mnemonic: 'e', fields: edit({activeOnly: false}), preset, base: HEAD_BASE})
+    assert.equal('parameters_from' in payload, false, preset)
+  }
 })
