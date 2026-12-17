@@ -581,16 +581,9 @@
     "version": {
       "form": {
         "new_title": "新建{{resourceType}}版本：{{version}}",
-        "edit_title": "编辑{{resourceType}}版本：{{version}}"
-      },
-      "expansion_dialog": {
-        "title": "此版本的扩展",
-        "lock": "复制 HEAD 的参数",
-        "lock_help": "使用 HEAD 的扩展参数，包括 HEAD 扩展所用的版本，使此版本的成员与 HEAD 一致。未指定版本引用的值集保留 HEAD 扩展所用的版本，重建时也是如此。",
-        "latest": "从头评估",
-        "latest_help": "重新评估每个引用。没有版本的引用使用每个存储库最新发布的版本；如果没有发布版本，则使用其 HEAD。",
-        "none": "不扩展",
-        "none_help": "创建不带扩展的版本。之后可以再添加。"
+        "edit_title": "编辑{{resourceType}}版本：{{version}}",
+        "create_expansion": "创建扩展",
+        "parameters_from_refused": "OCL 无法使用 HEAD 的参数：{{reason}}"
       }
     },
     "repo_version": "仓库版本",
@@ -895,6 +888,10 @@
         },
         "custom": {
           "label": "自定义"
+        },
+        "head": {
+          "label": "与 HEAD 相同",
+          "line": "HEAD 的默认扩展（{{expansion}}）：其参数及其解析到的资源库版本，使成员与 HEAD 一致。更改任一参数会使其成为副本。"
         }
       },
       "parameters_title": "扩展参数",
@@ -911,7 +908,8 @@
     },
     "rebuild_expansion": "重建扩展",
     "rebuild_expansion_message": "这将重新评估此集合版本中的所有引用。此操作无法撤销。",
-    "rebuild_expansion_compare_message": "如果想并排比较结果，也可以先创建一个相似的扩展。"
+    "rebuild_expansion_compare_message": "如果想并排比较结果，也可以先创建一个相似的扩展。",
+    "create_version": "创建版本"
   },
   "org": {
     "my": "我的组织机构",

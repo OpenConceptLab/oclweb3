@@ -16,7 +16,7 @@ import { showRefusalNotice } from '../common/LimitNotice'
 import { LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 import { useResourceNoticeLookup } from '../common/useNotices'
 import {
-  COPY, CUSTOM, NONE, PARAMETERS, SYSTEM_VERSION, getCreatePayload, getEntries, getPresetParameters, getSuggestedID, isValidDate, isValidID, isValidWholeNumber,
+  COPY, CUSTOM, HEAD, NONE, PARAMETERS, SYSTEM_VERSION, getCreatePayload, getEntries, getPresetParameters, getSuggestedID, isValidDate, isValidID, isValidWholeNumber,
 } from './newExpansionPresets'
 
 // The New Expansion screen: where every "New Expansion…" leads (the versions tab's menus, a chip's news, a mark's
@@ -35,7 +35,8 @@ import {
 //     collection version) returns a promise of whether it did; returning nothing leaves the create to the screen,
 //     on `version`;
 //   getWait({base, preset}): why the caller can't create this yet, or nothing; submitLabel: the main action's words
-//   ("Create Expansion"); onCreated(expansion): after a create the screen made.
+//   ("Create Expansion"); onCreated(expansion): after a create the screen made;
+//   headDefault: HEAD's default expansion, for a new collection version's "Same as HEAD".
 
 const sectionSx = { fontSize: '14px', fontWeight: 700, color: 'surface.contrastText', mb: 0.5 }
 const fieldSx = { background: 'none', '& .MuiFormHelperText-root': { mx: 0, px: 1.75 } }
@@ -52,7 +53,7 @@ const getVersionEndpoint = version => {
 
 const getStartState = ({ start, expansions, releases }) => {
   const base = start?.base || null
-  const preset = base && start?.preset === COPY ? COPY : NONE
+  const preset = base && [COPY, HEAD].includes(start?.preset) ? start.preset : NONE
   const { fields, hidden } = getPresetParameters(preset, base)
   return {
     base, preset, fields, hidden,
@@ -100,6 +101,7 @@ const ParameterField = ({ parameter, value, onChange, error }) => {
 
 const NewExpansion = ({
   open, onClose, version, versionLabel, line, expansions = [], copyFrom, start, releases = [], onCreate, getWait, submitLabel, onCreated,
+  headDefault,
 }) => {
   const { t } = useTranslation()
   const { setAlert } = React.useContext(OperationsContext) || {}
@@ -127,15 +129,19 @@ const NewExpansion = ({
   // a preset fills the parameters, nothing more: the ID follows it until it's been typed. Custom keeps the values shown, and drops the copy's hidden pins (the user couldn't see or remove them)
   const choosePreset = (nextPreset, nextBase = base) => setState(prev => {
     if(nextPreset === CUSTOM) return { ...prev, preset: CUSTOM, base: null, hidden: {}, error: null }
-    const from = nextPreset === COPY ? (nextBase || copyOptions[0]?.expansion || null) : null
-    const next = getPresetParameters(from ? COPY : NONE, from)
+    const from = { [COPY]: nextBase || copyOptions[0]?.expansion, [HEAD]: headDefault }[nextPreset] || null
+    const chosen = from ? nextPreset : NONE
+    const next = getPresetParameters(chosen, from)
     return {
-      ...prev, base: from, preset: from ? COPY : NONE, fields: next.fields, hidden: next.hidden, fieldErrors: {},
-      mnemonic: prev.mnemonicTouched ? prev.mnemonic : getSuggestedID({ preset: from ? COPY : NONE, base: from, releases, expansions }),
+      ...prev, base: from, preset: chosen, fields: next.fields, hidden: next.hidden, fieldErrors: {},
+      mnemonic: prev.mnemonicTouched ? prev.mnemonic : getSuggestedID({ preset: chosen, base: from, releases, expansions }),
       error: null,
     }
   })
-  const setField = (name, value) => setState(prev => ({ ...prev, fields: { ...prev.fields, [name]: value }, fieldErrors: { ...prev.fieldErrors, [name]: null } }))
+  // a parameter changed on "Same as HEAD" makes it a copy of HEAD's default
+  const setField = (name, value) => setState(prev => ({
+    ...prev, preset: prev.preset === HEAD ? COPY : prev.preset, fields: { ...prev.fields, [name]: value }, fieldErrors: { ...prev.fieldErrors, [name]: null },
+  }))
   // what the caller needs to know of the choice: where it starts, and whether it names repo versions
   const choice = { base, preset, pinned: getEntries(fields[SYSTEM_VERSION]).length > 0 }
 
@@ -146,7 +152,7 @@ const NewExpansion = ({
     event.preventDefault()
     event.stopPropagation()
     if(disabled) return
-    const payload = getCreatePayload({ mnemonic, fields, hidden })
+    const payload = getCreatePayload({ mnemonic, fields, hidden, preset })
     if(!payload.mnemonic) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_required') }))
     if(!isValidID(payload.mnemonic)) return setState(prev => ({ ...prev, error: t('repo.new_expansion_screen.id_invalid') }))
     const invalid = {
@@ -234,7 +240,7 @@ const NewExpansion = ({
             </IconButton>
           </Stack>
           <RadioGroup value={preset} onChange={event => choosePreset(event.target.value)}>
-            {[NONE, COPY, CUSTOM].filter(name => name !== COPY || copyOptions.length).map(name => (
+            {[HEAD, NONE, COPY, CUSTOM].filter(name => (name !== COPY || copyOptions.length) && (name !== HEAD || headDefault)).map(name => (
               <FormControlLabel
                 key={name}
                 value={name}
@@ -244,9 +250,9 @@ const NewExpansion = ({
                 label={
                   <Typography component='span' sx={{ fontSize: '14px', color: 'surface.dark' }}>
                     {t(`repo.new_expansion_screen.presets.${name}.label`)}
-                    {name === NONE && (
+                    {[NONE, HEAD].includes(name) && (
                       <Typography component='span' sx={{ display: 'block', fontSize: '12px', color: 'surface.contrastText', lineHeight: 1.4 }}>
-                        {t('repo.new_expansion_screen.presets.none.line')}
+                        {t(`repo.new_expansion_screen.presets.${name}.line`, { expansion: headDefault?.mnemonic, ...UNESCAPED })}
                       </Typography>
                     )}
                   </Typography>

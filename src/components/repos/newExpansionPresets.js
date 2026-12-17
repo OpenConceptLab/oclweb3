@@ -6,12 +6,20 @@ import { getReleaseName, getUniqueMnemonic } from './releaseExpansion.js'
 // Three presets, which only fill the parameters: none (no parameters: each unversioned reference resolves to the latest
 // released version of its repo), a copy of an existing expansion's parameters (HEAD's default expansion first, or any
 // other), and custom (the parameters, to set from blank, or from a copy's). What a create sends is the parameters
-// shown, nothing else.
-export const NONE = 'none', COPY = 'copy', CUSTOM = 'custom'
+// shown, nothing else. A new collection version also offers the same as HEAD (HEAD below), sent as parameters_from.
+export const NONE = 'none', COPY = 'copy', CUSTOM = 'custom', HEAD = 'head'
+const COPIES = [COPY, HEAD]
 
 // HEAD's default expansion: first in the list of expansions to copy from
 export const isHeadDefault = expansion => Boolean(expansion?.default) &&
   (expansion.collection_version === 'HEAD' || String(expansion.url || '').includes('/HEAD/expansions/'))
+
+// A new collection version's: HEAD's expansions to copy, its default (by HEAD's expansion_url) first, and "Same as HEAD"
+// to start with when it has one
+export const getHeadCopyOptions = (expansions, headExpansionURL) => (expansions || [])
+  .map(expansion => ({ version: 'HEAD', expansion: { ...expansion, default: Boolean(headExpansionURL) && expansion.url === headExpansionURL } }))
+  .sort((a, b) => Number(isHeadDefault(b.expansion)) - Number(isHeadDefault(a.expansion)))
+export const getNewVersionStart = headDefault => ({ base: headDefault || null, preset: headDefault ? HEAD : NONE })
 
 // Every parameter OCL's API accepts on an expansion (oclapi2's default_expansion_parameters), in the order of FHIR's
 // $expand parameters and under their FHIR names, each with the value the API gives it when it's left out.
@@ -71,7 +79,7 @@ const toFields = (parameters = {}) => Object.fromEntries(PARAMETERS.map(({ name,
 // The parameters a preset fills in, as the screen shows them, with `hidden`: the stored parameters the screen
 // doesn't show, sent as they are. None and custom fill none; a copy fills the expansion's.
 export const getPresetParameters = (preset, base) => {
-  if(preset !== COPY || !base) return { fields: toFields({}), hidden: {} }
+  if(!COPIES.includes(preset) || !base) return { fields: toFields({}), hidden: {} }
   const stored = base.parameters && typeof base.parameters === 'object' ? normalize(base.parameters) : {}
   return { fields: toFields(stored), hidden: Object.fromEntries(Object.entries(stored).filter(([name]) => !SHOWN_PARAMETERS.includes(name))) }
 }
@@ -84,14 +92,15 @@ export const getSuggestedID = ({ preset, base, releases = [], expansions = [], t
   const pinned = getEntries(normalize(base?.parameters)[SYSTEM_VERSION]).length > 0
   if(preset === COPY && releases.length === 1 && isHeadDefault(base) && !pinned) return getUniqueMnemonic(getReleaseName(releases[0]), expansions)
   // an ID that starts with autoexpand- reads as the version's auto-expansion, so a copy of one is named for the day
-  const copied = preset === COPY && base?.mnemonic && !String(base.mnemonic).startsWith('autoexpand-')
+  const copied = COPIES.includes(preset) && base?.mnemonic && !String(base.mnemonic).startsWith('autoexpand-')
   return getUniqueMnemonic(copied ? base.mnemonic : `expansion-${day}`, expansions)
 }
 
 // What a create sends: the ID and the parameters: the shown ones that differ from what the API gives a parameter left
 // out (a list as the API takes it, comma-separated), then the hidden ones as the copied expansion has them. An
 // expansion's canonical URL isn't asked for here: the API still takes one.
-export const getCreatePayload = ({ mnemonic, fields = {}, hidden = {} }) => {
+export const getCreatePayload = ({ mnemonic, fields = {}, hidden = {}, preset }) => {
+  if(preset === HEAD) return { mnemonic: String(mnemonic || '').trim(), parameters_from: 'HEAD' }
   const parameters = { ...hidden }
   PARAMETERS.forEach(({ name, type, ...rest }) => {
     const value = fields[name]

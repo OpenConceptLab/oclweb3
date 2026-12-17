@@ -857,16 +857,9 @@
         },
         "new_title": "New {{resourceType}} Version: {{version}}",
         "edit_title": "Edit {{resourceType}} Version: {{version}}",
-        "semantic_search": "OCL Semantic Search (vectorize this version's concepts)"
-      },
-      "expansion_dialog": {
-        "title": "Expansion for this version",
-        "lock": "Copy HEAD's parameters",
-        "lock_help": "Uses HEAD's expansion parameters, including the versions HEAD's expansion uses, so this version's members match HEAD's. Value sets referenced without a version keep the versions HEAD's expansion used, on a rebuild too.",
-        "latest": "Evaluate from scratch",
-        "latest_help": "Evaluates every reference again. References without a version use each repository's latest released version, or its HEAD if it has no release.",
-        "none": "No expansion",
-        "none_help": "Creates the version without an expansion. You can add one later."
+        "semantic_search": "OCL Semantic Search (vectorize this version's concepts)",
+        "create_expansion": "Create an expansion",
+        "parameters_from_refused": "OCL can't take HEAD's parameters: {{reason}}"
       },
       "update_dialog": {
         "title": "Update {{resourceType}}: {{resourceId}}",
@@ -1340,6 +1333,10 @@
         },
         "custom": {
           "label": "Custom"
+        },
+        "head": {
+          "label": "Same as HEAD",
+          "line": "HEAD's default expansion ({{expansion}}): its parameters and the repo versions it resolved to, so the members match HEAD's. Changing a parameter makes it a copy."
         }
       },
       "parameters_title": "Expansion Parameters",

@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import omit from 'lodash/omit.js'
 
 import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 const {
-  COPY, CUSTOM, NONE, PARAMETERS, SHOWN_PARAMETERS, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getSuggestedID, isHeadDefault,
-  isReleaseCreate, isValidDate, isValidID, isValidWholeNumber,
+  COPY, CUSTOM, HEAD, NONE, PARAMETERS, SHOWN_PARAMETERS, getCreatePayload, getHeadCopyOptions, getNewVersionStart, getPinnedRepoVersions,
+  getPresetParameters, getSuggestedID, isHeadDefault, isReleaseCreate, isValidDate, isValidID, isValidWholeNumber,
 } = loadModule('components/repos/newExpansionPresets')
 
 const CIEL_10 = '/orgs/CIEL/sources/CIEL/2026-10/'
@@ -39,9 +40,11 @@ test("none and custom start from no parameters; a copy fills them with the expan
 
 test('a create sends the ID and the parameters that differ from what the API gives one left out, never parameters_from', () => {
   const {fields, hidden} = getPresetParameters(COPY, BASE)
-  const payload = getCreatePayload({mnemonic: ' e-2 ', fields: {...fields, filter: ' '}, hidden})
-  assert.deepEqual(payload, {mnemonic: 'e-2', parameters: {'system-version': CIEL_10, activeOnly: true}})
-  assert.equal('parameters_from' in payload, false)
+  for(const preset of [undefined, NONE, COPY, CUSTOM]) {
+    const payload = getCreatePayload({mnemonic: ' e-2 ', fields: {...fields, filter: ' '}, hidden, preset})
+    assert.deepEqual(payload, {mnemonic: 'e-2', parameters: {'system-version': CIEL_10, activeOnly: true}})
+    assert.equal('parameters_from' in payload, false)
+  }
   // no canonical URL is asked for
   assert.deepEqual(getCreatePayload({mnemonic: 'x', fields: getPresetParameters(NONE, null).fields}), {mnemonic: 'x', parameters: {}})
   // a default that's turned off, and a number, go as the API takes them
@@ -159,4 +162,21 @@ test('count and offset take a whole number of 0 or more, or nothing', () => {
 test('a boolean stored as the text true fills as checked', () => {
   const {fields} = getPresetParameters(COPY, {...BASE, parameters: {activeOnly: 'true', excludeNested: 'false', includeDefinition: true}})
   assert.deepEqual([fields.activeOnly, fields.excludeNested, fields.includeDefinition], [true, false, true])
+})
+
+test("a new collection version's Same as HEAD shows HEAD's default's parameters and sends parameters_from HEAD only", () => {
+  const {fields, hidden} = getPresetParameters(HEAD, BASE)
+  assert.deepEqual({fields, hidden}, getPresetParameters(COPY, BASE))
+  assert.deepEqual(getCreatePayload({mnemonic: ' e ', fields, hidden, preset: HEAD}), {mnemonic: 'e', parameters_from: 'HEAD'})
+  assert.equal(getSuggestedID({preset: HEAD, base: BASE, expansions: []}), 'e')
+})
+
+test("a new collection version copies HEAD's expansions, its default first, and starts from Same as HEAD when HEAD has one", () => {
+  const listed = omit(BASE, 'default')
+  const other = {...listed, url: '/orgs/O/collections/C/HEAD/expansions/f/', mnemonic: 'f'}
+  assert.deepEqual(getHeadCopyOptions([other, listed], BASE.url), [{version: 'HEAD', expansion: BASE}, {version: 'HEAD', expansion: {...other, default: false}}])
+  assert.equal(getHeadCopyOptions([other, listed], null).some(option => isHeadDefault(option.expansion)), false)
+  assert.deepEqual(getHeadCopyOptions(null, BASE.url), [])
+  assert.deepEqual(getNewVersionStart(BASE), {base: BASE, preset: HEAD})
+  assert.deepEqual(getNewVersionStart(null), {base: null, preset: NONE})
 })

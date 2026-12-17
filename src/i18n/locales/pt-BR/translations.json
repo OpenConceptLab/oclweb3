@@ -836,16 +836,9 @@
           "helper_text": "Caracteres alfanuméricos, @, hífens, pontos e sublinhados são permitidos."
         },
         "new_title": "Nova versão de {{resourceType}}: {{version}}",
-        "edit_title": "Editar versão de {{resourceType}}: {{version}}"
-      },
-      "expansion_dialog": {
-        "title": "Expansão para esta versão",
-        "lock": "Copiar os parâmetros do HEAD",
-        "lock_help": "Usa os parâmetros de expansão do HEAD, incluindo as versões usadas pela expansão do HEAD, para que os membros desta versão correspondam aos do HEAD. Conjuntos de valores referenciados sem versão mantêm as versões usadas pela expansão do HEAD, também ao reconstruir.",
-        "latest": "Avaliar do zero",
-        "latest_help": "Avalia todas as referências novamente. Referências sem versão usam a versão publicada mais recente de cada repositório, ou o HEAD se não houver nenhuma.",
-        "none": "Sem expansão",
-        "none_help": "Cria a versão sem expansão. Você pode adicionar uma depois."
+        "edit_title": "Editar versão de {{resourceType}}: {{version}}",
+        "create_expansion": "Criar uma expansão",
+        "parameters_from_refused": "O OCL não pode usar os parâmetros do HEAD: {{reason}}"
       },
       "update_dialog": {
         "title": "Atualizar {{resourceType}}: {{resourceId}}",
@@ -1370,6 +1363,10 @@
         },
         "custom": {
           "label": "Personalizado"
+        },
+        "head": {
+          "label": "Igual ao HEAD",
+          "line": "A expansão padrão do HEAD ({{expansion}}): seus parâmetros e as versões de repositório para as quais foi resolvida, para que os membros correspondam aos do HEAD. Alterar um parâmetro a torna uma cópia."
         }
       },
       "parameters_title": "Parâmetros da expansão",

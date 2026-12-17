@@ -610,16 +610,9 @@
     "version": {
       "form": {
         "new_title": "Nueva versión de {{resourceType}}: {{version}}",
-        "edit_title": "Editar versión de {{resourceType}}: {{version}}"
-      },
-      "expansion_dialog": {
-        "title": "Expansión para esta versión",
-        "lock": "Copiar los parámetros de HEAD",
-        "lock_help": "Usa los parámetros de expansión de HEAD, incluidas las versiones que usa la expansión de HEAD, para que los miembros de esta versión coincidan con los de HEAD. Los conjuntos de valores referenciados sin versión conservan las versiones que usó la expansión de HEAD, también al reconstruir.",
-        "latest": "Evaluar desde cero",
-        "latest_help": "Evalúa de nuevo todas las referencias. Las referencias sin versión usan la última versión publicada de cada repositorio, o su HEAD si no tiene ninguna.",
-        "none": "Sin expansión",
-        "none_help": "Crea la versión sin expansión. Puede agregar una más tarde."
+        "edit_title": "Editar versión de {{resourceType}}: {{version}}",
+        "create_expansion": "Crear una expansión",
+        "parameters_from_refused": "OCL no puede tomar los parámetros de HEAD: {{reason}}"
       }
     },
     "repo_version": "Versión del repositorio",
@@ -1025,6 +1018,10 @@
         },
         "custom": {
           "label": "Personalizado"
+        },
+        "head": {
+          "label": "Igual que HEAD",
+          "line": "La expansión por defecto de HEAD ({{expansion}}): sus parámetros y las versiones de repositorio a las que se resolvió, para que los miembros coincidan con los de HEAD. Cambiar un parámetro la convierte en una copia."
         }
       },
       "parameters_title": "Parámetros de la expansión",
@@ -1041,7 +1038,8 @@
     },
     "rebuild_expansion": "Reconstruir expansión",
     "rebuild_expansion_message": "Esto volverá a evaluar todas las referencias de esta versión de la colección. No se puede deshacer.",
-    "rebuild_expansion_compare_message": "También puedes crear primero una expansión similar si quieres comparar los resultados lado a lado."
+    "rebuild_expansion_compare_message": "También puedes crear primero una expansión similar si quieres comparar los resultados lado a lado.",
+    "create_version": "Crear versión"
   },
   "org": {
     "my": "Mis organizaciones",
