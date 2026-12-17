@@ -120,7 +120,8 @@
     "unretire": "Reactivar",
     "checking_auth": "Verificando la autenticación...",
     "view_resource_version": "Ver versión del recurso",
-    "error": "Error"
+    "error": "Error",
+    "loading": "Cargando..."
   },
   "errors": {
     "401": "Se requiere iniciar sesión",
@@ -1034,7 +1035,8 @@
       "id_invalid": "Use solo letras, dígitos y - . _ @.",
       "checking_releases": "Un momento: OCL está buscando publicaciones más recientes.",
       "parameters_info": "Acerca de los parámetros de la operación $expand de FHIR (se abre en una pestaña nueva)",
-      "number_invalid": "Use un número entero, 0 o más."
+      "number_invalid": "Use un número entero, 0 o más.",
+      "head_expansions_not_loaded": "No se pudieron cargar las expansiones de HEAD, así que aún no se puede elegir la expansión de esta versión."
     },
     "rebuild_expansion": "Reconstruir expansión",
     "rebuild_expansion_message": "Esto volverá a evaluar todas las referencias de esta versión de la colección. No se puede deshacer.",

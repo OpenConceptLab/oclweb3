@@ -32,3 +32,11 @@ export const withCreatedExpansion = (reads, versionKey, expansion, now) => {
 // after a failed read until it's retried
 export const shouldReadExpansions = (reads, loading, versionKey, force = false) =>
   Boolean(versionKey) && (force || !(loading?.[versionKey] || reads?.loaded?.[versionKey] || reads?.failed?.[versionKey]))
+
+// HEAD's expansions as New Version reads them: loading, failed (a rejected read, a refusal, or no list), or loaded,
+// even when empty, so a failed read is never taken as HEAD having no default to start from
+export const HEAD_READ = { loading: 'loading', failed: 'failed', loaded: 'loaded' }
+export const getHeadExpansionsRead = response => (
+  response?.status >= 200 && response?.status < 300 && Array.isArray(response?.data) ?
+    { state: HEAD_READ.loaded, expansions: response.data } : { state: HEAD_READ.failed, expansions: null }
+)

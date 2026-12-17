@@ -5,9 +5,10 @@ import omit from 'lodash/omit.js'
 import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 const {
-  COPY, CUSTOM, HEAD, NONE, PARAMETERS, SHOWN_PARAMETERS, getCreatePayload, getHeadCopyOptions, getNewVersionStart, getPinnedRepoVersions,
+  COPY, CUSTOM, HEAD, NONE, PARAMETERS, SHOWN_PARAMETERS, getCreatePayload, getHeadCopyOptions, getNewVersionScreen, getNewVersionStart, getPinnedRepoVersions,
   getPresetParameters, getSuggestedID, isHeadDefault, isReleaseCreate, isValidDate, isValidID, isValidWholeNumber,
 } = loadModule('components/repos/newExpansionPresets')
+const { getHeadExpansionsRead } = loadModule('components/repos/expansionReads')
 
 const CIEL_10 = '/orgs/CIEL/sources/CIEL/2026-10/'
 const BASE = {
@@ -179,4 +180,19 @@ test("a new collection version copies HEAD's expansions, its default first, and 
   assert.deepEqual(getHeadCopyOptions(null, BASE.url), [])
   assert.deepEqual(getNewVersionStart(BASE), {base: BASE, preset: HEAD})
   assert.deepEqual(getNewVersionStart(null), {base: null, preset: NONE})
+})
+
+test("with HEAD's default known, a failed read of HEAD's expansions never starts New Version on None, and a retry starts on Same as HEAD", () => {
+  const listed = omit(BASE, 'default')
+  for(const failed of [null, 'timeout of 0ms exceeded', {detail: 'Server error'}, {status: 503, data: [listed]}]) {
+    assert.equal(getNewVersionScreen(getHeadExpansionsRead(failed), BASE.url), null)
+  }
+  assert.equal(getNewVersionScreen({state: 'loading', expansions: null}, BASE.url), null)
+  const retried = getNewVersionScreen(getHeadExpansionsRead({status: 200, data: [listed]}), BASE.url)
+  assert.deepEqual(retried.start, {base: BASE, preset: HEAD})
+  assert.equal(retried.headDefault, retried.start.base)
+  const {fields, hidden} = getPresetParameters(retried.start.preset, retried.start.base)
+  assert.deepEqual(getCreatePayload({mnemonic: 'e', fields, hidden, preset: retried.start.preset}), {mnemonic: 'e', parameters_from: 'HEAD'})
+  // a list read that's empty is HEAD with no expansions, so None
+  assert.deepEqual(getNewVersionScreen(getHeadExpansionsRead({status: 200, data: []}), BASE.url).start, {base: null, preset: NONE})
 })

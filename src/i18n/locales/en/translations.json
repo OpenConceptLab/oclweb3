@@ -1349,7 +1349,8 @@
       "id_invalid": "Use letters, digits and - . _ @ only.",
       "checking_releases": "One moment: OCL is checking for newer releases.",
       "parameters_info": "About the parameters of FHIR’s $expand operation (opens in a new tab)",
-      "number_invalid": "Use a whole number, 0 or more."
+      "number_invalid": "Use a whole number, 0 or more.",
+      "head_expansions_not_loaded": "HEAD's expansions couldn't be loaded, so this version's expansion can't be chosen yet."
     },
     "rebuild_expansion": "Rebuild Expansion",
     "rebuild_expansion_message": "This will re-evaluate all references in this collection version. This cannot be undone.",

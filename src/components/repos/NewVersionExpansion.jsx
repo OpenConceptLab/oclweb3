@@ -1,42 +1,74 @@
 import React from 'react'
+import { Button, CircularProgress, Dialog, DialogActions, DialogContent, Stack, Typography } from '@mui/material'
+import { WarningAmber as WarningIcon } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 
 import APIService from '../../services/APIService'
 import { dropVersion } from '../../common/utils'
 import NewExpansion from './NewExpansion'
-import { EXPANSIONS_QUERY } from './expansionReads'
-import { getHeadCopyOptions, getNewVersionStart, isHeadDefault } from './newExpansionPresets'
+import { EXPANSIONS_QUERY, HEAD_READ, getHeadExpansionsRead } from './expansionReads'
+import { getNewVersionScreen } from './newExpansionPresets'
+
+export const HeadReadDialog = ({ open, read, onRetry, onClose }) => {
+  const { t } = useTranslation()
+  const failed = read?.state === HEAD_READ.failed
+  return (
+    <Dialog open={Boolean(open)} onClose={onClose} maxWidth='xs' fullWidth aria-label={t('repo.new_expansion_screen.title')}>
+      <DialogContent data-testid='new-version-head-read'>
+        <Stack direction='row' spacing={1} sx={{ alignItems: 'center' }}>
+          {failed ? <WarningIcon sx={{ fontSize: '18px', color: 'warning.main' }} /> : <CircularProgress size={16} />}
+          <Typography sx={{ fontSize: '14px' }}>
+            {t(failed ? 'repo.new_expansion_screen.head_expansions_not_loaded' : 'common.loading')}
+          </Typography>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} sx={{ textTransform: 'none' }}>{t('common.cancel')}</Button>
+        {failed && <Button variant='contained' onClick={onRetry} sx={{ textTransform: 'none' }}>{t('common.try_again')}</Button>}
+      </DialogActions>
+    </Dialog>
+  )
+}
 
 const NewVersionExpansion = ({ open, head, versionID, onClose, onCreate }) => {
   const { t } = useTranslation()
-  const [headExpansions, setHeadExpansions] = React.useState(null)
+  const [read, setRead] = React.useState({ state: HEAD_READ.loading, expansions: null })
   const headURL = head?.url ? `${dropVersion(head.url)}HEAD/` : null
+  const readID = React.useRef(0)
 
-  React.useEffect(() => {
-    if(!headURL) return undefined
-    let current = true
-    APIService.new().overrideURL(headURL).appendToUrl('expansions/').get(null, null, EXPANSIONS_QUERY).then(response => {
-      if(current) setHeadExpansions(Array.isArray(response?.data) ? response.data : [])
-    })
-    return () => { current = false }
+  const readHeadExpansions = React.useCallback(() => {
+    if(!headURL) return
+    const id = ++readID.current
+    const settle = next => id === readID.current && setRead(next)
+    setRead({ state: HEAD_READ.loading, expansions: null })
+    Promise.resolve()
+      .then(() => APIService.new().overrideURL(headURL).appendToUrl('expansions/').get(null, null, EXPANSIONS_QUERY))
+      .then(response => settle(getHeadExpansionsRead(response)), () => settle(getHeadExpansionsRead(null)))
   }, [headURL])
 
-  const copyFrom = getHeadCopyOptions(headExpansions, head?.expansion_url)
-  const headDefault = copyFrom.find(option => isHeadDefault(option.expansion))?.expansion || null
+  React.useEffect(() => {
+    readHeadExpansions()
+    return () => { readID.current += 1 }
+  }, [readHeadExpansions])
+
+  const screen = getNewVersionScreen(read, head?.expansion_url)
 
   return (
-    <NewExpansion
-      open={Boolean(open) && headExpansions !== null}
-      onClose={onClose}
-      version={null}
-      versionLabel={versionID}
-      line={t('repo.new_expansion_screen.line_new_version', { version: versionID, interpolation: { escapeValue: false } })}
-      copyFrom={copyFrom}
-      headDefault={headDefault}
-      start={getNewVersionStart(headDefault)}
-      submitLabel={t('repo.create_version')}
-      onCreate={payload => Promise.resolve(onCreate(payload)).then(Boolean)}
-    />
+    <>
+      <HeadReadDialog open={Boolean(open) && !screen} read={read} onRetry={readHeadExpansions} onClose={onClose} />
+      <NewExpansion
+        open={Boolean(open) && Boolean(screen)}
+        onClose={onClose}
+        version={null}
+        versionLabel={versionID}
+        line={t('repo.new_expansion_screen.line_new_version', { version: versionID, interpolation: { escapeValue: false } })}
+        copyFrom={screen?.copyFrom || []}
+        headDefault={screen?.headDefault || null}
+        start={screen?.start}
+        submitLabel={t('repo.create_version')}
+        onCreate={payload => Promise.resolve(onCreate(payload)).then(Boolean)}
+      />
+    </>
   )
 }
 

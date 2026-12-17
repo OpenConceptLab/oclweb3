@@ -2,6 +2,7 @@
 // what a create sends. Every "New Expansion…" leads to that one screen, from the versions tab and from a new collection
 // version alike, so these hold wherever it opens.
 import { getReleaseName, getUniqueMnemonic } from './releaseExpansion.js'
+import { HEAD_READ } from './expansionReads.js'
 
 // Three presets, which only fill the parameters: none (no parameters: each unversioned reference resolves to the latest
 // released version of its repo), a copy of an existing expansion's parameters (HEAD's default expansion first, or any
@@ -20,6 +21,13 @@ export const getHeadCopyOptions = (expansions, headExpansionURL) => (expansions 
   .map(expansion => ({ version: 'HEAD', expansion: { ...expansion, default: Boolean(headExpansionURL) && expansion.url === headExpansionURL } }))
   .sort((a, b) => Number(isHeadDefault(b.expansion)) - Number(isHeadDefault(a.expansion)))
 export const getNewVersionStart = headDefault => ({ base: headDefault || null, preset: headDefault ? HEAD : NONE })
+// What New Version's screen opens with, from HEAD's expansions read (expansionReads.js); none until they're loaded
+export const getNewVersionScreen = (read, headExpansionURL) => {
+  if(read?.state !== HEAD_READ.loaded) return null
+  const copyFrom = getHeadCopyOptions(read.expansions, headExpansionURL)
+  const headDefault = copyFrom.find(option => isHeadDefault(option.expansion))?.expansion || null
+  return { copyFrom, headDefault, start: getNewVersionStart(headDefault) }
+}
 
 // Every parameter OCL's API accepts on an expansion (oclapi2's default_expansion_parameters), in the order of FHIR's
 // $expand parameters and under their FHIR names, each with the value the API gives it when it's left out.

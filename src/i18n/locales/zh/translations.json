@@ -147,7 +147,8 @@
     "unretire": "重新激活",
     "checking_auth": "正在验证身份...",
     "view_resource_version": "查看资源版本",
-    "error": "错误"
+    "error": "错误",
+    "loading": "加载中..."
   },
   "errors": {
     "network_error": "网络错误",
@@ -904,7 +905,8 @@
       "id_invalid": "只能使用字母、数字和 - . _ @。",
       "checking_releases": "请稍候：OCL 正在检查更新的发布版本。",
       "parameters_info": "关于 FHIR $expand 操作的参数（在新标签页打开）",
-      "number_invalid": "请输入 0 或更大的整数。"
+      "number_invalid": "请输入 0 或更大的整数。",
+      "head_expansions_not_loaded": "无法加载 HEAD 的扩展，因此暂时无法选择此版本的扩展。"
     },
     "rebuild_expansion": "重建扩展",
     "rebuild_expansion_message": "这将重新评估此集合版本中的所有引用。此操作无法撤销。",

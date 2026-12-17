@@ -250,3 +250,18 @@ test('New Version asks to create an expansion with the lock toggle on, and keeps
   assert.match(off, /Auto-expand/)
   assert.doesNotMatch(off, /Create an expansion/)
 })
+
+test("New Version's screen waits for HEAD's expansions, and a failed read offers Try again, never the New Expansion screen", () => {
+  const NewVersionExpansion = loadComponent('components/repos/NewVersionExpansion')
+  const { HeadReadDialog } = loadModule('components/repos/NewVersionExpansion')
+  const head = {type: 'Collection', id: 'C', version: 'HEAD', url: '/orgs/O/collections/C/', expansion_url: DEFAULT.url}
+  const [loading, failed] = inBrowser(() => [
+    render(h(NewVersionExpansion, {open: true, head, versionID: 'v2', onClose() {}, onCreate() {}})),
+    render(h(HeadReadDialog, {open: true, read: {state: 'failed', expansions: null}, onRetry() {}, onClose() {}})),
+  ])
+  assert.match(loading, /Loading\.\.\./)
+  assert.doesNotMatch(loading, /data-testid="new-expansion"/)
+  assert.match(failed, /HEAD&#x27;s expansions couldn&#x27;t be loaded/)
+  assert.match(failed, />Try again</)
+  assert.doesNotMatch(failed, /data-testid="new-expansion"|Create Version/)
+})
