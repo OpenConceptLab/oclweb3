@@ -86,7 +86,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   const [pinVersion, setPinVersion] = React.useState(false)
   const [versions, setVersions] = React.useState([]) // null when they can't be read
   const [versionsLoading, setVersionsLoading] = React.useState(false)
-  const [versionsFor, setVersionsFor] = React.useState(null) // the url of the source the versions above belong to
+  const [versionsFor, setVersionsFor] = React.useState(null) // the pick the versions above were loaded for
   const [selectedVersion, setSelectedVersion] = React.useState('')
 
   // Reference configuration
@@ -166,12 +166,15 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
           .filter(v => v.version !== 'HEAD')
           .map(v => v.version || v.id)
         setVersions(Array.isArray(response?.data) ? vList : null)
-        setVersionsFor(seed.url)
+        setVersionsFor(seed)
         setVersionsLoading(false)
         setSelectedVersion(vList[0] || '')
       })
     return () => { isCurrent = false }
   }, [seed])
+
+  // False in the render right after a pick, before the effect above has started loading its versions
+  const versionsCurrent = Boolean(seed) && versionsFor === seed
 
   const buildBasePath = () => getReferenceBasePath({
     seedUrl: seed?.url, pinVersion, version: selectedVersion, resourceType
@@ -324,10 +327,10 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
         {seed && (
           <ReferenceVersionHint
             repo={seed}
-            pinned={pinVersion && selectedVersion}
+            pinned={pinVersion && versionsCurrent && selectedVersion}
             expressions={expressionList}
             releases={versions}
-            releasesFor={versionsFor}
+            releasesFor={versionsCurrent ? seed.url : null}
             loading={versionsLoading}
             expansion={expansion}
           />
