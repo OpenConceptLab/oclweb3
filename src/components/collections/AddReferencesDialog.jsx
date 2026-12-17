@@ -172,7 +172,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
     return () => { isCurrent = false }
   }, [seed])
 
-  // False in the render right after a pick, before the effect above has started loading its versions
+  // False until this pick's versions have arrived
   const versionsCurrent = Boolean(seed) && versionsFor === seed
 
   const buildBasePath = () => getReferenceBasePath({
@@ -331,6 +331,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
             releases={versions}
             releasesFor={versionsCurrent ? seed.url : null}
             loading={versionsLoading}
+            pinning={pinVersion}
             expansion={expansion}
           />
         )}

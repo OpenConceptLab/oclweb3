@@ -52,6 +52,14 @@ test("right after a pick, before its versions have started loading, it doesn't s
   assert.deepEqual(show({expansion: {}, releases: [], releasesFor: LOINC.url}), ['Resolves to HEAD.', false])
 })
 
+test("with the pin on, a lock isn't the answer until the pick's versions are known; with it off it is", () => {
+  assert.deepEqual(show({pinning: true, loading: true}), ['Resolves to ….', false])
+  assert.deepEqual(show({pinning: true, releasesFor: null}), ['Resolves to ….', false])
+  assert.deepEqual(show({pinning: true}), ['Resolves to 2.80.', true])
+  assert.deepEqual(show({pinning: true, pinned: '2.81', loading: true}), ['Resolves to 2.81.', false])
+  assert.deepEqual(show({pinning: false, loading: true}), ['Resolves to 2.80.', true])
+})
+
 test("it doesn't guess before the lock and the releases are known, or when the lock can't be read or is changing", () => {
   assert.deepEqual(show({expansion: undefined}), ['Resolves to ….', false])
   assert.deepEqual(show({expansion: {}, releases: [], loading: true}), ['Resolves to ….', false])

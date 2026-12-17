@@ -16,8 +16,9 @@ const isInRepo = (expressions, baseURL, pinned) => {
 // expansion is locked to, else the latest release, else HEAD. expansion is undefined until it's read and null when it
 // can't be, and its locks change while it's processing. releases is newest first, and null when they can't be read;
 // releasesFor is the url of the repo they belong to, so a pick whose versions haven't started loading isn't taken for
-// a repo with no release
-const ReferenceVersionHint = ({ repo, pinned, expressions, releases, releasesFor, loading, expansion }) => {
+// a repo with no release. pinning is the pin being on: a pin wins over a lock, so until its version is known the lock
+// isn't the answer
+const ReferenceVersionHint = ({ repo, pinned, expressions, releases, releasesFor, loading, pinning, expansion }) => {
   const { t } = useTranslation()
   const { toggles } = React.useContext(OperationsContext) || {}
   if(!isInRepo(expressions, repo.url + (pinned ? `${pinned}/` : ''), pinned))
@@ -25,11 +26,13 @@ const ReferenceVersionHint = ({ repo, pinned, expressions, releases, releasesFor
   if(!pinned && (expansion === null || expansion?.is_processing))
     return null
 
-  const locked = pinned ?
+  const versionsPending = loading || releasesFor !== repo.url
+  const lockPending = !pinned && pinning && versionsPending
+  const locked = pinned || lockPending ?
     null :
     getLockedRepoVersion(expansion, repo, Boolean(toggles?.EXPANSION_LOCKED_REPO_VERSION_TOGGLE))
   const getLatest = () => {
-    if(loading || releasesFor !== repo.url || !expansion) return '…'
+    if(versionsPending || !expansion) return '…'
     return releases ? releases[0] || 'HEAD' : t('reference.latest_released')
   }
 
@@ -38,7 +41,7 @@ const ReferenceVersionHint = ({ repo, pinned, expressions, releases, releasesFor
       variant="caption"
       sx={{ color: 'text.secondary', mt: -1, display: 'flex', alignItems: 'center', gap: 0.5 }}
     >
-      {t('reference.resolves_to', { version: pinned || locked?.version.version || getLatest() })}
+      {t('reference.resolves_to', { version: pinned || (lockPending ? '…' : locked?.version.version) || getLatest() })}
       {locked && <RepoVersionLock lock={locked.lock} />}
     </Typography>
   )
