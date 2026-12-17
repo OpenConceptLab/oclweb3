@@ -40,3 +40,12 @@ export const getHeadExpansionsRead = response => (
   response?.status >= 200 && response?.status < 300 && Array.isArray(response?.data) ?
     { state: HEAD_READ.loaded, expansions: response.data } : { state: HEAD_READ.failed, expansions: null }
 )
+
+// A list page can leave out HEAD's known default (the 101st expansion on): it's then read by its URL, and a read that
+// doesn't answer with it fails as the list's would
+export const isHeadDefaultMissing = (read, headExpansionURL) => read?.state === HEAD_READ.loaded && Boolean(headExpansionURL) &&
+  !read.expansions.some(expansion => expansion?.url === headExpansionURL)
+export const withHeadDefaultRead = (read, response, headExpansionURL) => (
+  response?.status >= 200 && response?.status < 300 && response?.data?.url === headExpansionURL ?
+    { state: HEAD_READ.loaded, expansions: [...read.expansions, response.data] } : { state: HEAD_READ.failed, expansions: null }
+)

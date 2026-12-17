@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import APIService from '../../services/APIService'
 import { dropVersion } from '../../common/utils'
 import NewExpansion from './NewExpansion'
-import { EXPANSIONS_QUERY, HEAD_READ, getHeadExpansionsRead } from './expansionReads'
+import { EXPANSIONS_QUERY, HEAD_READ, getHeadExpansionsRead, isHeadDefaultMissing, withHeadDefaultRead } from './expansionReads'
 import { getNewVersionScreen } from './newExpansionPresets'
 
 export const HeadReadDialog = ({ open, read, onRetry, onClose }) => {
@@ -30,28 +30,35 @@ export const HeadReadDialog = ({ open, read, onRetry, onClose }) => {
   )
 }
 
+export const readWithHeadDefault = (headURL, headExpansionURL) => Promise.resolve()
+  .then(() => APIService.new().overrideURL(headURL).appendToUrl('expansions/').get(null, null, EXPANSIONS_QUERY))
+  .then(response => {
+    const read = getHeadExpansionsRead(response)
+    if(!isHeadDefaultMissing(read, headExpansionURL)) return read
+    return APIService.new().overrideURL(headExpansionURL).get().then(answer => withHeadDefaultRead(read, answer, headExpansionURL))
+  })
+  .catch(() => getHeadExpansionsRead(null))
+
 const NewVersionExpansion = ({ open, head, versionID, onClose, onCreate }) => {
   const { t } = useTranslation()
   const [read, setRead] = React.useState({ state: HEAD_READ.loading, expansions: null })
   const headURL = head?.url ? `${dropVersion(head.url)}HEAD/` : null
+  const headExpansionURL = head?.expansion_url || null
   const readID = React.useRef(0)
 
   const readHeadExpansions = React.useCallback(() => {
     if(!headURL) return
     const id = ++readID.current
-    const settle = next => id === readID.current && setRead(next)
     setRead({ state: HEAD_READ.loading, expansions: null })
-    Promise.resolve()
-      .then(() => APIService.new().overrideURL(headURL).appendToUrl('expansions/').get(null, null, EXPANSIONS_QUERY))
-      .then(response => settle(getHeadExpansionsRead(response)), () => settle(getHeadExpansionsRead(null)))
-  }, [headURL])
+    readWithHeadDefault(headURL, headExpansionURL).then(next => id === readID.current && setRead(next))
+  }, [headURL, headExpansionURL])
 
   React.useEffect(() => {
     readHeadExpansions()
     return () => { readID.current += 1 }
   }, [readHeadExpansions])
 
-  const screen = getNewVersionScreen(read, head?.expansion_url)
+  const screen = getNewVersionScreen(read, headExpansionURL)
 
   return (
     <>
