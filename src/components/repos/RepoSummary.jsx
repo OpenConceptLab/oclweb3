@@ -12,7 +12,7 @@ import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import ExperimentalIcon from '@mui/icons-material/ScienceOutlined';
 import LanguageIcon from '@mui/icons-material/TranslateOutlined';
-import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
+import VersionIcon from '@mui/icons-material/ViewInArOutlined';
 import ConceptClassIcon from '@mui/icons-material/CategoryOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import HideIcon from '@mui/icons-material/ArrowForwardIos';

@@ -4,7 +4,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
+import VersionIcon from '@mui/icons-material/ViewInArOutlined';
 import ReferenceIcon from '@mui/icons-material/LocalOfferOutlined';
 import ExpansionIcon from '@mui/icons-material/AspectRatioOutlined';
 import isNumber from 'lodash/isNumber'
