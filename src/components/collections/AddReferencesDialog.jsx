@@ -86,6 +86,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   const [pinVersion, setPinVersion] = React.useState(false)
   const [versions, setVersions] = React.useState([]) // null when they can't be read
   const [versionsLoading, setVersionsLoading] = React.useState(false)
+  const [versionsFor, setVersionsFor] = React.useState(null) // the pick the versions above were loaded for
   const [selectedVersion, setSelectedVersion] = React.useState('')
 
   // Reference configuration
@@ -164,14 +165,18 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
           .filter(v => v.version !== 'HEAD')
           .map(v => v.version || v.id)
         setVersions(Array.isArray(response?.data) ? vList : null)
+        setVersionsFor(seed)
         setVersionsLoading(false)
         setSelectedVersion(vList[0] || '')
       })
     return () => { isCurrent = false }
   }, [seed])
 
+  // False until this pick's versions have arrived
+  const versionsCurrent = Boolean(seed) && versionsFor === seed
+
   const buildBasePath = () => getReferenceBasePath({
-    seedUrl: seed?.url, pinVersion, version: selectedVersion, resourceType
+    seedUrl: seed?.url, pinVersion, version: versionsCurrent ? selectedVersion : '', resourceType
   })
 
   // Seed the expression field in Expression mode when the path it starts from changes. A source's versions arriving
@@ -321,10 +326,12 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
         {seed && (
           <ReferenceVersionHint
             repo={seed}
-            pinned={pinVersion && selectedVersion}
+            pinned={pinVersion && versionsCurrent && selectedVersion}
             expressions={expressionList}
             releases={versions}
+            releasesFor={versionsCurrent ? seed.url : null}
             loading={versionsLoading}
+            pinning={pinVersion}
             expansion={expansion}
           />
         )}

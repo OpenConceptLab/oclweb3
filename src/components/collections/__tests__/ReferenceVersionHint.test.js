@@ -23,7 +23,7 @@ const LOCK = 'References added without a version resolve to this version until a
 
 const show = (props, toggles = {EXPANSION_LOCKED_REPO_VERSION_TOGGLE: true}) => {
   const html = renderToStaticMarkup(createElement(OperationsProvider, {value: {toggles}},
-    createElement(ReferenceVersionHint, {repo: LOINC, releases: ['2.82', '2.81', '2.80'], expansion: locked, expressions: [], ...props})))
+    createElement(ReferenceVersionHint, {repo: LOINC, releases: ['2.82', '2.81', '2.80'], releasesFor: LOINC.url, expansion: locked, expressions: [], ...props})))
   return [html.replace(/<style[^>]*>.*?<\/style>/g, '').replace(/<[^>]*>/g, ''), html.includes(`aria-label="${LOCK}"`)]
 }
 
@@ -38,13 +38,26 @@ test('a reference pinned to a version resolves to that version', () => {
 
 test("without a lock it's the latest release, as before", () => {
   assert.deepEqual(show({expansion: {}}), ['Resolves to 2.82.', false])
-  assert.deepEqual(show({repo: {url: '/orgs/CIEL/sources/CIEL/'}}), ['Resolves to 2.82.', false])
+  assert.deepEqual(show({repo: {url: '/orgs/CIEL/sources/CIEL/'}, releasesFor: '/orgs/CIEL/sources/CIEL/'}), ['Resolves to 2.82.', false])
   assert.deepEqual(show({}, {EXPANSION_LOCKED_REPO_VERSION_TOGGLE: false}), ['Resolves to 2.82.', false])
 })
 
 test("without a lock or a release it's HEAD", () => {
   assert.deepEqual(show({expansion: {}, releases: []}), ['Resolves to HEAD.', false])
   assert.deepEqual(show({expansion: {}, releases: null}), ['Resolves to latest released.', false]) // they couldn't be read
+})
+
+test("right after a pick, before its versions have started loading, it doesn't say HEAD", () => {
+  assert.deepEqual(show({expansion: {}, releases: [], releasesFor: null, loading: false}), ['Resolves to ….', false])
+  assert.deepEqual(show({expansion: {}, releases: [], releasesFor: LOINC.url}), ['Resolves to HEAD.', false])
+})
+
+test("with the pin on, a lock isn't the answer until the pick's versions are known; with it off it is", () => {
+  assert.deepEqual(show({pinning: true, loading: true}), ['Resolves to ….', false])
+  assert.deepEqual(show({pinning: true, releasesFor: null}), ['Resolves to ….', false])
+  assert.deepEqual(show({pinning: true}), ['Resolves to 2.80.', true])
+  assert.deepEqual(show({pinning: true, pinned: '2.81', loading: true}), ['Resolves to 2.81.', false])
+  assert.deepEqual(show({pinning: false, loading: true}), ['Resolves to 2.80.', true])
 })
 
 test("it doesn't guess before the lock and the releases are known, or when the lock can't be read or is changing", () => {
