@@ -2,7 +2,7 @@ import React from 'react';
 import { withTranslation } from 'react-i18next';
 import moment from 'moment';
 
-import { TextField, FormControlLabel, Checkbox, Autocomplete, DialogContent, RadioGroup, Radio, Typography } from '@mui/material';
+import { TextField, FormControlLabel, Checkbox, Autocomplete, DialogContent, RadioGroup, Radio, Typography, MenuItem, Alert } from '@mui/material';
 import { set, get, startCase, isBoolean, isObject, values, map } from 'lodash';
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
@@ -21,7 +21,8 @@ import { ID_REGEX } from '../../common/constants'
 import { isStaffUser } from '../../common/utils'
 import {
   shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload,
-  getExpansionURLPayload, createWaitsForExpansion, waitsForToggles
+  getExpansionURLPayload, createWaitsForExpansion, waitsForToggles, getReferencesFromChoices, getReferencesFromPayload,
+  collectAllPages, getPageItems
 } from './versionExpansion'
 import { isSemanticVersion, withSemanticSearch } from './semanticSearch'
 
@@ -48,12 +49,21 @@ class VersionForm extends FormComponent {
       },
       expansionDialog: false,
       expansion: null,
+      referencesFrom: null, // an earlier version whose references the new one copies; null for HEAD's
+      referencesFromChoices: [],
+      referencesFromError: false, // the versions couldn't all be read: the field offers a retry
     }
   }
 
   componentDidMount() {
     if(this.props.edit && this.props.version)
       this.setFieldsForEdit()
+    if(this.canChooseReferences())
+      this.fetchReferencesFromChoices()
+  }
+
+  componentWillUnmount() {
+    this.unmounted = true
   }
 
   setFieldsForEdit() {
@@ -72,6 +82,9 @@ class VersionForm extends FormComponent {
 
   isCollectionVersion = () => (this.props.resource || this.props.resourceType) === 'collection'
 
+  // A new collection version copies HEAD's references, or an earlier version's (`version` is HEAD here)
+  canChooseReferences = () => !this.props.edit && this.isCollectionVersion()
+
   // A new source version's OCL Semantic Search, which staff choose and which starts as HEAD's (`version` is HEAD here).
   canChooseSemanticSearch = () => !this.props.edit && !this.isCollectionVersion() && isStaffUser()
 
@@ -80,6 +93,7 @@ class VersionForm extends FormComponent {
     isCollection: this.isCollectionVersion(),
     lockToggle: Boolean(this.context?.toggles?.EXPANSION_LOCKED_REPO_VERSION_TOGGLE),
     headExpansionURL: this.props.version?.expansion_url,
+    referencesFrom: this.state?.referencesFrom,
   })
 
   waitsForToggles = () => waitsForToggles({edit: Boolean(this.props.edit), isCollection: this.isCollectionVersion(), togglesLoaded: this.context?.togglesLoaded})
@@ -120,10 +134,73 @@ class VersionForm extends FormComponent {
     }
   }
 
+  // The collection's other versions, every page, to copy references from in place of HEAD's. Verbose, for is_processing.
+  fetchReferencesFromChoices = () => {
+    const url = this.props.version?.url
+    if(!url)
+      return
+    const limit = 100
+    const getPage = page => APIService.new().overrideURL(url).appendToUrl('versions/').get(
+      null, null, {verbose: true, limit, page}).then(getPageItems)
+    this.setState({referencesFromError: false})
+    collectAllPages(getPage, limit).then(versions => {
+      if(!this.unmounted)
+        this.setState({referencesFromChoices: getReferencesFromChoices(versions)})
+    }).catch(() => {
+      if(!this.unmounted)
+        this.setState({referencesFromChoices: [], referencesFrom: null, referencesFromError: true})
+    })
+  }
+
+  onReferencesFromChange = event => this.setState({
+    referencesFrom: this.state.referencesFromChoices.find(version => version.id === event.target.value) || null
+  })
+
   // Backing out of the expansion choice drops it, and with it a Released ticked beside "none"
   onExpansionDialogClose = () => {
     this.setFieldValue('released', false)
     this.setState({expansionDialog: false, expansion: null})
+  }
+
+  // The version whose references the new one copies, as the expansion choices name it: HEAD unless another is chosen
+  getReferencesSource = () => this.state.referencesFrom?.id ?
+    this.props.t('repo.version.expansion_dialog.source_version', {version: this.state.referencesFrom.id}) : 'HEAD'
+
+  // Which references the new version copies. Only HEAD's when the collection has no other version to copy.
+  renderReferences = () => {
+    const { t } = this.props
+    const { referencesFrom, referencesFromChoices, referencesFromError } = this.state
+    if(referencesFromError)
+      return (
+        <Alert
+          severity='warning'
+          action={<Button size='small' label={t('common.try_again')} onClick={this.fetchReferencesFromChoices} />}
+        >
+          {t('repo.version.form.references.failed')}
+        </Alert>
+      )
+    if(!referencesFromChoices.length)
+      return null
+    return (
+      <TextField
+        select
+        fullWidth
+        id='references_from'
+        label={t('repo.version.form.references.label')}
+        value={referencesFrom?.id || 'HEAD'}
+        onChange={this.onReferencesFromChange}
+        helperText={referencesFrom ? t('repo.version.form.references.helper_text_version', {version: referencesFrom.id}) : t('repo.version.form.references.helper_text')}
+      >
+        <MenuItem value='HEAD'>{t('repo.version.form.references.head')}</MenuItem>
+        {
+          map(referencesFromChoices, choice => (
+            <MenuItem key={choice.id} value={choice.id}>
+              {t(choice.released ? 'repo.version.form.references.released_version' : 'repo.version.form.references.version', {version: choice.id})}
+            </MenuItem>
+          ))
+        }
+      </TextField>
+    )
   }
 
   onExpansionSubmit = () => {
@@ -150,6 +227,8 @@ class VersionForm extends FormComponent {
         if(payload.expansion_url === undefined)
           delete payload.expansion_url
         Object.assign(payload, getExpansionPayload(expansion))
+        if(!edit)
+          Object.assign(payload, getReferencesFromPayload(this.state.referencesFrom))
       } else {
         delete payload.autoexpand
         delete payload.expansion_url
@@ -262,6 +341,12 @@ class VersionForm extends FormComponent {
               />
             </div>
             {
+              this.canChooseReferences() && (this.state.referencesFromChoices.length > 0 || this.state.referencesFromError) &&
+              <div className='col-xs-12 padding-0' style={{width: '100%', marginTop: '15px'}}>
+                {this.renderReferences()}
+              </div>
+            }
+            {
               resource === 'collection' && edit &&
               <div className='col-xs-12 padding-0' style={{width: '100%', marginTop: '15px'}}>
                 <Autocomplete
@@ -303,8 +388,9 @@ class VersionForm extends FormComponent {
           </form>
         </div>
         <Dialog open={this.state.expansionDialog} onClose={this.onExpansionDialogClose} fullWidth maxWidth='xs'>
-          <DialogTitle>{t('repo.version.expansion_dialog.title')}</DialogTitle>
+          <DialogTitle>{t('repo.version.expansion_dialog.title', {version: fields.id.value})}</DialogTitle>
           <DialogContent sx={{padding: '16px 0 0 0 !important'}}>
+            <Typography sx={{marginBottom: '16px'}}>{t('repo.version.expansion_dialog.intro')}</Typography>
             <RadioGroup value={this.state.expansion || ''} onChange={event => this.setState({expansion: event.target.value})}>
               {
                 map(getExpansionChoices(this.getExpansionArgs()), choice => (
@@ -315,8 +401,8 @@ class VersionForm extends FormComponent {
                     sx={{alignItems: 'flex-start', marginBottom: '8px', '& .MuiRadio-root': {paddingTop: '2px'}}}
                     label={
                       <span>
-                        <Typography component='span' sx={{display: 'block'}}>{t(`repo.version.expansion_dialog.${choice}`)}</Typography>
-                        <Typography component='span' variant='body2' sx={{display: 'block', color: 'text.secondary'}}>{t(`repo.version.expansion_dialog.${choice}_help`)}</Typography>
+                        <Typography component='span' sx={{display: 'block'}}>{t(`repo.version.expansion_dialog.${choice}`, {source: this.getReferencesSource()})}</Typography>
+                        <Typography component='span' variant='body2' sx={{display: 'block', color: 'text.secondary'}}>{t(`repo.version.expansion_dialog.${choice}_help`, {source: this.getReferencesSource()})}</Typography>
                       </span>
                     }
                   />
@@ -325,7 +411,7 @@ class VersionForm extends FormComponent {
             </RadioGroup>
             {this.renderReleased()}
             <div>
-              <Button sx={{marginTop: '16px'}} color='primary' label={t('common.submit')} onClick={this.onExpansionSubmit} />
+              <Button sx={{marginTop: '16px'}} color='primary' label={t('repo.version.expansion_dialog.submit')} onClick={this.onExpansionSubmit} />
             </div>
           </DialogContent>
         </Dialog>
