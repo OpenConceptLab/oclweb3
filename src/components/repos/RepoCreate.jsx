@@ -9,6 +9,7 @@ import Tab from '@mui/material/Tab'
 import Typography from '@mui/material/Typography'
 import ListItemText from '@mui/material/ListItemText'
 import TextField from '@mui/material/TextField'
+import CircularProgress from '@mui/material/CircularProgress'
 
 import orderBy from 'lodash/orderBy'
 import map from 'lodash/map'
@@ -88,6 +89,7 @@ const RepoCreate = () => {
   const [ownerURL, setOwnerURL] = React.useState(params?.ownerType ? `/${params.ownerType}/${params.owner}/` : undefined)
   const [model, setModel] = React.useState({...baseModel})
   const [repo, setRepo] = React.useState(null)
+  const [repoLoadError, setRepoLoadError] = React.useState(null)
   const [isCreatingFromOCLURL, setIsCreatingFromOCLURL] = React.useState(false)
   const [fromOCLURL, setFromOCLURL] = React.useState('')
   const [fromOCLURLError, setFromOCLURLError] = React.useState(false)
@@ -319,6 +321,10 @@ const RepoCreate = () => {
   const fetchRepo = () => {
     if(params.repo && ownerURL)
       getService().get().then(response => {
+        if(response?.status !== 200 || !response.data) {
+          setRepoLoadError(response?.detail || t('common.generic_error'))
+          return
+        }
         onStepChange(1)
         setRepo(response.data)
         setModelForEdit(response.data)
@@ -550,7 +556,20 @@ const RepoCreate = () => {
           </Box>
       }
       {
-        step === 1 &&
+        step === 1 && isEdit && !repo &&
+          <FormSection sx={{alignItems: 'center'}}>
+            {
+              repoLoadError ?
+                <Typography color='error'>{repoLoadError}</Typography> :
+                <>
+                  <CircularProgress size={28} />
+                  <Typography sx={{marginTop: '8px'}}>{t('common.loading')}</Typography>
+                </>
+            }
+          </FormSection>
+      }
+      {
+        step === 1 && (!isEdit || repo) &&
           <>
             <FormSection>
               <RepoCreateNameDescription isEdit={isEdit} url={getRepoURL()} ownerURL={ownerURL} onOwnerChange={onOwnerChange} onChange={onChange} onCanonicalURLChange={onCanonicalURLChange} validationErrors={validationErrors} config={selectedTab.content} {...model} />
