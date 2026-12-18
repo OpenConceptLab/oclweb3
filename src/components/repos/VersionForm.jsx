@@ -2,8 +2,8 @@ import React from 'react';
 import { withTranslation } from 'react-i18next';
 import moment from 'moment';
 
-import { TextField, FormControlLabel, Checkbox, Autocomplete, DialogContent, RadioGroup, Radio, Typography } from '@mui/material';
-import { set, get, startCase, isBoolean, isObject, values, map } from 'lodash';
+import { TextField, FormControlLabel, Checkbox, Autocomplete } from '@mui/material';
+import { set, get, startCase, isBoolean, isObject, map } from 'lodash';
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import FormComponent from '../common/FormComponent'
@@ -15,18 +15,16 @@ import {
 } from '../../common/validators';
 import Button from '../common/Button'
 import CloseIconButton from '../common/CloseIconButton';
-import Dialog from '../common/Dialog'
-import DialogTitle from '../common/DialogTitle'
 import { ID_REGEX } from '../../common/constants'
-import { isStaffUser } from '../../common/utils'
+import { isStaffUser, getErrorBodyDetail } from '../../common/utils'
 import {
-  shouldAskForExpansion, shouldShowAutoexpand, getExpansionChoices, getDefaultExpansion, getExpansionPayload,
-  getExpansionURLPayload, createWaitsForExpansion, waitsForToggles
+  opensNewExpansion, shouldShowAutoexpand, getAutoexpandLabelKey, getCollectionVersionPayload, createWaitsForExpansion, waitsForToggles
 } from './versionExpansion'
+import NewVersionExpansion from './NewVersionExpansion'
 import { isSemanticVersion, withSemanticSearch } from './semanticSearch'
 
 
-class VersionForm extends FormComponent {
+export class VersionFormBase extends FormComponent {
   static contextType = OperationsContext;
 
   constructor(props) {
@@ -47,7 +45,6 @@ class VersionForm extends FormComponent {
         semantic: {...fieldStruct, value: isSemanticVersion(props.version)},
       },
       expansionDialog: false,
-      expansion: null,
     }
   }
 
@@ -79,7 +76,7 @@ class VersionForm extends FormComponent {
     edit: Boolean(this.props.edit),
     isCollection: this.isCollectionVersion(),
     lockToggle: Boolean(this.context?.toggles?.EXPANSION_LOCKED_REPO_VERSION_TOGGLE),
-    headExpansionURL: this.props.version?.expansion_url,
+    autoexpand: Boolean(this.state.fields.autoexpand.value),
   })
 
   waitsForToggles = () => waitsForToggles({edit: Boolean(this.props.edit), isCollection: this.isCollectionVersion(), togglesLoaded: this.context?.togglesLoaded})
@@ -89,11 +86,9 @@ class VersionForm extends FormComponent {
   getReleaseWait = () => {
     if(this.props.edit)
       return this.props.releaseWait || null
-    const args = {...this.getExpansionArgs(), autoexpand: this.state.fields.autoexpand.value, expansion: this.state.expansion}
-    return createWaitsForExpansion(args) ? this.props.t('repo.release_waits_for_expansion') : null
+    return createWaitsForExpansion(this.getExpansionArgs()) ? this.props.t('repo.release_waits_for_expansion') : null
   }
 
-  // The Released box, in the form and, with the lock toggle, beside the expansion choice, where "none" lets it be ticked
   renderReleased = () => {
     const releaseWait = this.getReleaseWait()
     return (
@@ -113,26 +108,23 @@ class VersionForm extends FormComponent {
     if(this.waitsForToggles())
       return
     if(this.setAllFieldsErrors()) {
-      if(shouldAskForExpansion(this.getExpansionArgs()))
-        this.setState({expansionDialog: true, expansion: getDefaultExpansion(this.getExpansionArgs())})
+      if(opensNewExpansion(this.getExpansionArgs()))
+        this.setState({expansionDialog: true})
       else
         this.submit()
     }
   }
 
-  // Backing out of the expansion choice drops it, and with it a Released ticked beside "none"
-  onExpansionDialogClose = () => {
-    this.setFieldValue('released', false)
-    this.setState({expansionDialog: false, expansion: null})
-  }
+  submitID = 0
 
-  onExpansionSubmit = () => {
+  onExpansionDialogClose = () => {
+    this.submitID += 1
     this.setState({expansionDialog: false})
-    this.submit(this.state.expansion)
   }
 
   submit = expansion => {
     const { version, edit } = this.props
+    const submitID = ++this.submitID
     if(version?.url) {
       const isCollectionVersion = this.isCollectionVersion()
       const payload = this.getValues()
@@ -145,11 +137,10 @@ class VersionForm extends FormComponent {
         delete payload.revision_date
 
       if(isCollectionVersion) {
-        payload.autoexpand = isBoolean(this.state.fields.autoexpand.value) ? this.state.fields.autoexpand.value : false
-        payload.expansion_url = getExpansionURLPayload({edit, value: this.state.fields.expansion_url.value, version})
-        if(payload.expansion_url === undefined)
-          delete payload.expansion_url
-        Object.assign(payload, getExpansionPayload(expansion))
+        delete payload.expansion_url
+        Object.assign(payload, getCollectionVersionPayload({
+          edit, version, expansion, autoexpand: this.state.fields.autoexpand.value, expansionURL: this.state.fields.expansion_url.value,
+        }))
       } else {
         delete payload.autoexpand
         delete payload.expansion_url
@@ -163,7 +154,7 @@ class VersionForm extends FormComponent {
       GAService.recordUpsertEvent(isCollectionVersion ? 'Collection Version' : 'Source Version', edit)
       let service = APIService.new().overrideURL(url)
       service = edit ? service.put(payload) : service.appendToUrl('versions/').post(payload)
-      service.then(response => this.handleSubmitResponse(response))
+      return service.then(response => submitID === this.submitID && this.handleSubmitResponse(response))
     }
   }
 
@@ -175,14 +166,17 @@ class VersionForm extends FormComponent {
       onClose(true);
       if(reloadOnSuccess)
         setTimeout(() => window.location.reload(), 1000)
+      return true
     } else if(!showRefusalNotice(response)) { // error, unless it carried a notice
       const genericError = get(response, '__all__')
       if(genericError) {
         setAlert({duration: 2000, message: genericError.join('<br />'), severity: 'error'})
+      } else if(get(response, 'expansion.parameters_from')) {
+        setAlert({duration: 4000, message: this.props.t('repo.version.form.parameters_from_refused', {reason: getErrorBodyDetail(response.expansion), interpolation: {escapeValue: false}}), severity: 'error'})
       } else if(get(response, 'detail')) {
         setAlert({duration: 2000, message: response.detail, severity: 'error'})
       } else if (isObject(response)) {
-        setAlert({duration: 2000, message: values(response).join('\n'), severity: 'error'})
+        setAlert({duration: 2000, message: getErrorBodyDetail(response), severity: 'error'})
       } else {
         setAlert({duration: 2000, message: edit ? this.props.t('repo.error_version_update') : this.props.t('repo.error_version_create'), severity: 'error'})
       }
@@ -292,7 +286,7 @@ class VersionForm extends FormComponent {
               <div className='col-xs-12' style={{width: '100%', marginTop: '15px'}}>
                 <FormControlLabel
                   control={<Checkbox checked={Boolean(fields.autoexpand.value)} onChange={this.onCheckboxChange} name="autoexpand" />}
-                  label={t('repo.autoexpand')}
+                  label={t(getAutoexpandLabelKey(this.getExpansionArgs()))}
                   disabled={edit}
                 />
               </div>
@@ -302,36 +296,19 @@ class VersionForm extends FormComponent {
             </div>
           </form>
         </div>
-        <Dialog open={this.state.expansionDialog} onClose={this.onExpansionDialogClose} fullWidth maxWidth='xs'>
-          <DialogTitle>{t('repo.version.expansion_dialog.title')}</DialogTitle>
-          <DialogContent sx={{padding: '16px 0 0 0 !important'}}>
-            <RadioGroup value={this.state.expansion || ''} onChange={event => this.setState({expansion: event.target.value})}>
-              {
-                map(getExpansionChoices(this.getExpansionArgs()), choice => (
-                  <FormControlLabel
-                    key={choice}
-                    value={choice}
-                    control={<Radio />}
-                    sx={{alignItems: 'flex-start', marginBottom: '8px', '& .MuiRadio-root': {paddingTop: '2px'}}}
-                    label={
-                      <span>
-                        <Typography component='span' sx={{display: 'block'}}>{t(`repo.version.expansion_dialog.${choice}`)}</Typography>
-                        <Typography component='span' variant='body2' sx={{display: 'block', color: 'text.secondary'}}>{t(`repo.version.expansion_dialog.${choice}_help`)}</Typography>
-                      </span>
-                    }
-                  />
-                ))
-              }
-            </RadioGroup>
-            {this.renderReleased()}
-            <div>
-              <Button sx={{marginTop: '16px'}} color='primary' label={t('common.submit')} onClick={this.onExpansionSubmit} />
-            </div>
-          </DialogContent>
-        </Dialog>
+        {
+          resource === 'collection' && !edit && this.getExpansionArgs().lockToggle &&
+            <NewVersionExpansion
+              open={this.state.expansionDialog}
+              head={version}
+              versionID={fields.id.value}
+              onClose={this.onExpansionDialogClose}
+              onCreate={this.submit}
+            />
+        }
       </div>
     )
   }
 }
 
-export default withTranslation()(VersionForm);
+export default withTranslation()(VersionFormBase);

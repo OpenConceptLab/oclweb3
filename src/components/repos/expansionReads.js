@@ -32,3 +32,26 @@ export const withCreatedExpansion = (reads, versionKey, expansion, now) => {
 // after a failed read until it's retried
 export const shouldReadExpansions = (reads, loading, versionKey, force = false) =>
   Boolean(versionKey) && (force || !(loading?.[versionKey] || reads?.loaded?.[versionKey] || reads?.failed?.[versionKey]))
+
+// HEAD's expansions as New Version reads them: loading, failed (a rejected read, a refusal, or no list), or loaded,
+// even when empty, so a failed read is never taken as HEAD having no default to start from
+export const HEAD_READ = { loading: 'loading', failed: 'failed', loaded: 'loaded' }
+// HEAD's default as New Version reads it when its screen opens, so one set since the page loaded is the one shown;
+// undefined when the read failed
+export const getHeadExpansionURLRead = response => (
+  response?.status >= 200 && response?.status < 300 && response?.data && typeof response.data === 'object' && 'expansion_url' in response.data ?
+    (response.data.expansion_url || null) : undefined
+)
+export const getHeadExpansionsRead = response => (
+  response?.status >= 200 && response?.status < 300 && Array.isArray(response?.data) ?
+    { state: HEAD_READ.loaded, expansions: response.data } : { state: HEAD_READ.failed, expansions: null }
+)
+
+// A list page can leave out HEAD's known default (the 101st expansion on): it's then read by its URL, and a read that
+// doesn't answer with it fails as the list's would
+export const isHeadDefaultMissing = (read, headExpansionURL) => read?.state === HEAD_READ.loaded && Boolean(headExpansionURL) &&
+  !read.expansions.some(expansion => expansion?.url === headExpansionURL)
+export const withHeadDefaultRead = (read, response, headExpansionURL) => (
+  response?.status >= 200 && response?.status < 300 && response?.data?.url === headExpansionURL ?
+    { state: HEAD_READ.loaded, expansions: [...read.expansions, response.data] } : { state: HEAD_READ.failed, expansions: null }
+)

@@ -1,12 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import omit from 'lodash/omit.js'
 
 import { loadModule } from '../../../common/__tests__/loadComponent.js'
 
 const {
-  COPY, CUSTOM, NONE, PARAMETERS, SHOWN_PARAMETERS, getCreatePayload, getPinnedRepoVersions, getPresetParameters, getSuggestedID, isHeadDefault,
-  isReleaseCreate, isValidDate, isValidID, isValidWholeNumber,
+  COPY, CUSTOM, HEAD, NONE, PARAMETERS, SHOWN_PARAMETERS, getCreatePayload, getHeadChanges, getInvalidParameters, removesHeadEntry, getHeadCopyOptions, getNewVersionScreen, getNewVersionStart, getPinnedRepoVersions,
+  getPresetParameters, getSuggestedID, isHeadDefault, isReleaseCreate, isValidDate, isValidID, isValidWholeNumber,
 } = loadModule('components/repos/newExpansionPresets')
+const { getHeadExpansionsRead } = loadModule('components/repos/expansionReads')
 
 const CIEL_10 = '/orgs/CIEL/sources/CIEL/2026-10/'
 const BASE = {
@@ -39,9 +41,11 @@ test("none and custom start from no parameters; a copy fills them with the expan
 
 test('a create sends the ID and the parameters that differ from what the API gives one left out, never parameters_from', () => {
   const {fields, hidden} = getPresetParameters(COPY, BASE)
-  const payload = getCreatePayload({mnemonic: ' e-2 ', fields: {...fields, filter: ' '}, hidden})
-  assert.deepEqual(payload, {mnemonic: 'e-2', parameters: {'system-version': CIEL_10, activeOnly: true}})
-  assert.equal('parameters_from' in payload, false)
+  for(const preset of [undefined, NONE, COPY, CUSTOM]) {
+    const payload = getCreatePayload({mnemonic: ' e-2 ', fields: {...fields, filter: ' '}, hidden, preset})
+    assert.deepEqual(payload, {mnemonic: 'e-2', parameters: {'system-version': CIEL_10, activeOnly: true}})
+    assert.equal('parameters_from' in payload, false)
+  }
   // no canonical URL is asked for
   assert.deepEqual(getCreatePayload({mnemonic: 'x', fields: getPresetParameters(NONE, null).fields}), {mnemonic: 'x', parameters: {}})
   // a default that's turned off, and a number, go as the API takes them
@@ -159,4 +163,89 @@ test('count and offset take a whole number of 0 or more, or nothing', () => {
 test('a boolean stored as the text true fills as checked', () => {
   const {fields} = getPresetParameters(COPY, {...BASE, parameters: {activeOnly: 'true', excludeNested: 'false', includeDefinition: true}})
   assert.deepEqual([fields.activeOnly, fields.excludeNested, fields.includeDefinition], [true, false, true])
+})
+
+test("a new collection version's Same as HEAD shows HEAD's default's parameters and sends parameters_from HEAD only", () => {
+  const {fields, hidden} = getPresetParameters(HEAD, BASE)
+  assert.deepEqual({fields, hidden}, getPresetParameters(COPY, BASE))
+  assert.deepEqual(getCreatePayload({mnemonic: ' e ', fields, hidden, preset: HEAD, base: BASE}), {mnemonic: 'e', parameters_from: 'HEAD'})
+  assert.equal(getSuggestedID({preset: HEAD, base: BASE, expansions: []}), 'e')
+})
+
+test("a new collection version copies HEAD's expansions, its default first, and starts from Same as HEAD when HEAD has one", () => {
+  const listed = omit(BASE, 'default')
+  const other = {...listed, url: '/orgs/O/collections/C/HEAD/expansions/f/', mnemonic: 'f'}
+  assert.deepEqual(getHeadCopyOptions([other, listed], BASE.url), [{version: 'HEAD', expansion: BASE}, {version: 'HEAD', expansion: {...other, default: false}}])
+  assert.equal(getHeadCopyOptions([other, listed], null).some(option => isHeadDefault(option.expansion)), false)
+  assert.deepEqual(getHeadCopyOptions(null, BASE.url), [])
+  assert.deepEqual(getNewVersionStart(BASE), {base: BASE, preset: HEAD})
+  assert.deepEqual(getNewVersionStart(null), {base: null, preset: NONE})
+})
+
+test("with HEAD's default known, a failed read of HEAD's expansions never starts New Version on None, and a retry starts on Same as HEAD", () => {
+  const listed = omit(BASE, 'default')
+  for(const failed of [null, 'timeout of 0ms exceeded', {detail: 'Server error'}, {status: 503, data: [listed]}]) {
+    assert.equal(getNewVersionScreen(getHeadExpansionsRead(failed), BASE.url), null)
+  }
+  assert.equal(getNewVersionScreen({state: 'loading', expansions: null}, BASE.url), null)
+  const retried = getNewVersionScreen(getHeadExpansionsRead({status: 200, data: [listed]}), BASE.url)
+  assert.deepEqual(retried.start, {base: BASE, preset: HEAD})
+  assert.equal(retried.headDefault, retried.start.base)
+  const {fields, hidden} = getPresetParameters(retried.start.preset, retried.start.base)
+  assert.deepEqual(getCreatePayload({mnemonic: 'e', fields, hidden, preset: retried.start.preset, base: retried.start.base}), {mnemonic: 'e', parameters_from: 'HEAD'})
+  // a list read that's empty is HEAD with no expansions, so None
+  assert.deepEqual(getNewVersionScreen(getHeadExpansionsRead({status: 200, data: []}), BASE.url).start, {base: null, preset: NONE})
+})
+
+const HEAD_BASE = {...BASE, parameters: {
+  activeOnly: true, filter: 'blood', date: '2026-1-2', 'exclude-system': 'http://snomed.info/sct',
+  'system-version': `${CIEL_10},http://loinc.org|2.82`, 'force-system-version': 'http://loinc.org|2.82', 'default-valueset-version': '/orgs/O/collections/VS/v1/',
+}}
+const edit = (changes, base = HEAD_BASE) => ({...getPresetParameters(HEAD, base).fields, ...changes})
+const send = fields => getCreatePayload({mnemonic: 'e', fields, hidden: getPresetParameters(HEAD, HEAD_BASE).hidden, preset: HEAD, base: HEAD_BASE})
+
+test('Same as HEAD sends parameters_from HEAD and only what changed; a parameter put back drops out', () => {
+  assert.deepEqual(send(edit({})), {mnemonic: 'e', parameters_from: 'HEAD'})
+  assert.deepEqual(send(edit({includeDefinition: true, count: '25'})), {mnemonic: 'e', parameters_from: 'HEAD', parameters: {count: 25, includeDefinition: true}})
+  assert.deepEqual(send(edit({includeDefinition: false, filter: 'blood'})), {mnemonic: 'e', parameters_from: 'HEAD'})
+  // the stored pins the screen doesn't show are HEAD's for the API to give, never sent
+  assert.equal('default-valueset-version' in (send(edit({count: '1'})).parameters), false)
+})
+
+test('Same as HEAD sends a boolean turned off, even at the value the API gives it', () => {
+  assert.deepEqual(send(edit({activeOnly: false})).parameters, {activeOnly: false})
+  const designations = {...BASE, parameters: {includeDesignations: false}}
+  assert.deepEqual(getHeadChanges(edit({includeDesignations: true}, designations), designations), {includeDesignations: true})
+})
+
+test('Same as HEAD sends a cleared text or number, a replaced list, and a changed version of a repo, as changes', () => {
+  assert.deepEqual(send(edit({filter: '', date: '', 'exclude-system': ''})).parameters, {filter: '', date: '', 'exclude-system': ''})
+  const countBase = {...BASE, parameters: {count: 10}}
+  assert.deepEqual(getHeadChanges(edit({count: ''}, countBase), countBase), {count: ''})
+  const nextCIEL = edit({'system-version': '/orgs/CIEL/sources/CIEL/2026-11/,http://loinc.org|2.82'})
+  assert.equal(removesHeadEntry(nextCIEL, HEAD_BASE), false)
+  assert.deepEqual(send(nextCIEL).parameters, {'system-version': '/orgs/CIEL/sources/CIEL/2026-11/,http://loinc.org|2.82'})
+  assert.equal(removesHeadEntry(edit({'system-version': `${CIEL_10},http://loinc.org|2.82,http://snomed.info/sct|20250101`}), HEAD_BASE), false)
+})
+
+test('Same as HEAD that takes an entry out of system-version or force-system-version is a copy: the merge cannot take one away', () => {
+  assert.equal(removesHeadEntry(edit({'system-version': CIEL_10}), HEAD_BASE), true)
+  assert.equal(removesHeadEntry(edit({'system-version': ''}), HEAD_BASE), true)
+  assert.equal(removesHeadEntry(edit({'force-system-version': ''}), HEAD_BASE), true)
+  assert.equal(removesHeadEntry(edit({'exclude-system': ''}), HEAD_BASE), false)
+  assert.equal(removesHeadEntry(edit({filter: ''}), HEAD_BASE), false)
+})
+
+test('Same as HEAD checks only the parameters changed; the other presets check them all', () => {
+  assert.deepEqual(getInvalidParameters({fields: edit({}), preset: HEAD, base: HEAD_BASE}), {})
+  assert.deepEqual(getInvalidParameters({fields: edit({count: '-1'}), preset: HEAD, base: HEAD_BASE}), {count: 'number_invalid'})
+  assert.deepEqual(getInvalidParameters({fields: edit({date: 'yesterday'}), preset: HEAD, base: HEAD_BASE}), {date: 'date_invalid'})
+  assert.deepEqual(getInvalidParameters({fields: edit({}), preset: COPY, base: HEAD_BASE}), {date: 'date_invalid'})
+})
+
+test('the versions tab never sends parameters_from, whatever was changed', () => {
+  for(const preset of [NONE, COPY, CUSTOM]) {
+    const payload = getCreatePayload({mnemonic: 'e', fields: edit({activeOnly: false}), preset, base: HEAD_BASE})
+    assert.equal('parameters_from' in payload, false, preset)
+  }
 })

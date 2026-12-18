@@ -62,3 +62,11 @@ test("a version's expansions are read once, unless forced, and not while they're
   assert.equal(shouldReadExpansions({loaded: {v1: []}, failed: {}}, {}, 'v1', true), true)
   assert.equal(shouldReadExpansions(EMPTY, {}, null, true), false)
 })
+
+test("HEAD's expansions for New Version: a list, even empty, is loaded; anything else is a failed read", () => {
+  const { HEAD_READ, getHeadExpansionsRead } = loadModule('components/repos/expansionReads')
+  assert.deepEqual(getHeadExpansionsRead({status: 200, data: LIST}), {state: HEAD_READ.loaded, expansions: LIST})
+  assert.deepEqual(getHeadExpansionsRead({status: 200, data: []}), {state: HEAD_READ.loaded, expansions: []})
+  for(const answer of [null, undefined, 'timeout of 0ms exceeded', {detail: 'Server error'}, {status: 502, data: []}, {status: 200, data: {detail: 'x'}}])
+    assert.deepEqual(getHeadExpansionsRead(answer), {state: HEAD_READ.failed, expansions: null}, JSON.stringify(answer))
+})

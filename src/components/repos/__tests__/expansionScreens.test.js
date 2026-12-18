@@ -206,3 +206,62 @@ test("a row shows a failed build unless it's building, being rebuilt, or finishe
   assert.equal(showsBuildFailed(failed, {rebuilding: true}), false)
   assert.equal(showsBuildFailed(DEFAULT, {}), false)
 })
+
+const inBrowser = make => {
+  globalThis.localStorage = {}
+  globalThis.document = {visibilityState: 'visible', hasFocus: () => true, addEventListener() {}, removeEventListener() {}}
+  try { return make() } finally {
+    delete globalThis.document
+    delete globalThis.localStorage
+  }
+}
+
+test("a new collection version's New Expansion starts from Same as HEAD, its parameters shown, and creates the version", () => {
+  const NewExpansion = loadComponent('components/repos/NewExpansion')
+  const { getHeadCopyOptions, getNewVersionStart } = loadModule('components/repos/newExpansionPresets')
+  const headDefault = {...DEFAULT, collection_version: 'HEAD', parameters: {activeOnly: true}}
+  const t = i18n.t.bind(i18n)
+  const screen = head => render(h(NewExpansion, {
+    open: true, version: null, versionLabel: 'v2', line: t('repo.new_expansion_screen.line_new_version', {version: 'v2'}),
+    copyFrom: getHeadCopyOptions(head ? [head] : [], head?.url), headDefault: head, start: getNewVersionStart(head), submitLabel: t('repo.create_version'),
+    onClose() {}, onCreate() {},
+  }))
+  const [html, none] = inBrowser(() => [screen(headDefault), screen(null)])
+  assert.deepEqual([...html.matchAll(/data-preset="(\w+)"/g)].map(match => match[1]), ['head', 'none', 'copy', 'custom'])
+  assert.match(html, /Same as HEAD/)
+  assert.match(html, /HEAD&#x27;s default expansion \(e\)/)
+  assert.match(html, /checked="" value="head"/)
+  assert.match(html, /data-testid="new-expansion-parameters"/)
+  assert.match(html, /Built with the new version v2\./)
+  assert.match(html, />Create Version</)
+  assert.deepEqual([...none.matchAll(/data-preset="(\w+)"/g)].map(match => match[1]), ['none', 'custom'])
+  assert.doesNotMatch(none, /data-testid="new-expansion-parameters"/)
+})
+
+test('New Version asks to create an expansion with the lock toggle on, and keeps Auto-expand with it off', () => {
+  const VersionForm = loadComponent('components/repos/VersionForm')
+  const repo = {type: 'Collection', id: 'C', short_code: 'C', version: 'HEAD', url: '/orgs/O/collections/C/', expansion_url: DEFAULT.url}
+  const form = toggles => render(h(OperationsContext.Provider, {value: {setAlert() {}, toggles, togglesLoaded: true}},
+    h(VersionForm, {resource: 'collection', resourceType: 'collection', version: repo, onClose() {}})))
+  const [on, off] = inBrowser(() => [form({EXPANSION_LOCKED_REPO_VERSION_TOGGLE: true}), form({})])
+  assert.match(on, /Create an expansion/)
+  assert.doesNotMatch(on, /Auto-expand/)
+  assert.doesNotMatch(on, /data-testid="new-expansion"/)
+  assert.match(off, /Auto-expand/)
+  assert.doesNotMatch(off, /Create an expansion/)
+})
+
+test("New Version's screen waits for HEAD's expansions, and a failed read offers Try again, never the New Expansion screen", () => {
+  const NewVersionExpansion = loadComponent('components/repos/NewVersionExpansion')
+  const { HeadReadDialog } = loadModule('components/repos/NewVersionExpansion')
+  const head = {type: 'Collection', id: 'C', version: 'HEAD', url: '/orgs/O/collections/C/', expansion_url: DEFAULT.url}
+  const [loading, failed] = inBrowser(() => [
+    render(h(NewVersionExpansion, {open: true, head, versionID: 'v2', onClose() {}, onCreate() {}})),
+    render(h(HeadReadDialog, {open: true, read: {state: 'failed', expansions: null}, onRetry() {}, onClose() {}})),
+  ])
+  assert.match(loading, /Loading\.\.\./)
+  assert.doesNotMatch(loading, /data-testid="new-expansion"/)
+  assert.match(failed, /HEAD&#x27;s expansions couldn&#x27;t be loaded/)
+  assert.match(failed, />Try again</)
+  assert.doesNotMatch(failed, /data-testid="new-expansion"|Create Version/)
+})

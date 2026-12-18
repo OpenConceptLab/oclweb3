@@ -2,16 +2,32 @@
 // what a create sends. Every "New Expansion…" leads to that one screen, from the versions tab and from a new collection
 // version alike, so these hold wherever it opens.
 import { getReleaseName, getUniqueMnemonic } from './releaseExpansion.js'
+import { HEAD_READ } from './expansionReads.js'
 
 // Three presets, which only fill the parameters: none (no parameters: each unversioned reference resolves to the latest
 // released version of its repo), a copy of an existing expansion's parameters (HEAD's default expansion first, or any
 // other), and custom (the parameters, to set from blank, or from a copy's). What a create sends is the parameters
-// shown, nothing else.
-export const NONE = 'none', COPY = 'copy', CUSTOM = 'custom'
+// shown, nothing else. A new collection version also offers the same as HEAD (HEAD below), sent as parameters_from.
+export const NONE = 'none', COPY = 'copy', CUSTOM = 'custom', HEAD = 'head'
+const COPIES = [COPY, HEAD]
 
 // HEAD's default expansion: first in the list of expansions to copy from
 export const isHeadDefault = expansion => Boolean(expansion?.default) &&
   (expansion.collection_version === 'HEAD' || String(expansion.url || '').includes('/HEAD/expansions/'))
+
+// A new collection version's: HEAD's expansions to copy, its default (by HEAD's expansion_url) first, and "Same as HEAD"
+// to start with when it has one
+export const getHeadCopyOptions = (expansions, headExpansionURL) => (expansions || [])
+  .map(expansion => ({ version: 'HEAD', expansion: { ...expansion, default: Boolean(headExpansionURL) && expansion.url === headExpansionURL } }))
+  .sort((a, b) => Number(isHeadDefault(b.expansion)) - Number(isHeadDefault(a.expansion)))
+export const getNewVersionStart = headDefault => ({ base: headDefault || null, preset: headDefault ? HEAD : NONE })
+// What New Version's screen opens with, from HEAD's expansions read (expansionReads.js); none until they're loaded
+export const getNewVersionScreen = (read, headExpansionURL) => {
+  if(read?.state !== HEAD_READ.loaded) return null
+  const copyFrom = getHeadCopyOptions(read.expansions, headExpansionURL)
+  const headDefault = copyFrom.find(option => isHeadDefault(option.expansion))?.expansion || null
+  return { copyFrom, headDefault, start: getNewVersionStart(headDefault) }
+}
 
 // Every parameter OCL's API accepts on an expansion (oclapi2's default_expansion_parameters), in the order of FHIR's
 // $expand parameters and under their FHIR names, each with the value the API gives it when it's left out.
@@ -71,7 +87,7 @@ const toFields = (parameters = {}) => Object.fromEntries(PARAMETERS.map(({ name,
 // The parameters a preset fills in, as the screen shows them, with `hidden`: the stored parameters the screen
 // doesn't show, sent as they are. None and custom fill none; a copy fills the expansion's.
 export const getPresetParameters = (preset, base) => {
-  if(preset !== COPY || !base) return { fields: toFields({}), hidden: {} }
+  if(!COPIES.includes(preset) || !base) return { fields: toFields({}), hidden: {} }
   const stored = base.parameters && typeof base.parameters === 'object' ? normalize(base.parameters) : {}
   return { fields: toFields(stored), hidden: Object.fromEntries(Object.entries(stored).filter(([name]) => !SHOWN_PARAMETERS.includes(name))) }
 }
@@ -84,14 +100,18 @@ export const getSuggestedID = ({ preset, base, releases = [], expansions = [], t
   const pinned = getEntries(normalize(base?.parameters)[SYSTEM_VERSION]).length > 0
   if(preset === COPY && releases.length === 1 && isHeadDefault(base) && !pinned) return getUniqueMnemonic(getReleaseName(releases[0]), expansions)
   // an ID that starts with autoexpand- reads as the version's auto-expansion, so a copy of one is named for the day
-  const copied = preset === COPY && base?.mnemonic && !String(base.mnemonic).startsWith('autoexpand-')
+  const copied = COPIES.includes(preset) && base?.mnemonic && !String(base.mnemonic).startsWith('autoexpand-')
   return getUniqueMnemonic(copied ? base.mnemonic : `expansion-${day}`, expansions)
 }
 
 // What a create sends: the ID and the parameters: the shown ones that differ from what the API gives a parameter left
 // out (a list as the API takes it, comma-separated), then the hidden ones as the copied expansion has them. An
 // expansion's canonical URL isn't asked for here: the API still takes one.
-export const getCreatePayload = ({ mnemonic, fields = {}, hidden = {} }) => {
+export const getCreatePayload = ({ mnemonic, fields = {}, hidden = {}, preset, base }) => {
+  if(preset === HEAD) {
+    const changes = getHeadChanges(fields, base)
+    return { mnemonic: String(mnemonic || '').trim(), parameters_from: 'HEAD', ...(Object.keys(changes).length ? { parameters: changes } : {}) }
+  }
   const parameters = { ...hidden }
   PARAMETERS.forEach(({ name, type, ...rest }) => {
     const value = fields[name]
@@ -106,6 +126,36 @@ export const getCreatePayload = ({ mnemonic, fields = {}, hidden = {} }) => {
     else parameters[name] = type === 'number' && /^\d+$/.test(text) ? Number(text) : text
   })
   return { mnemonic: String(mnemonic || '').trim(), parameters }
+}
+
+// Same as HEAD sends only what differs from HEAD's default, which the API merges over HEAD's parameters: by key, an empty
+// value applying none, and system-version and force-system-version entry by entry, so an entry can't be taken away
+const ENTRY_MERGED = [SYSTEM_VERSION, 'force-system-version']
+const toSent = ({ name, type }, value) => {
+  if(type === 'boolean') return Boolean(value)
+  if(LIST_PARAMETERS.includes(name)) return getEntries(value).join(',')
+  const text = String(value ?? '').trim()
+  return type === 'number' && /^\d+$/.test(text) ? Number(text) : text
+}
+const isSame = (parameter, a, b) => {
+  const [x, y] = [toSent(parameter, a), toSent(parameter, b)]
+  return parameter.type === 'number' ? Number(x || 0) === Number(y || 0) : x === y
+}
+export const getHeadChanges = (fields = {}, base = null) => {
+  const head = getPresetParameters(HEAD, base).fields
+  return Object.fromEntries(PARAMETERS.filter(parameter => !isSame(parameter, fields[parameter.name], head[parameter.name]))
+    .map(parameter => [parameter.name, toSent(parameter, fields[parameter.name])]))
+}
+const getEntryRepo = entry => {
+  const parts = withoutSlash(entry).split('/').filter(Boolean)
+  return entry.startsWith('/') && parts.length >= 5 ? `/${parts.slice(0, 4).join('/')}/` : entry.split('|')[0]
+}
+export const removesHeadEntry = (fields = {}, base = null) => {
+  const head = getPresetParameters(HEAD, base).fields
+  return ENTRY_MERGED.some(name => {
+    const named = new Set(getEntries(fields[name]).map(getEntryRepo))
+    return getEntries(head[name]).some(entry => !named.has(getEntryRepo(entry)))
+  })
 }
 
 // The repo versions system-version names, as chips can show them: {url, repo, version}; an entry that isn't a repo
@@ -141,3 +191,13 @@ export const isValidWholeNumber = value => /^\d*$/.test(String(value ?? '').trim
 
 // An ID the API takes: letters, digits, and - . _ @
 export const isValidID = value => /^[a-zA-Z0-9\-._@]+$/.test(String(value || '').trim())
+
+// The parameters a create checks, as {name: why}: under Same as HEAD only those changed, as HEAD's stored ones aren't sent
+export const getInvalidParameters = ({ fields = {}, preset, base }) => {
+  const checked = preset === HEAD ? Object.keys(getHeadChanges(fields, base)) : ['date', 'offset', 'count']
+  return Object.fromEntries(checked.flatMap(name => {
+    if(name === 'date') return isValidDate(fields.date) ? [] : [[name, 'date_invalid']]
+    if(['count', 'offset'].includes(name)) return isValidWholeNumber(fields[name]) ? [] : [[name, 'number_invalid']]
+    return []
+  }))
+}

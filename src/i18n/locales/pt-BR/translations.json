@@ -836,16 +836,9 @@
           "helper_text": "Caracteres alfanuméricos, @, hífens, pontos e sublinhados são permitidos."
         },
         "new_title": "Nova versão de {{resourceType}}: {{version}}",
-        "edit_title": "Editar versão de {{resourceType}}: {{version}}"
-      },
-      "expansion_dialog": {
-        "title": "Expansão para esta versão",
-        "lock": "Copiar os parâmetros do HEAD",
-        "lock_help": "Usa os parâmetros de expansão do HEAD, incluindo as versões usadas pela expansão do HEAD, para que os membros desta versão correspondam aos do HEAD. Conjuntos de valores referenciados sem versão mantêm as versões usadas pela expansão do HEAD, também ao reconstruir.",
-        "latest": "Avaliar do zero",
-        "latest_help": "Avalia todas as referências novamente. Referências sem versão usam a versão publicada mais recente de cada repositório, ou o HEAD se não houver nenhuma.",
-        "none": "Sem expansão",
-        "none_help": "Cria a versão sem expansão. Você pode adicionar uma depois."
+        "edit_title": "Editar versão de {{resourceType}}: {{version}}",
+        "create_expansion": "Criar uma expansão",
+        "parameters_from_refused": "O OCL não pode usar os parâmetros do HEAD: {{reason}}"
       },
       "update_dialog": {
         "title": "Atualizar {{resourceType}}: {{resourceId}}",
@@ -1372,6 +1365,10 @@
         },
         "custom": {
           "label": "Personalizado"
+        },
+        "head": {
+          "label": "Igual ao HEAD",
+          "line": "A expansão padrão do HEAD ({{expansion}}), com as versões de repositório que ela usou."
         }
       },
       "parameters_title": "Parâmetros da expansão",
@@ -1384,7 +1381,8 @@
       "id_invalid": "Use apenas letras, dígitos e - . _ @.",
       "checking_releases": "Um momento: o OCL está verificando se há publicações mais recentes.",
       "parameters_info": "Sobre os parâmetros da operação $expand do FHIR (abre em uma nova aba)",
-      "number_invalid": "Use um número inteiro, 0 ou mais."
+      "number_invalid": "Use um número inteiro, 0 ou mais.",
+      "head_expansions_not_loaded": "Não foi possível carregar as expansões do HEAD, então a expansão desta versão ainda não pode ser escolhida."
     },
     "rebuild_expansion": "Reconstruir expansão",
     "rebuild_expansion_message": "Isso reavaliará todas as referências nesta versão da coleção. Isso não pode ser desfeito.",
