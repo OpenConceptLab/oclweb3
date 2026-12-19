@@ -45,6 +45,7 @@ import CollectionVersionsTab from './CollectionVersionsTab';
 import SourceVersionsTab from './SourceVersionsTab';
 import { getVersionChange } from './versionChange';
 import { versionCacheKey, dropCachedHead } from './versionCache';
+import { createRequestGuard } from '../common/limitNoticePayload';
 import { isPanelReady } from './panelReady';
 import { fetchOwner, isVersionMissing } from './utils';
 import ReferenceHome from '../references/ReferenceHome'
@@ -142,6 +143,7 @@ const RepoHome = () => {
   const prevRouteRef = React.useRef(null)
   const versionCacheRef = React.useRef({})
   const summaryRequestRef = React.useRef(0)
+  const headReadGuard = React.useRef(createRequestGuard()).current
   // False once this page is gone (e.g. moved to another repository): its late responses must not navigate or set the context repo
   const aliveRef = React.useRef(true)
   // True in a response that comes back after the page moved to another version: prevRouteRef is the route it's on by then
@@ -332,7 +334,10 @@ const RepoHome = () => {
       setHeadVersion(toVersionObject(cachedHead))
       return
     }
+    const isStillHead = headReadGuard.start()
     APIService.new().overrideURL(dropVersion(getURL())).appendToUrl('HEAD/').get(null, null, {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}, true).then(response => {
+      if(!isStillHead())
+        return
       const headStatus = response?.status || response?.response?.status
       const _head = response?.data || response?.response?.data
       if(headStatus === 200 && _head?.url) {
@@ -792,6 +797,7 @@ const RepoHome = () => {
                       onDeleteVersion={version => setDeleteTarget(version)}
                       onDataChange={() => {
                         // HEAD too, when the route is on another version
+                        headReadGuard.invalidate()
                         dropCachedHead(versionCacheRef.current)
                         setHeadVersion(false)
                         fetchRepo(true, {forceRefresh: true})
