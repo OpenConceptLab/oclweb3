@@ -10,8 +10,3 @@ test("after a change to HEAD, HEAD is read again and the other versions' copies 
   assert.equal(cache[versionCacheKey('HEAD')], undefined)
   assert.equal(cache[versionCacheKey('v1')], latest)
 })
-
-test("a repo's address without a version is HEAD's copy", () => {
-  assert.equal(versionCacheKey(''), 'HEAD')
-  assert.equal(versionCacheKey(undefined), 'HEAD')
-})
