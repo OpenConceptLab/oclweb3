@@ -44,6 +44,7 @@ import RepoHeader from './RepoHeader';
 import CollectionVersionsTab from './CollectionVersionsTab';
 import SourceVersionsTab from './SourceVersionsTab';
 import { getVersionChange } from './versionChange';
+import { versionCacheKey, dropCachedHead } from './versionCache';
 import { isPanelReady } from './panelReady';
 import { fetchOwner, isVersionMissing } from './utils';
 import ReferenceHome from '../references/ReferenceHome'
@@ -210,8 +211,6 @@ const RepoHome = () => {
       return []
     })
   }, [getURL, isCollection, repo])
-
-  const versionCacheKey = version => version || 'HEAD'
 
   const toVersionObject = obj => (!obj || (obj.type || '').includes('Version')) ? obj : {...obj, id: obj.version || 'HEAD'}
 
@@ -792,6 +791,9 @@ const RepoHome = () => {
                       onReleaseVersion={version => setReleaseTarget(version)}
                       onDeleteVersion={version => setDeleteTarget(version)}
                       onDataChange={() => {
+                        // HEAD too, when the route is on another version
+                        dropCachedHead(versionCacheRef.current)
+                        setHeadVersion(false)
                         fetchRepo(true, {forceRefresh: true})
                         fetchVersions()
                         setVersionsRefreshKey(key => key + 1)
