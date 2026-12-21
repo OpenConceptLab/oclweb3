@@ -238,6 +238,32 @@ test("a new collection version's New Expansion starts from Same as HEAD, its par
   assert.doesNotMatch(none, /data-testid="new-expansion-parameters"/)
 })
 
+test("New Expansion labels None 'None' under Same as HEAD, and 'None (default)' where None comes first", () => {
+  const NewExpansion = loadComponent('components/repos/NewExpansion')
+  const { getHeadCopyOptions, getNewVersionStart } = loadModule('components/repos/newExpansionPresets')
+  const headDefault = {...DEFAULT, collection_version: 'HEAD', parameters: {activeOnly: true}}
+  const noneLabel = html => html.match(/data-preset="none"[\s\S]*?<span[^>]*>([^<]+)</)[1]
+  const newVersion = head => render(h(NewExpansion, {
+    open: true, version: null, versionLabel: 'v2', copyFrom: getHeadCopyOptions(head ? [head] : [], head?.url),
+    headDefault: head, start: getNewVersionStart(head), onClose() {}, onCreate() {},
+  }))
+  const versionsTab = () => render(h(NewExpansion, {
+    open: true, version: {id: 'HEAD', version: 'HEAD', url: '/orgs/O/collections/C/HEAD/'}, versionLabel: 'HEAD',
+    expansions: [headDefault], onClose() {},
+  }))
+  const [withHead, withoutHead, fromTab] = inBrowser(() => [newVersion(headDefault), newVersion(null), versionsTab()])
+  assert.equal(noneLabel(withHead), 'None')
+  assert.match(withHead, /checked="" value="head"/)
+  assert.match(withHead, /Each unversioned reference resolves to the latest released version of its repo\./)
+  assert.equal(noneLabel(withoutHead), 'None (default)')
+  assert.equal(noneLabel(fromTab), 'None (default)')
+  assert.match(fromTab, /checked="" value="none"/)
+  for(const language of ['es', 'pt-BR', 'zh']) {
+    const none = require(`../../../i18n/locales/${language}/translations.json`).repo.new_expansion_screen.presets.none
+    assert.ok(none.label_after_head && none.label_after_head !== none.label, language)
+  }
+})
+
 test('New Version asks to create an expansion with the lock toggle on, and keeps Auto-expand with it off', () => {
   const VersionForm = loadComponent('components/repos/VersionForm')
   const repo = {type: 'Collection', id: 'C', short_code: 'C', version: 'HEAD', url: '/orgs/O/collections/C/', expansion_url: DEFAULT.url}

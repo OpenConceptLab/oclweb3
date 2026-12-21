@@ -1014,6 +1014,7 @@
       "presets": {
         "none": {
           "label": "Ninguno (por defecto)",
+          "label_after_head": "Ninguno",
           "line": "Cada referencia sin versión se resuelve en la última versión publicada de su repositorio."
         },
         "copy": {

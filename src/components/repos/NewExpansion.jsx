@@ -250,7 +250,7 @@ const NewExpansion = ({
                 sx={{ m: 0 }}
                 label={
                   <Typography component='span' sx={{ fontSize: '14px', color: 'surface.dark' }}>
-                    {t(`repo.new_expansion_screen.presets.${name}.label`)}
+                    {t(`repo.new_expansion_screen.presets.${name}.${name === NONE && headDefault ? 'label_after_head' : 'label'}`)}
                     {[NONE, HEAD].includes(name) && (
                       <Typography component='span' sx={{ display: 'block', fontSize: '12px', color: 'surface.contrastText', lineHeight: 1.4 }}>
                         {t(`repo.new_expansion_screen.presets.${name}.line`, { expansion: headDefault?.mnemonic, ...UNESCAPED })}
