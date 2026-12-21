@@ -35,7 +35,9 @@ import RTEditor from '../common/RTEditor'
 import CustomAttributesForm from '../common/CustomAttributesForm'
 import { jsonToString, stringToJSON, isValidJSONString } from '../common/JSONTextField'
 import { OperationsContext } from '../app/LayoutContext';
-import { refreshNotices, takeRefusalNotice } from '../common/LimitNotice'
+import LimitNotice, { refreshNotices, takeRefusalNotice } from '../common/LimitNotice'
+import { getNoticesLocking } from '../common/limitNoticePayload'
+import { useResourceNoticeLookup } from '../common/useNotices'
 
 import RepoCreateFormHeader from './RepoCreateFormHeader'
 import RepoCreateNameDescription from './RepoCreateNameDescription'
@@ -107,6 +109,8 @@ const RepoCreate = () => {
   const canonicalURLEdited = React.useRef(false)
 
   const { setAlert } = React.useContext(OperationsContext);
+  const { notices } = useResourceNoticeLookup(isEdit && repo?.url ? repo.url : null)
+  const formNotices = getNoticesLocking(notices, 'editRepo')
 
   const TABS = [
     {
@@ -571,6 +575,13 @@ const RepoCreate = () => {
       {
         step === 1 && (!isEdit || repo) &&
           <>
+            {
+              formNotices.map((notice, index) => (
+                <Box key={index} sx={{width: 900, margin: '0 auto 16px'}}>
+                  <LimitNotice size='inline' notice={notice} />
+                </Box>
+              ))
+            }
             <FormSection>
               <RepoCreateNameDescription isEdit={isEdit} url={getRepoURL()} ownerURL={ownerURL} onOwnerChange={onOwnerChange} onChange={onChange} onCanonicalURLChange={onCanonicalURLChange} validationErrors={validationErrors} config={selectedTab.content} {...model} />
             </FormSection>
