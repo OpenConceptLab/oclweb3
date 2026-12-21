@@ -1328,6 +1328,7 @@
       "presets": {
         "none": {
           "label": "None (default)",
+          "label_after_head": "None",
           "line": "Each unversioned reference resolves to the latest released version of its repo."
         },
         "copy": {

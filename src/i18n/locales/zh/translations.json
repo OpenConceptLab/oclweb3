@@ -884,6 +884,7 @@
       "presets": {
         "none": {
           "label": "无（默认）",
+          "label_after_head": "无",
           "line": "每个无版本引用都解析到其资源库的最新发布版本。"
         },
         "copy": {

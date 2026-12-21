@@ -1358,6 +1358,7 @@
       "presets": {
         "none": {
           "label": "Nenhum (padrão)",
+          "label_after_head": "Nenhum",
           "line": "Cada referência sem versão é resolvida para a última versão publicada do seu repositório."
         },
         "copy": {
