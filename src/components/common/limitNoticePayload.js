@@ -173,6 +173,11 @@ export const isEntryPointLocked = (locks, entryPoint) => {
   return Boolean(actions && locks?.length) && actions.every(action => locks.includes(action))
 }
 
+export const getNoticesLocking = (notices, entryPoint) => {
+  const actions = ENTRY_POINT_ACTIONS[entryPoint] || []
+  return (notices || []).filter(notice => notice?.locks?.some(action => actions.includes(action)))
+}
+
 // A resource's notices lookup (useResourceNoticeLookup) from what it has stored: the notices of the resource asked
 // about, never another's, and whether its answer is still awaited. A failed request, or a server without the route,
 // stores none, so it settles with no lock.

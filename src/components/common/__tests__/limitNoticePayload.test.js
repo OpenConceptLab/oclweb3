@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
-  watchReturns, createResourceNoticeLookup, isCacheFresh,
+  watchReturns, createResourceNoticeLookup, isCacheFresh, getNoticesLocking,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
 
@@ -182,6 +182,17 @@ test('the repository edit form can still publish; the version form only edits', 
   assert.equal(isEntryPointLocked(['edit', 'publish'], 'editRepo'), false)
   assert.equal(isEntryPointLocked(['edit'], 'editVersion'), true)
   assert.equal(isEntryPointLocked(['publish', 'make_private'], 'editVersion'), false)
+})
+
+test('a form shows the notices that lock any of its actions, even when it stays open', () => {
+  const readOnly = {title: 'Read only', locks: ['edit', 'delete']}
+  const banner = {title: 'Banner', locks: ['set_banner']}
+  const plain = {title: 'Plain'}
+  assert.deepEqual(getNoticesLocking([readOnly, banner, plain], 'editRepo'), [readOnly])
+  assert.equal(isEntryPointLocked(getLocks([readOnly]), 'editRepo'), false)
+  assert.deepEqual(getNoticesLocking([banner, plain], 'editRepo'), [])
+  assert.deepEqual(getNoticesLocking([readOnly], 'unknownEntryPoint'), [])
+  assert.deepEqual(getNoticesLocking(undefined, 'editRepo'), [])
 })
 
 test('version writes follow the version shown; everything else follows HEAD', () => {
