@@ -577,7 +577,7 @@ const RepoCreate = () => {
           <>
             {
               formNotices.map((notice, index) => (
-                <Box key={index} sx={{width: 900, margin: '0 auto 16px'}}>
+                <Box key={index} sx={{clear: 'both', width: 900, margin: '0 auto 16px'}}>
                   <LimitNotice size='inline' notice={notice} />
                 </Box>
               ))
