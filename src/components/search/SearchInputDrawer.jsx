@@ -82,7 +82,11 @@ const SearchInputDrawer = ({open, onClose, input, initiateSearch, inputProps, is
     repoType = undefined
   if(repo === 'edit')
     repo = undefined
-  const isURLRegistry = location?.pathname?.endsWith('/url-registry') || location?.pathname?.endsWith('/settings')
+  // an organization's settings are searched as its Edit page is
+  const isOrgSettings = ownerType === 'orgs' && repoType === 'settings'
+  if(isOrgSettings)
+    repoType = repo = undefined
+  const isURLRegistry = location?.pathname?.endsWith('/url-registry') || (!isOrgSettings && location?.pathname?.endsWith('/settings'))
   const isNested = Boolean(location.pathname !== '/search/' && location.pathname !== '/' && owner && ownerType) || isURLRegistry
   const isRepoContext = Boolean(repoType && repo)
   const isMapProjectsScope = getOwnerSearchScope(location.pathname) === 'map-projects'

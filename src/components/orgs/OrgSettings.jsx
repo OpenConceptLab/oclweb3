@@ -47,8 +47,8 @@ const OrgSettings = () => {
   return (
     // the page scrolls in here, as UserSettings does: on a phone all of it, and beside the list the section alone
     <Box sx={{display: 'flex', flexDirection: {xs: 'column', md: 'row'}, height: 'calc(var(--app-height) - 100px)', overflowY: {xs: 'auto', md: 'hidden'}}}>
-      <Box sx={{width: {md: '20%'}, flexShrink: 0, padding: {xs: '8px', md: '24px 24px 24px 8px'}}}>
-        <Breadcrumbs owner={org.id} ownerType='orgs' ownerURL={org.url} />
+      <Box sx={{width: {md: '20%'}, flexShrink: 0, overflowY: {md: 'auto'}, padding: {xs: '8px', md: '24px 24px 24px 8px'}}}>
+        <Breadcrumbs owner={org.id} ownerType='Organization' ownerURL={org.url} />
         <Typography component="div" sx={{padding: '16px 0', fontSize: '18px', fontWeight: 500, lineHeight: 1.5, letterSpacing: '0.15px', color: 'secondary.main'}}>
           {t('common.settings')}
         </Typography>
