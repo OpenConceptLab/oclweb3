@@ -168,7 +168,7 @@ class MappingForm extends FormComponent {
     const owner = this.nameOwners[prefix]
     const url = fields[`${prefix}_concept_url`].value
     const slashed = address => address.replace(/\/?$/, '/')
-    return Boolean(owner?.url && url) && slashed(owner.url) !== slashed(url) &&
+    return Boolean(owner && url) && slashed(owner.url) !== slashed(url) &&
            owner.name === fields[`${prefix}_concept_name`].value
   }
 

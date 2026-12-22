@@ -145,6 +145,17 @@ test('a saved name shows for a URL saved without its last slash', () => {
   assert.equal(box(component, 'to_concept_name'), 'Typed')
 })
 
+test('a name saved with a code alone is not saved with the URL of another concept', async () => {
+  const component = form({edit: true, mapping: {id: '7', map_type: 'SAME-AS', from_concept_url: OTHER.url, to_source_url: '/orgs/CIEL/sources/CIEL/', to_concept_code: '9', to_concept_name: 'Typed'}})
+  component.setFieldsForEdit()
+  type(component, 'to_concept_url', PRIVATE.url)
+  type(component, 'comment', 'another concept')
+  assert.equal(box(component, 'to_concept_name'), '')
+  const payload = await submit(component)
+  assert.equal(payload.to_concept_url, PRIVATE.url)
+  assert.equal('to_concept_name' in payload, false)
+})
+
 test('a changed URL takes the name of its public concept from the one answer', async () => {
   const component = form({edit: true, mapping: {id: '7', map_type: 'SAME-AS', from_concept_url: OTHER.url, to_concept_url: PRIVATE.url, to_concept_name: 'Typed'}})
   component.setFieldsForEdit()
