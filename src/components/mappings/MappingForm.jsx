@@ -167,29 +167,31 @@ class MappingForm extends FormComponent {
     const { fields } = this.state
     const owner = this.nameOwners[prefix]
     const url = fields[`${prefix}_concept_url`].value
-    return Boolean(owner && url) && owner.url !== url.replace(/\/?$/, '/') &&
+    const slashed = address => address.replace(/\/?$/, '/')
+    return Boolean(owner?.url && url) && slashed(owner.url) !== slashed(url) &&
            owner.name === fields[`${prefix}_concept_name`].value
   }
 
   // fills in the name of a public concept on the end that has it by then, unless there's a name already
   fillInName = url => {
-    if(!url)
+    if(url)
+      APIService.new().overrideURL(url).get().then(response => this.setName(url, response?.data))
+  }
+
+  setName = (url, concept) => {
+    const name = getNameToCopy(concept)
+    if(!name)
       return
-    APIService.new().overrideURL(url).get().then(response => {
-      const name = getNameToCopy(response?.data)
-      if(!name)
-        return
-      this.setState(state => {
-        const fields = {...state.fields}
-        ;['from', 'to'].forEach(prefix => {
-          const field = fields[`${prefix}_concept_name`]
-          if(field.value || fields[`${prefix}_concept_url`].value !== url)
-            return
-          fields[`${prefix}_concept_name`] = {...field, value: name}
-          this.nameOwners[prefix] = {url, name}
-        })
-        return {fields}
+    this.setState(state => {
+      const fields = {...state.fields}
+      ;['from', 'to'].forEach(prefix => {
+        const field = fields[`${prefix}_concept_name`]
+        if(field.value || fields[`${prefix}_concept_url`].value !== url)
+          return
+        fields[`${prefix}_concept_name`] = {...field, value: name}
+        this.nameOwners[prefix] = {url, name}
       })
+      return {fields}
     })
   }
 
@@ -223,6 +225,7 @@ class MappingForm extends FormComponent {
   getSourceStateKey = prefix => prefix === 'from' ? 'fromSource' : 'toSource'
 
   onSourceSelect = (prefix, source) => {
+    this.nameOwners[prefix] = undefined
     const newState = {...this.state}
     newState[this.getSourceStateKey(prefix)] = source || null
     newState[this.getConceptStateKey(prefix)] = null
@@ -233,6 +236,7 @@ class MappingForm extends FormComponent {
   }
 
   onConceptSelect = (prefix, concept) => {
+    this.nameOwners[prefix] = undefined
     const newState = {...this.state}
     newState[this.getConceptStateKey(prefix)] = concept || null
     newState.fields[`${prefix}_concept_url`] = {...newState.fields[`${prefix}_concept_url`], value: concept?.url || '', errors: []}
@@ -274,7 +278,7 @@ class MappingForm extends FormComponent {
       if(this.isPreviousConceptsName(prefix))
         this.setState(state => ({fields: {
           ...state.fields, [`${prefix}_concept_name`]: {...state.fields[`${prefix}_concept_name`], value: ''}}}))
-      this.fillInName(url)
+      this.setName(url, response.data)
     })
   }
 
@@ -357,6 +361,10 @@ class MappingForm extends FormComponent {
   }
 
   onTextFieldChange = event => {
+    // a name the author types is theirs, even if it reads the same as the one before it
+    const [, prefix] = event.target.id.match(/^(from|to)_concept_name$/) || []
+    if(prefix)
+      this.nameOwners[prefix] = undefined
     this.setFieldValue(event.target.id, event.target.value)
   }
 
@@ -632,7 +640,7 @@ class MappingForm extends FormComponent {
                       variant="outlined"
                       fullWidth
                       onChange={this.onTextFieldChange}
-                      value={fields.from_concept_name.value}
+                      value={this.isPreviousConceptsName('from') ? '' : fields.from_concept_name.value}
                     />
                   </div>
                   <div className='col-xs-4 padding-0'>
@@ -730,7 +738,7 @@ class MappingForm extends FormComponent {
                       variant="outlined"
                       fullWidth
                       onChange={this.onTextFieldChange}
-                      value={fields.to_concept_name.value}
+                      value={this.isPreviousConceptsName('to') ? '' : fields.to_concept_name.value}
                     />
                   </div>
                   <div className='col-xs-4 padding-0'>
