@@ -65,7 +65,7 @@ const OrgSettings = () => {
           }
         </List>
       </Box>
-      <Paper component='div' sx={{flexGrow: 1, flexShrink: {xs: 0, md: 1}, minWidth: 0, overflowY: {md: 'auto'}, padding: {xs: '16px', md: '24px'}, backgroundColor: 'info.contrastText', borderRadius: '10px', boxShadow: 'none', border: 'solid 0.3px', borderColor: 'surface.nv80'}}>
+      <Paper component='div' sx={{flexGrow: 1, flexShrink: {xs: 0, md: 1}, minWidth: 0, alignSelf: {md: 'flex-start'}, maxHeight: {md: '100%'}, overflowY: {md: 'auto'}, padding: {xs: '16px', md: '24px'}, backgroundColor: 'info.contrastText', borderRadius: '10px', boxShadow: 'none', border: 'solid 0.3px', borderColor: 'surface.nv80'}}>
         <section.Component key={org.id} org={org} currentUser={getCurrentUser()} APIService={APIService} />
       </Paper>
     </Box>
