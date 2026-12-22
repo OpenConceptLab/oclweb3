@@ -110,6 +110,22 @@ test('a name typed after picking another source is saved, though the previous co
   assert.equal((await submit(component)).to_concept_name, 'Malaria')
 })
 
+// picking again forgets whose name was there, so the first concept's URL gets its name again
+for(const [how, pickAgain] of [
+  ['another concept', component => pick(component, 'to', PRIVATE)],
+  ['another source', component => component.onSourceSelect('to', {url: '/orgs/CIEL/sources/CIEL/'})],
+]) {
+  test(`after picking ${how}, the URL of the first concept fills in its name`, async () => {
+    const component = await picked()
+    await pickAgain(component)
+    component.toggleAdvanced()
+    type(component, 'to_concept_url', PUBLIC.url)
+    component.toggleAdvanced()
+    await answer()
+    assert.equal(value(component, 'to_concept_name'), 'Malaria')
+  })
+}
+
 test('names follow their concepts when the two ends are swapped before the answers arrive', async () => {
   const component = form()
   component.onConceptSelect('from', OTHER)

@@ -364,9 +364,7 @@ class MappingForm extends FormComponent {
 
   onTextFieldChange = event => {
     // a name the author types is theirs, even if it reads the same as the one before it
-    const [, prefix] = event.target.id.match(/^(from|to)_concept_name$/) || []
-    if(prefix)
-      this.nameOwners[prefix] = undefined
+    delete this.nameOwners[event.target.id.replace(/_concept_name$/, '')]
     this.setFieldValue(event.target.id, event.target.value)
   }
 
