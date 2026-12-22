@@ -125,12 +125,12 @@ const SearchInput = props => {
     // The Mapping Projects tab filters its own list (see ownerSearch.js)
     if(getOwnerSearchScope(URL) === 'map-projects')
       return URL
+    // an organization's settings search its repositories, as its Edit page does, whatever the organization is called
+    const settings = URL.match(/^(\/orgs\/[^/]+\/)settings(\/|$)/)
+    if(settings)
+      return `${settings[1]}repos/`
     if((URL.startsWith('/orgs/') || URL.startsWith('/users/')) && !URL.includes('/sources/') && !URL.includes('/collections/') && !URL.includes('/repos/') && !URL.endsWith('/repos')) {
-      // an organization's settings search its repositories, as its Edit page does
-      const settings = URL.match(/^(\/orgs\/[^/]+\/)settings(\/|$)/)
-      if(settings)
-        URL = `${settings[1]}repos/`
-      else if(URL.includes('/edit'))
+      if(URL.includes('/edit'))
         URL = URL.replace('/edit', '/repos')
       else
         URL += 'repos/'

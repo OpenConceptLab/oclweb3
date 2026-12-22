@@ -48,6 +48,8 @@ import UserTooltip from '../users/UserTooltip'
 // Keyed by person, as OrgHome is by organization, so moving to another profile starts fresh: no answer about the
 // profile left behind lands on the next one
 const UserHomeByUser = ({ match }) => <UserHome key={match.params.user} />
+// and an organization's settings start over for another organization
+const OrgSettingsByOrg = ({ match }) => <OrgSettings key={match.params.org} />
 
 const AuthenticationRequiredRoute = ({component: Component, ...rest}) => (
   <Route
@@ -286,7 +288,7 @@ const App = props => {
               <AuthenticationRequiredRoute path={`/users/:user/:tab(${orgTabsStr})?`} component={UserHomeByUser} />
               <AuthenticationRequiredRoute exact path='/orgs/new' component={OrgCreate} />
               <AuthenticationRequiredRoute exact path='/orgs/:org/edit' component={OrgCreate} />
-              <AuthenticationRequiredRoute exact path='/orgs/:org/settings/:section?' component={OrgSettings} />
+              <AuthenticationRequiredRoute exact path='/orgs/:org/settings/:section?' component={OrgSettingsByOrg} />
               <Route path={`/orgs/:org/:tab(${orgTabsStr})?`} render={({ match }) => <OrgHome key={match.params.org} />} />
               <Route exact path='/403' component={Error403} />
               <Route component={Error404} />

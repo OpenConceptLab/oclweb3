@@ -23,11 +23,9 @@ const OrgSettings = () => {
   const sections = useOrgSettings(org)
   const section = params.section ? sections?.find(({ key }) => key === params.section) : sections?.[0]
 
-  // another organization starts over, and an earlier one's answer that comes in late is dropped
+  // App starts the page over for another organization (OrgSettingsByOrg); an answer that comes in after it's gone is dropped
   React.useEffect(() => {
     let current = true
-    setOrg({})
-    setStatus(false)
     APIService.orgs(params.org).get(null, null, null, true).then(response => {
       if(!current)
         return
