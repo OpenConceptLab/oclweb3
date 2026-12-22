@@ -199,10 +199,13 @@ class MappingForm extends FormComponent {
   }
 
   onConceptSelect = (prefix, concept) => {
-    const newState = {...this.state}
+    const newState = {...this.state, fields: {...this.state.fields}}
     newState[this.getConceptStateKey(prefix)] = concept || null
-    newState.fields[`${prefix}_concept_url`] = {...newState.fields[`${prefix}_concept_url`], value: concept?.url || '', errors: []}
-    newState.fields[`${prefix}_concept_name`] = {...newState.fields[`${prefix}_concept_name`], value: concept?.display_name || ''}
+    newState.fields[`${prefix}_concept_url`] = {...newState.fields[`${prefix}_concept_url`], value: '', errors: []}
+    ;['concept_name', 'concept_code', 'source_url'].forEach(attr => {
+      newState.fields[`${prefix}_${attr}`] = {...newState.fields[`${prefix}_${attr}`], value: ''}
+    })
+    this.fillFieldsFromConcept(newState, prefix)
     this.setState(newState)
   }
 
