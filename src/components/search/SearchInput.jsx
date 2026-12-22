@@ -126,7 +126,10 @@ const SearchInput = props => {
     if(getOwnerSearchScope(URL) === 'map-projects')
       return URL
     if((URL.startsWith('/orgs/') || URL.startsWith('/users/')) && !URL.includes('/sources/') && !URL.includes('/collections/') && !URL.includes('/repos/') && !URL.endsWith('/repos')) {
-      if(URL.includes('/edit'))
+      const settings = URL.match(/^(\/(orgs|users)\/[^/]+\/)settings(\/|$)/)
+      if(settings)
+        URL = `${settings[1]}repos/`
+      else if(URL.includes('/edit'))
         URL = URL.replace('/edit', '/repos')
       else
         URL += 'repos/'

@@ -34,5 +34,5 @@ export function loadProfileTabs() {
 
 // The sections of an organization's settings for `currentUser`, {key, label, icon, Component}, which the package works out
 export function loadOrgSettings(context) {
-  return loadPrivateExport("getOrgSettings").then(getOrgSettings => getOrgSettings ? getOrgSettings(context) : []);
+  return loadPrivateExport("getOrgSettings").then(getOrgSettings => getOrgSettings ? getOrgSettings(context) : []).catch(() => []);
 }

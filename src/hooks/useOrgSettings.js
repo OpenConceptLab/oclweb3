@@ -11,6 +11,8 @@ const useOrgSettings = org => {
     if(!org?.id)
       return undefined
     let current = true
+    // another organization's, or another role's, aren't shown meanwhile
+    setSections(null)
     loadOrgSettings({org, currentUser: getCurrentUser(), APIService}).then(result => current && setSections(result))
     return () => { current = false }
   }, [org?.id, org?.user_role])

@@ -23,11 +23,18 @@ const OrgSettings = () => {
   const sections = useOrgSettings(org)
   const section = params.section ? sections?.find(({ key }) => key === params.section) : sections?.[0]
 
+  // another organization starts over, and an earlier one's answer that comes in late is dropped
   React.useEffect(() => {
+    let current = true
+    setOrg({})
+    setStatus(false)
     APIService.orgs(params.org).get(null, null, null, true).then(response => {
+      if(!current)
+        return
       setStatus(response?.status || response?.response?.status)
       setOrg(response?.data || {})
     })
+    return () => { current = false }
   }, [params.org])
 
   if(status && status !== 200)
@@ -38,7 +45,8 @@ const OrgSettings = () => {
     return <Error40X status={404} />
 
   return (
-    <Box sx={{display: 'flex', flexDirection: {xs: 'column', md: 'row'}}}>
+    // the page scrolls in here, as UserSettings does: on a phone all of it, and beside the list the section alone
+    <Box sx={{display: 'flex', flexDirection: {xs: 'column', md: 'row'}, height: 'calc(var(--app-height) - 100px)', overflowY: {xs: 'auto', md: 'hidden'}}}>
       <Box sx={{width: {md: '20%'}, flexShrink: 0, padding: {xs: '8px', md: '24px 24px 24px 8px'}}}>
         <Breadcrumbs owner={org.id} ownerType='orgs' ownerURL={org.url} />
         <Typography component="div" sx={{padding: '16px 0', fontSize: '18px', fontWeight: 500, lineHeight: 1.5, letterSpacing: '0.15px', color: 'secondary.main'}}>
@@ -57,7 +65,7 @@ const OrgSettings = () => {
           }
         </List>
       </Box>
-      <Paper component='div' sx={{flexGrow: 1, minWidth: 0, padding: {xs: '16px', md: '24px'}, backgroundColor: 'info.contrastText', borderRadius: '10px', boxShadow: 'none', border: 'solid 0.3px', borderColor: 'surface.nv80'}}>
+      <Paper component='div' sx={{flexGrow: 1, flexShrink: {xs: 0, md: 1}, minWidth: 0, overflowY: {md: 'auto'}, padding: {xs: '16px', md: '24px'}, backgroundColor: 'info.contrastText', borderRadius: '10px', boxShadow: 'none', border: 'solid 0.3px', borderColor: 'surface.nv80'}}>
         <section.Component key={org.id} org={org} currentUser={getCurrentUser()} APIService={APIService} />
       </Paper>
     </Box>
