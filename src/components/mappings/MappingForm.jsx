@@ -275,9 +275,11 @@ class MappingForm extends FormComponent {
       this.setState({[key]: response.data})
       if(this.nameOwners[prefix]?.url === url)
         return
-      if(this.isPreviousConceptsName(prefix))
+      if(this.isPreviousConceptsName(prefix)) {
+        this.nameOwners[prefix] = undefined
         this.setState(state => ({fields: {
           ...state.fields, [`${prefix}_concept_name`]: {...state.fields[`${prefix}_concept_name`], value: ''}}}))
+      }
       this.setName(url, response.data)
     })
   }

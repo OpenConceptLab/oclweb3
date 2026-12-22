@@ -156,6 +156,17 @@ test('a name saved with a code alone is not saved with the URL of another concep
   assert.equal('to_concept_name' in payload, false)
 })
 
+test('the name of a public concept fills in again when its URL comes back after a private one', async () => {
+  const component = await picked()
+  for(const to of [PRIVATE, PUBLIC]) {
+    component.toggleAdvanced()
+    type(component, 'to_concept_url', to.url)
+    component.toggleAdvanced()
+    await answer()
+  }
+  assert.equal(value(component, 'to_concept_name'), 'Malaria')
+})
+
 test('a changed URL takes the name of its public concept from the one answer', async () => {
   const component = form({edit: true, mapping: {id: '7', map_type: 'SAME-AS', from_concept_url: OTHER.url, to_concept_url: PRIVATE.url, to_concept_name: 'Typed'}})
   component.setFieldsForEdit()
