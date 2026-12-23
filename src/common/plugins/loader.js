@@ -18,11 +18,21 @@ export function loadUserProfileExtension() {
   return loadPrivateExport("UserProfileExtension");
 }
 
-// The same under the title of an organization's Edit Members
+// The same on an organization's page, above its summary
+export function loadOrgProfileExtension() {
+  return loadPrivateExport("OrgProfileExtension");
+}
+
+// and under the title of its Edit Members
 export function loadOrgMembersExtension() {
   return loadPrivateExport("OrgMembersExtension");
 }
 
 export function loadProfileTabs() {
   return loadPrivateExport("ProfileTabs");
+}
+
+// The sections of an organization's settings for `currentUser`, {key, label, icon, Component}, which the package works out
+export function loadOrgSettings(context) {
+  return loadPrivateExport("getOrgSettings").then(getOrgSettings => getOrgSettings ? getOrgSettings(context) : []).catch(() => []);
 }
