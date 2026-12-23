@@ -48,6 +48,7 @@ import {
   isStaffUser,
   toFullAPIURL
 } from '../../common/utils';
+import { getOwnExpansionWriteURL, getOwnRepoWriteURL, getOwnVersionURL } from '../../common/ownAnswer';
 import { OperationsContext } from '../app/LayoutContext';
 import DeleteEntityDialog from '../common/DeleteEntityDialog';
 import EntityAttributesDialog from '../common/EntityAttributesDialog';
@@ -159,6 +160,7 @@ const formatExpansions = (version, versionExpansions = []) => {
 
 const CollectionVersionsTab = ({
   repo,
+  route,
   loading,
   refreshKey,
   onVersionChange,
@@ -176,6 +178,11 @@ const CollectionVersionsTab = ({
   const isPhone = useMediaQuery(theme => theme.breakpoints.down('sm'));
   const hasAccess = currentUserHasAccess();
   const baseRepoURL = dropVersion(repo?.version_url || repo?.url || '');
+
+  // A write goes only to one of the page's own versions, or an expansion of one, as does a dialog that writes
+  const isOwn = version => Boolean(getOwnRepoWriteURL(route, version));
+  const refuse = () => setAlert({ severity: 'error', message: t('common.generic_error') });
+  const ifOwn = callback => version => isOwn(version) ? callback?.(version) : refuse();
 
   const [headVersion, setHeadVersion] = React.useState(isHeadVersion(repo) ? repo : null);
   const [versions, setVersions] = React.useState([]);
@@ -555,7 +562,11 @@ const CollectionVersionsTab = ({
 
   // onDone(succeeded): for a caller that waits for the answer
   const onMarkExpansionDefault = (version, expansion, onDone) => {
-    APIService.new().overrideURL(getVersionEndpoint(version)).put({ expansion_url: expansion.url }).then(response => {
+    if (!getOwnExpansionWriteURL(route, version, expansion)) {
+      onDone?.(false);
+      return refuse();
+    }
+    APIService.new().overrideURL(getOwnVersionURL(route, version)).put({ expansion_url: expansion.url }).then(response => {
       onDone?.(response?.status === 200);
       if (response?.status === 200) {
         // kept in the version itself, so that whatever default its next read has replaces this one
@@ -591,10 +602,10 @@ const CollectionVersionsTab = ({
     defaultExpansion: headDefault,
     expansions: headExpansions,
     repoUpdates: headDefault ? repoUpdatesByExpansion[headDefault.url] : null,
-    versionURL: headRow ? getVersionEndpoint(headRow) : '',
+    versionURL: getOwnVersionURL(route, headRow) || '',
     head: headRow,
     // with the marks off, none of this shows, and every Set as default is the tab's own
-    canEdit: showMarks && hasAccess,
+    canEdit: showMarks && hasAccess && isOwn(headRow),
     markAsks: headMark?.action === NEW_EXPANSION,
     lock: headLock,
     pending: headNotices.pending,
@@ -638,6 +649,7 @@ const CollectionVersionsTab = ({
   // Every "New Expansion…" opens the New Expansion screen, for the version it's for, opening with a copy of an expansion
   // or none (the latest released versions, with no parameters). With the marks off, it's the expansion form as before.
   const openNewExpansion = (version, base = null, similar = false) => {
+    if (!isOwn(version)) return refuse();
     // the old form starts blank, but for Create similar
     if (!showMarks) return setExpansionFormState({ open: true, version, copyFrom: similar ? base : null });
     setNewExpansionState({ open: true, version, start: { base, preset: base ? COPY : NONE } });
@@ -667,10 +679,15 @@ const CollectionVersionsTab = ({
 
   const onDeleteExpansionSubmit = () => {
     if (!deleteExpansion?.url) return;
+    const url = getOwnExpansionWriteURL(route, deleteExpansion.__version, deleteExpansion);
+    if (!url) {
+      setDeleteExpansion(false);
+      return refuse();
+    }
     GAService.recordActionEvent('Expansion', 'delete_expansion', deleteExpansion.mnemonic || deleteExpansion.url, {
       expansion: deleteExpansion.url
     });
-    APIService.new().overrideURL(deleteExpansion.url).delete().then(response => {
+    APIService.new().overrideURL(url).delete().then(response => {
       if (!response || response?.status === 204) {
         setDeleteExpansion(false);
         setAlert({ severity: 'success', message: t('repo.expansion_deleted') });
@@ -683,6 +700,11 @@ const CollectionVersionsTab = ({
   };
 
   const onRebuildExpansion = expansion => {
+    const url = getOwnExpansionWriteURL(route, expansion.__version, expansion);
+    if (!url) {
+      setRebuildExpansion(false);
+      return refuse();
+    }
     // the API holds the request while the rebuild runs, so a second click would only get a 409
     if (!rebuildGuard.start(expansion.url)) return;
     setRebuildingURLs(rebuildGuard.list());
@@ -691,7 +713,7 @@ const CollectionVersionsTab = ({
     GAService.recordActionEvent('Expansion', 'rebuild_expansion', expansion.mnemonic || expansion.url, {
       expansion: expansion.url
     });
-    APIService.new().overrideURL(`${expansion.url}re-evaluate/`).post(null, null, {}, null, true).then(response => {
+    APIService.new().overrideURL(`${url}re-evaluate/`).post(null, null, {}, null, true).then(response => {
       rebuildGuard.finish(expansion.url);
       setRebuildingURLs(rebuildGuard.list());
       setRebuildExpansion(current => closeIfShowing(current, expansion.url));
@@ -748,7 +770,7 @@ const CollectionVersionsTab = ({
       version: version.version_url || version.url,
       resource: 'collection'
     });
-    APIService.new().overrideURL(version.version_url).appendToUrl('summary/').put().then(response => {
+    APIService.new().overrideURL(getOwnRepoWriteURL(route, version)).appendToUrl('summary/').put().then(response => {
       if (response.detail || response.error)
         setAlert({ severity: 'error', message: formatError(response.detail || response.error, t('common.generic_error')) });
       else if (response.status === 202)
@@ -768,7 +790,7 @@ const CollectionVersionsTab = ({
     setReindexTarget(null);
     if (!target || !result) return;
     if (result.taskId || result.status === 409)
-      addReindexWip(getReindexKey(target.targetUrl, target.contentType), result.taskId);
+      addReindexWip(getReindexKey(target.expansionURL, target.contentType), result.taskId);
   };
 
   const toggleVersionExpand = version => {
@@ -823,16 +845,16 @@ const CollectionVersionsTab = ({
         explore: onVersionChange,
         viewAttributes: setAttributesVersion,
         copyURL: copyVersionURL,
-        exportVersion: setExportVersion,
-        viewExternalExports: setExternalExportsVersion,
+        exportVersion: ifOwn(setExportVersion),
+        viewExternalExports: ifOwn(setExternalExportsVersion),
         compare: compareVersion,
         addExpansion: () => openNewExpansion(version),
         toggleExpansions: toggleVersionExpand,
-        edit: editVersion,
-        release: onReleaseVersion,
-        recomputeSummary: computeSummary,
-        clearProcessing: setClearProcessingVersion,
-        remove: onDeleteVersion
+        edit: ifOwn(editVersion),
+        release: ifOwn(onReleaseVersion),
+        recomputeSummary: ifOwn(computeSummary),
+        clearProcessing: ifOwn(setClearProcessingVersion),
+        remove: ifOwn(onDeleteVersion)
       }
     });
     // with every expansion listed under its version, there are none to show or hide
@@ -899,7 +921,11 @@ const CollectionVersionsTab = ({
         // the confirmation follows the notices this menu reads
         rebuild: () => setRebuildExpansion({ ...expansion, __version: version }),
         viewDetails: () => setDetailsExpansion(expansion),
-        reindex: contentType => setReindexTarget({ targetUrl: expansion.url, repoId: expansion.mnemonic, contentType, indexPath: 'index' }),
+        reindex: contentType => {
+          const targetUrl = getOwnExpansionWriteURL(route, version, expansion);
+          if (!targetUrl) return refuse();
+          setReindexTarget({ targetUrl, expansionURL: expansion.url, repoId: expansion.mnemonic, contentType, indexPath: 'index' });
+        },
         remove: () => setDeleteExpansion({ ...expansion, __version: version })
       }
     });
@@ -1335,6 +1361,7 @@ const CollectionVersionsTab = ({
       {Boolean(exportVersion) && (
         <VersionExportDialog
           version={exportVersion}
+          writeURL={getOwnVersionURL(route, exportVersion)}
           canEdit={hasAccess}
           open={Boolean(exportVersion)}
           onClose={() => setExportVersion(null)}
@@ -1344,6 +1371,7 @@ const CollectionVersionsTab = ({
       {Boolean(externalExportsVersion) && (
         <ExternalExportsDialog
           version={externalExportsVersion}
+          writeURL={getOwnVersionURL(route, externalExportsVersion)}
           canEdit={hasAccess}
           lock={exportsLockFor('manageExternalExports')}
           open={Boolean(externalExportsVersion)}
@@ -1355,7 +1383,8 @@ const CollectionVersionsTab = ({
         open={expansionFormState.open}
         onClose={() => setExpansionFormState({ open: false, version: null, copyFrom: null })}
         version={expansionFormState.version}
-        versions={displayVersions}
+        versions={displayVersions.filter(isOwn)}
+        getWriteURL={version => getOwnVersionURL(route, version)}
         copyFrom={expansionFormState.copyFrom}
         onSubmitSuccess={() => {
           refreshSelectedExpansions(expansionFormState.version);
@@ -1367,6 +1396,7 @@ const CollectionVersionsTab = ({
           open={newExpansionState.open}
           onClose={() => setNewExpansionState(prev => ({ ...prev, open: false }))}
           version={newExpansionState.version}
+          writeURL={getOwnVersionURL(route, newExpansionState.version)}
           versionLabel={newExpansionState.version ? getVersionLabel(newExpansionState.version) : ''}
           expansions={newExpansionState.version ? (expansionsByVersion[getVersionKey(newExpansionState.version)] || []) : []}
           copyFrom={newExpansionState.open ? getCopyOptions() : undefined}
@@ -1410,6 +1440,7 @@ const CollectionVersionsTab = ({
       {Boolean(clearProcessingVersion) && (
         <ClearProcessingDialog
           version={clearProcessingVersion}
+          writeURL={getOwnVersionURL(route, clearProcessingVersion)}
           open={Boolean(clearProcessingVersion)}
           onClose={() => setClearProcessingVersion(null)}
           onCleared={() => fetchVersionsPage(page, pageSize)}

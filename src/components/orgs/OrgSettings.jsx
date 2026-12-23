@@ -13,6 +13,7 @@ import APIService from '../../services/APIService';
 import useOrgSettings from '../../hooks/useOrgSettings'
 import Breadcrumbs from '../common/Breadcrumbs'
 import Error40X from '../errors/Error40X';
+import { fetchOwnOrg } from './utils'
 
 // An organization's settings: a section at a time, as in UserSettings. Its sections say who they're for.
 const OrgSettings = () => {
@@ -24,9 +25,9 @@ const OrgSettings = () => {
   const section = params.section ? sections?.find(({ key }) => key === params.section) : sections?.[0]
 
   React.useEffect(() => {
-    APIService.orgs(params.org).get(null, null, null, true).then(response => {
-      setStatus(response?.status || response?.response?.status)
-      setOrg(response?.data || {})
+    fetchOwnOrg(params.org).then(({status: newStatus, org: found}) => {
+      setStatus(newStatus)
+      setOrg(found || {})
     })
   }, [params.org])
 

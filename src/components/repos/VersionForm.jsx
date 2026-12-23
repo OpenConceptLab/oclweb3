@@ -123,9 +123,11 @@ export class VersionFormBase extends FormComponent {
   }
 
   submit = expansion => {
-    const { version, edit } = this.props
+    const { version, edit, writeURL } = this.props
     const submitID = ++this.submitID
-    if(version?.url) {
+    if(!writeURL)
+      this.context.setAlert({severity: 'error', message: this.props.t('common.generic_error')})
+    else {
       const isCollectionVersion = this.isCollectionVersion()
       const payload = this.getValues()
 
@@ -150,9 +152,8 @@ export class VersionFormBase extends FormComponent {
       if(this.canChooseSemanticSearch())
         payload.match_algorithms = withSemanticSearch(version.match_algorithms, Boolean(this.state.fields.semantic.value))
 
-      const url = edit ? version.version_url : version.url
       GAService.recordUpsertEvent(isCollectionVersion ? 'Collection Version' : 'Source Version', edit)
-      let service = APIService.new().overrideURL(url)
+      let service = APIService.new().overrideURL(writeURL)
       service = edit ? service.put(payload) : service.appendToUrl('versions/').post(payload)
       return service.then(response => submitID === this.submitID && this.handleSubmitResponse(response))
     }

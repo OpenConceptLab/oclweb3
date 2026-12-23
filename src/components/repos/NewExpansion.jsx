@@ -47,11 +47,6 @@ const UNESCAPED = { interpolation: { escapeValue: false } }
 // every message of an error response, however deep the API nests it (parameters: {system-version: [...]})
 const getMessages = value => (typeof value === 'string' ? [value] : Object.values(value || {}).flatMap(getMessages))
 
-const getVersionEndpoint = version => {
-  const versionURL = version?.version_url || version?.url || ''
-  return version?.version === 'HEAD' ? `${dropVersion(versionURL)}HEAD/` : versionURL
-}
-
 const getStartState = ({ start, expansions, releases }) => {
   const base = start?.base || null
   const preset = base && [COPY, HEAD].includes(start?.preset) ? start.preset : NONE
@@ -100,8 +95,9 @@ const ParameterField = ({ parameter, value, onChange, error }) => {
   )
 }
 
+// writeURL: the version's own address, checked by the tab (getOwnVersionURL); not needed when onCreate does the create
 const NewExpansion = ({
-  open, onClose, version, versionLabel, line, expansions = [], copyFrom, start, releases = [], onCreate, getWait, submitLabel, onCreated,
+  open, onClose, version, writeURL, versionLabel, line, expansions = [], copyFrom, start, releases = [], onCreate, getWait, submitLabel, onCreated,
   headDefault,
 }) => {
   const { t } = useTranslation()
@@ -171,7 +167,7 @@ const NewExpansion = ({
       setState(prev => ({ ...prev, saving: false }))
       if(done) onClose()
     })
-    APIService.new().overrideURL(getVersionEndpoint(version)).appendToUrl('expansions/').post(payload).then(response => {
+    APIService.new().overrideURL(writeURL).appendToUrl('expansions/').post(payload).then(response => {
       const ok = response?.status === 200 || response?.status === 201
       if(ok) onCreated?.(response?.data || payload)
       if(!isCurrent()) return

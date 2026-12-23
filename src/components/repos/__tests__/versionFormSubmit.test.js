@@ -14,7 +14,7 @@ const HEAD = {type: 'Collection', id: 'C', short_code: 'C', version: 'HEAD', url
 
 const getForm = () => {
   const alerts = [], closes = []
-  const form = new VersionFormBase({t: i18n.t.bind(i18n), resource: 'collection', resourceType: 'collection', version: HEAD, onClose: saved => closes.push(saved)})
+  const form = new VersionFormBase({t: i18n.t.bind(i18n), resource: 'collection', resourceType: 'collection', version: HEAD, writeURL: HEAD.url, onClose: saved => closes.push(saved)})
   form.context = {setAlert: alert => alerts.push(alert), toggles: {EXPANSION_LOCKED_REPO_VERSION_TOGGLE: true}}
   form.setState = (state, callback) => { form.state = {...form.state, ...(typeof state === 'function' ? state(form.state) : state)}; callback?.() }
   form.state.fields.id.value = 'v2'

@@ -61,6 +61,7 @@ import {
   isStaffUser,
   toFullAPIURL
 } from '../../common/utils';
+import { getOwnRepoWriteURL, getOwnVersionURL } from '../../common/ownAnswer';
 import { OperationsContext } from '../app/LayoutContext';
 import AccessIcon from '../common/AccessIcon';
 import EntityAttributesDialog from '../common/EntityAttributesDialog';
@@ -90,7 +91,6 @@ import {
   getVersionAttributeFields,
   getVersionKey,
   getVersionLabel,
-  getVersionURL,
   headerCellSx,
   menuOpenRowSx,
   isHeadVersion
@@ -168,6 +168,7 @@ const GatedMenuItem = ({ reason: _reason, disabled: _disabled, lock, children, .
 
 const SourceVersionsTab = ({
   repo,
+  route,
   loading,
   refreshKey,
   onVersionChange,
@@ -259,6 +260,11 @@ const SourceVersionsTab = ({
     closeMenu();
     callback(version);
   };
+  // For an action that writes to the version, or opens a dialog that does: only for one of the page's own
+  const withOwn = (callback, getVersion = version => version) => withClose(version => {
+    if(getOwnRepoWriteURL(route, getVersion(version))) callback(version);
+    else setAlert({ severity: 'error', message: t('common.generic_error') });
+  });
   // Editing HEAD means editing the repo itself, which is a route rather than the
   // version form — same destination as Manage Repository > Edit.
   const editVersion = version => {
@@ -285,7 +291,7 @@ const SourceVersionsTab = ({
       version: version.version_url || version.url,
       resource: 'source'
     });
-    APIService.new().overrideURL(version.version_url).appendToUrl('summary/').put().then(response => {
+    APIService.new().overrideURL(getOwnRepoWriteURL(route, version)).appendToUrl('summary/').put().then(response => {
       if(response.detail || response.error)
         setAlert({ severity: 'error', message: formatError(response.detail || response.error, t('common.generic_error')) });
       else if(response.status === 202)
@@ -480,8 +486,8 @@ const SourceVersionsTab = ({
         <MenuItem onClick={() => withClose(version => onVersionChange(version))}><VisibilityIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.explore_version')}</MenuItem>
         <MenuItem onClick={() => withClose(version => setAttributesVersion(version))}><AttributesIcon fontSize="small" sx={{ mr: 1 }} />{t('common.view_attributes')}</MenuItem>
         <MenuItem onClick={() => withClose(version => copyVersionURL(version))}><CopyIcon fontSize="small" sx={{ mr: 1 }} />{t('common.copy_api_url')}</MenuItem>
-        <GatedMenuItem onClick={() => withClose(version => setExportVersion(version))} disabled={!(isHeadVersion(menuState.version) ? hasAccess : isLoggedIn()) || exportPending} reason={exportPending ? t('repo.export_not_ready_tooltip') : undefined}><ExportIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.export_version')}</GatedMenuItem>
-        <MenuItem onClick={() => withClose(version => setExternalExportsVersion(version))} disabled={!isLoggedIn() || isHeadVersion(menuState.version)}><ExternalExportIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.external_exports')}</MenuItem>
+        <GatedMenuItem onClick={() => withOwn(version => setExportVersion(version))} disabled={!(isHeadVersion(menuState.version) ? hasAccess : isLoggedIn()) || exportPending} reason={exportPending ? t('repo.export_not_ready_tooltip') : undefined}><ExportIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.export_version')}</GatedMenuItem>
+        <MenuItem onClick={() => withOwn(version => setExternalExportsVersion(version))} disabled={!isLoggedIn() || isHeadVersion(menuState.version)}><ExternalExportIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.external_exports')}</MenuItem>
         {
           Boolean(getPreviousVersionURL(menuState.version)) &&
             <GatedMenuItem onClick={() => withClose(version => {
@@ -494,9 +500,9 @@ const SourceVersionsTab = ({
         }
         <GatedMenuItem onClick={() => withClose(compareVersion)} disabled={!getPreviousVersionURL(menuState.version) || seedPending} reason={seedPendingReason}><OpenInNewIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.compare_with_previous')}</GatedMenuItem>
         {hasAccess && <Divider />}
-        {hasAccess && <GatedMenuItem onClick={() => withClose(editVersion)} disabled={!isHeadVersion(menuState.version) && menuVersionProcessing} reason={processingReason} lock={lockFor(isHeadVersion(menuState.version) ? 'editRepo' : 'editVersion')}><EditIcon fontSize="small" sx={{ mr: 1 }} />{t('common.edit')}</GatedMenuItem>}
-        {hasAccess && <GatedMenuItem onClick={() => withClose(onReleaseVersion)} disabled={isHeadVersion(menuState.version) || menuVersionProcessing} reason={processingReason} lock={isHeadVersion(menuState.version) ? null : lockFor('releaseVersion')}><ReleaseIcon fontSize="small" sx={{ mr: 1 }} />{menuState.version?.released ? t('repo.unrelease_version') : t('repo.release_version')}</GatedMenuItem>}
-        {hasAccess && <GatedMenuItem onClick={() => withClose(computeSummary)} disabled={menuVersionProcessing} reason={processingReason}><SummaryIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.recompute_summary')}</GatedMenuItem>}
+        {hasAccess && <GatedMenuItem onClick={() => withOwn(editVersion)} disabled={!isHeadVersion(menuState.version) && menuVersionProcessing} reason={processingReason} lock={lockFor(isHeadVersion(menuState.version) ? 'editRepo' : 'editVersion')}><EditIcon fontSize="small" sx={{ mr: 1 }} />{t('common.edit')}</GatedMenuItem>}
+        {hasAccess && <GatedMenuItem onClick={() => withOwn(onReleaseVersion)} disabled={isHeadVersion(menuState.version) || menuVersionProcessing} reason={processingReason} lock={isHeadVersion(menuState.version) ? null : lockFor('releaseVersion')}><ReleaseIcon fontSize="small" sx={{ mr: 1 }} />{menuState.version?.released ? t('repo.unrelease_version') : t('repo.release_version')}</GatedMenuItem>}
+        {hasAccess && <GatedMenuItem onClick={() => withOwn(computeSummary)} disabled={menuVersionProcessing} reason={processingReason}><SummaryIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.recompute_summary')}</GatedMenuItem>}
         {hasAccess && isStaffUser() && [
           { key: 'concepts', contentType: 'concepts', label: t('repo.reindex_concepts') },
           { key: 'mappings', contentType: 'mappings', label: t('repo.reindex_mappings') },
@@ -514,7 +520,7 @@ const SourceVersionsTab = ({
               <span style={{ display: 'block' }}>
                 <MenuItem
                   disabled={Boolean(wip) || menuVersionProcessing}
-                  onClick={() => withClose(version => setReindexTarget({ version, key, contentType, syncVectors, label }))}
+                  onClick={() => withOwn(version => setReindexTarget({ version, key, contentType, syncVectors, label }))}
                 >
                   <Icon fontSize="small" sx={{ mr: 1 }} />{label}
                 </MenuItem>
@@ -524,7 +530,7 @@ const SourceVersionsTab = ({
         })}
         {
           hasAccess && isStaffUser() && !isHeadVersion(menuState.version) &&
-            <GatedMenuItem onClick={() => withClose(() => setSemanticSearchVersion(menuVersion))} disabled={menuVersionProcessing} reason={processingReason}>
+            <GatedMenuItem onClick={() => withOwn(() => setSemanticSearchVersion(menuVersion), () => menuVersion)} disabled={menuVersionProcessing} reason={processingReason}>
               <SemanticSearchIcon fontSize="small" sx={{ mr: 1 }} />
               {t(isSemanticVersion(menuVersion) ? 'repo.version.semantic_search.turn_off' : 'repo.version.semantic_search.turn_on')}
             </GatedMenuItem>
@@ -532,7 +538,7 @@ const SourceVersionsTab = ({
         {
           isStaffUser() && menuVersionProcessing && [
             <Divider key="clear-processing-divider" sx={{margin: '8px 0'}} />,
-            <MenuItem key="clear-processing" onClick={() => withClose(version => setClearProcessingVersion(version))}>
+            <MenuItem key="clear-processing" onClick={() => withOwn(version => setClearProcessingVersion(version))}>
               <ClearProcessingIcon fontSize="small" sx={{ mr: 1 }} />{t('repo.clear_processing')}
             </MenuItem>
           ]
@@ -542,7 +548,7 @@ const SourceVersionsTab = ({
             <>
               <Divider sx={{margin: '8px 0'}} />
               <GatedMenuItem
-                onClick={() => withClose(onDeleteVersion)}
+                onClick={() => withOwn(onDeleteVersion)}
                 disabled={menuState.version?.retired || menuVersionProcessing}
                 reason={processingReason}
                 lock={menuState.version?.retired ? null : lockFor('deleteVersion')}
@@ -562,12 +568,13 @@ const SourceVersionsTab = ({
           onClose={() => setAttributesVersion(null)}
         />
       )}
-      {Boolean(exportVersion) && <VersionExportDialog version={exportVersion} canEdit={hasAccess} open={Boolean(exportVersion)} onClose={() => setExportVersion(null)} />}
-      {Boolean(externalExportsVersion) && <ExternalExportsDialog version={externalExportsVersion} canEdit={hasAccess} lock={exportsLockFor('manageExternalExports')} open={Boolean(externalExportsVersion)} onClose={() => setExternalExportsVersion(null)} onChange={onExternalExportsChange} />}
+      {Boolean(exportVersion) && <VersionExportDialog version={exportVersion} writeURL={getOwnVersionURL(route, exportVersion)} canEdit={hasAccess} open={Boolean(exportVersion)} onClose={() => setExportVersion(null)} />}
+      {Boolean(externalExportsVersion) && <ExternalExportsDialog version={externalExportsVersion} writeURL={getOwnVersionURL(route, externalExportsVersion)} canEdit={hasAccess} lock={exportsLockFor('manageExternalExports')} open={Boolean(externalExportsVersion)} onClose={() => setExternalExportsVersion(null)} onChange={onExternalExportsChange} />}
       {Boolean(changelogVersion) && <ChangelogDialog version={changelogVersion} open={Boolean(changelogVersion)} onClose={() => setChangelogVersion(null)} />}
       {Boolean(clearProcessingVersion) && (
         <ClearProcessingDialog
           version={clearProcessingVersion}
+          writeURL={getOwnVersionURL(route, clearProcessingVersion)}
           open={Boolean(clearProcessingVersion)}
           onClose={() => setClearProcessingVersion(null)}
           onCleared={() => fetchVersionsPage(page, pageSize)}
@@ -576,7 +583,7 @@ const SourceVersionsTab = ({
       {Boolean(reindexTarget) && (
         <ReindexVersionDialog
           open={Boolean(reindexTarget)}
-          targetUrl={getVersionURL(reindexTarget.version)}
+          targetUrl={getOwnVersionURL(route, reindexTarget.version)}
           repoId={`${reindexTarget.version.short_code || reindexTarget.version.id} [${getVersionLabel(reindexTarget.version)}]`}
           contentType={reindexTarget.contentType}
           label={reindexTarget.label}
@@ -587,6 +594,7 @@ const SourceVersionsTab = ({
       {Boolean(semanticSearchVersion) && (
         <SemanticSearchDialog
           version={semanticSearchVersion}
+          writeURL={getOwnVersionURL(route, semanticSearchVersion)}
           repoId={`${semanticSearchVersion.short_code || semanticSearchVersion.id} [${getVersionLabel(semanticSearchVersion)}]`}
           onClose={closeSemanticSearchDialog}
         />

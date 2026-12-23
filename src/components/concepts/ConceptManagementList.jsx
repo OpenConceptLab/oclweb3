@@ -26,7 +26,7 @@ const ConceptManagementList = ({ anchorEl, open, onClose, id, onClick, concept, 
       sx={{'.MuiMenu-list': {padding: 0, minWidth: '200px'}}}
     >
       {headOf && [
-        <SwitchResourceToHeadItem key='switchToHead' repoURL={headOf} tab='concepts' id={concept.id} onClick={onClose} />,
+        <SwitchResourceToHeadItem key='switchToHead' repoURL={headOf} tab='concepts' item={concept} onClick={onClose} />,
         <Divider key='switchToHeadDivider' />
       ]}
       {hasAccess && [

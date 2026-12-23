@@ -15,6 +15,7 @@ import UserSummary from './UserSummary'
 import UserProfile from './UserProfile'
 import useProfileTabs from '../../hooks/useProfileTabs'
 import ProfileTabContent from '../common/ProfileTabContent'
+import { isOnePathPart, isOwnUser } from '../../common/ownAnswer';
 
 
 const UserHome = () => {
@@ -64,11 +65,16 @@ const UserHome = () => {
           setUser(response.data)
       })
     } else {
+      if(!isOnePathPart(params.user)) {
+        setStatus(404)
+        return
+      }
       APIService.users(params.user).get(null, null, {includeSubscribedOrgs: true, includeFollowing: true}, true).then(response => {
         const newStatus = response?.status || response?.response?.status
         const data = response?.data || response?.response?.data || {}
-        setStatus(newStatus)
-        if(newStatus === 200) {
+        const isOwn = newStatus === 200 && isOwnUser(params.user, data)
+        setStatus(newStatus === 200 && !isOwn ? 404 : newStatus)
+        if(isOwn) {
           setUser(data)
           fetchEvents(reset)
         }

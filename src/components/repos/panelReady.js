@@ -1,6 +1,7 @@
+import { isOwnRepoRoute } from '../../common/ownAnswer.js'
 import { isSameRepoScope } from '../../common/repoRoute.js'
 
-// A panel builds its requests from the repo it's given and loads once per URL. Back and Forward leave the previous
-// route's repo in state until the route's own has loaded, and a panel opened on it would ask that version and keep the answer.
+// A panel asks once per URL, as soon as it's drawn: it waits for the route's own version (Back and Forward leave the
+// previous one in state until then), and never opens on an address the page is about to refuse.
 export const isPanelReady = ({route, repoRoute, versionPending, expansionRequired, expansionURL}) =>
-  !versionPending && isSameRepoScope(repoRoute, route) && (!expansionRequired || Boolean(expansionURL))
+  isOwnRepoRoute(route) && !versionPending && isSameRepoScope(repoRoute, route) && (!expansionRequired || Boolean(expansionURL))

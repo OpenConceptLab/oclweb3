@@ -16,7 +16,7 @@ import get from 'lodash/get';
 
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
-import { formatError, getVersionLabel, getVersionURL } from './versionsTab.styles';
+import { formatError, getVersionLabel } from './versionsTab.styles';
 import {
   MAX_FAILED_CHECKS, canMakeNewExport, createExportWatch, getCheckState, getExportQuery, getFileStamp, getQueueState,
   isWaitingForExport, readWaitingCheck, skipFileStamped
@@ -60,13 +60,14 @@ export const downloadBlob = (response, fallbackName) => {
   setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 };
 
+// writeURL: the version's own address, checked by the tab (getOwnVersionURL)
 // canEdit: whether the person can edit the version, and so make a new export over the one there
-const VersionExportDialog = ({ version, open, onClose, canEdit, titleKey = 'repo.export_source_version_title' }) => {
+const VersionExportDialog = ({ version, writeURL, open, onClose, canEdit, titleKey = 'repo.export_source_version_title' }) => {
   const { t } = useTranslation();
   const [loading, setLoading] = React.useState(false);
   const [state, setState] = React.useState(null);
   const [error, setError] = React.useState('');
-  const exportURL = `${getVersionURL(version)}export/`;
+  const exportURL = `${writeURL}export/`;
 
   // false once the window is closed (it's unmounted then), so an answer that comes later changes nothing
   const alive = React.useRef(true);
@@ -91,12 +92,12 @@ const VersionExportDialog = ({ version, open, onClose, canEdit, titleKey = 'repo
 
   const downloadExport = React.useCallback(response => {
     GAService.recordActionEvent('Version Export', 'export_version_download', version?.short_code || version?.id, {
-      version: getVersionURL(version)
+      version: writeURL
     });
     downloadBlob(response);
     downloadedStamp.current = getFileStamp(response);
     setState('downloaded');
-  }, [version]);
+  }, [version, writeURL]);
 
   // when the window opens: downloads the file if it's there
   const checkExport = React.useCallback(() => {
@@ -174,7 +175,7 @@ const VersionExportDialog = ({ version, open, onClose, canEdit, titleKey = 'repo
   const queueExport = fresh => {
     GAService.recordActionEvent(
       'Version Export', fresh ? 'export_version_remake' : 'export_version_queue', version?.short_code || version?.id, {
-        version: getVersionURL(version)
+        version: writeURL
       });
     setLoading(true);
     setError('');

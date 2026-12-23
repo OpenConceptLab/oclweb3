@@ -15,9 +15,10 @@ const { findOnHead, getEditableHead } = loadModule('components/repos/utils')
 
 const SOURCE = '/orgs/WHO/sources/Labs/'
 const CONCEPT = {id: 'A1', url: SOURCE + 'concepts/A1/'}
-const find = async (tab, id, answer) => {
+const itemOf = (tab, id, storedId = id) => ({id, url: `${SOURCE}${tab}/${storedId}/`})
+const find = async (tab, id, answer, storedId) => {
   const asked = []
-  const path = await findOnHead(SOURCE, tab, id, url => {
+  const path = await findOnHead(SOURCE, tab, itemOf(tab, id, storedId), url => {
     asked.push(url)
     return Promise.resolve(answer)
   })
@@ -51,8 +52,8 @@ test("when HEAD can't say, the concept opens there all the same", async () => {
 })
 
 test('an id with a slash stays one part of the address, and is asked for as the panel asks for it', async () => {
-  assert.deepEqual(await find('concepts', 'A/1', {status: 200}), {
-    asked: ['/orgs/WHO/sources/Labs/concepts/A%252F1/'], path: '/orgs/WHO/sources/Labs/HEAD/concepts/A%2F1'
+  assert.deepEqual(await find('concepts', 'A/1', {status: 200}, 'A%2F1'), {
+    asked: ['/orgs/WHO/sources/Labs/concepts/A%252F1/'], path: '/orgs/WHO/sources/Labs/HEAD/concepts/A%252F1'
   })
 })
 

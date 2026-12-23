@@ -45,7 +45,8 @@ const PropertyChip = ({label, icon, ...rest}) => {
   )
 }
 
-const RepoSummary = ({ repo, summary, failed, show, onShow }) => {
+// writeURL: the repository's own address, checked by the page (getOwnRepoWriteURL)
+const RepoSummary = ({ repo, writeURL, summary, failed, show, onShow }) => {
   const { t } = useTranslation()
   const { setAlert } = React.useContext(OperationsContext);
   const [viewAll, setViewAll] = React.useState(false)
@@ -68,7 +69,9 @@ const RepoSummary = ({ repo, summary, failed, show, onShow }) => {
   const totalVersions = isLoading ? false : (summary?.versions?.total || 0)
   const releasedVersions = isLoading ? false : (summary?.versions?.released || 0)
   const onRefresh = () => {
-    APIService.new().overrideURL(repo.version_url || repo.url).appendToUrl('summary/').put().then(() => {
+    if(!writeURL)
+      return setAlert({severity: 'error', message: t('common.generic_error')})
+    APIService.new().overrideURL(writeURL).appendToUrl('summary/').put().then(() => {
       setAlert({message: t('repo.repo_summary_is_calculating')})
     })
   }

@@ -21,13 +21,13 @@ const SwitchToHeadItem = ({ href, onClick }) => {
 }
 
 // A concept's or mapping's menu asks HEAD when it opens, and the line can be used once HEAD has answered
-export const SwitchResourceToHeadItem = ({ repoURL, tab, id, onClick }) => {
+export const SwitchResourceToHeadItem = ({ repoURL, tab, item, onClick }) => {
   const [href, setHref] = React.useState()
   React.useEffect(() => {
     let shown = true
-    findOnHead(repoURL, tab, id, url => APIService.new().overrideURL(url).get(null, null, null, true)).then(path => shown && setHref(path))
+    findOnHead(repoURL, tab, item, url => APIService.new().overrideURL(url).get(null, null, null, true)).then(path => shown && setHref(path))
     return () => { shown = false }
-  }, [repoURL, tab, id])
+  }, [repoURL, tab, item?.url, item?.id])
   return <SwitchToHeadItem href={href} onClick={onClick} />
 }
 

@@ -79,13 +79,6 @@ const defaultFields = () => ({
   }
 });
 
-const getVersionEndpoint = version => {
-  const versionURL = version?.version_url || version?.url || "";
-  return version?.version === "HEAD"
-    ? `${dropVersion(versionURL)}HEAD/`
-    : versionURL;
-};
-
 const fieldSx = {
   background: "none",
   "& .MuiFormHelperText-root": {
@@ -95,12 +88,14 @@ const fieldSx = {
   }
 };
 
+// getWriteURL(version): that version's own address, checked by the tab (getOwnVersionURL)
 const ExpansionForm = ({
   open,
   onClose,
   versions = [],
   version,
   copyFrom,
+  getWriteURL,
   onSubmitSuccess
 }) => {
   const { t } = useTranslation();
@@ -243,7 +238,7 @@ const ExpansionForm = ({
     GAService.recordUpsertEvent("Expansion", false);
 
     const request = APIService.new()
-      .overrideURL(getVersionEndpoint(selectedVersion))
+      .overrideURL(getWriteURL(selectedVersion))
       .appendToUrl("expansions/")
       .post(payload);
 

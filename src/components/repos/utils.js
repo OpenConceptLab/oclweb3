@@ -7,6 +7,7 @@ import {
 } from '../../common/utils';
 import { OWNER_TYPES, REPO_TYPES } from '../../common/constants';
 import { toHeadPath } from '../../common/repoRoute';
+import { getResourceURL, getStoredId } from '../../common/uri';
 import APIService from '../../services/APIService';
 
 export const sortValuesBySourceSummary = (data, summary, summaryField, isLocale) => {
@@ -60,9 +61,10 @@ export const getEditableHead = (repo, resource) =>
   toParentURI(resource?.url) === repo.url && hasAccessToURL(repo.url) && repo.url
 
 // A version keeps a concept or mapping that has left HEAD since. HEAD's list is the way there then.
-export const findOnHead = (repoURL, tab, id, get) => {
+export const findOnHead = (repoURL, tab, item, get) => {
+  const id = getStoredId(item, tab)
   const resource = {tab, resource: id}
-  return get(encodeURI(toHeadPath(repoURL, {...resource, version: ''}) + '/')) // the panel on HEAD asks for the same
+  return get(getResourceURL(repoURL, tab, id)) // the panel on HEAD asks for the same
     .then(answer => toHeadPath(repoURL, answer?.response?.status === 404 ? {tab} : resource))
 }
 
@@ -144,11 +146,11 @@ export const fetchOwner = repo => {
   return APIService.new().overrideURL(repo.owner_url).get().then(response => response?.data || owner)
 }
 
-// True when the API has no such version, so the repository's plain address is shown instead. An address that needs an
-// account stays as it is, for signing in to come back to: for a visitor that's a 401, and while a token that was turned
-// down is being renewed there's no answer at all.
+// True when the API gives no such version, so the repository's plain address is shown instead (whether an answer it gives
+// is the page's own is for the page to check). An address that needs an account stays as it is, for signing in to come
+// back to: for a visitor that's a 401, and while a token that was turned down is being renewed there's no answer at all.
 export const isVersionMissing = (route, response) => {
   if(!route.version || !response || response.response?.status === 401)
     return false
-  return response.status !== 200 || !response.data?.url
+  return response.status !== 200
 }

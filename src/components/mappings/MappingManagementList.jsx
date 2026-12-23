@@ -23,7 +23,7 @@ const MappingManagementList = ({ anchorEl, open, onClose, id, onClick, mapping, 
       }}
       sx={{'.MuiMenu-list': {padding: 0, minWidth: '200px'}}}
     >
-      {headOf ? <SwitchResourceToHeadItem repoURL={headOf} tab='mappings' id={mapping.id} onClick={onClose} /> : [
+      {headOf ? <SwitchResourceToHeadItem repoURL={headOf} tab='mappings' item={mapping} onClick={onClose} /> : [
         <LockableMenuItem key='editMapping' lock={lockFor('editMapping')} id='editMapping' onClick={() => onClick('editMapping')} sx={{padding: '8px 12px'}}>
           <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
             <EditIcon />

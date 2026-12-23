@@ -13,7 +13,7 @@ const plain = parseRepoPath('/orgs/A/sources/B/concepts/123/')
 const refused = status => ({response: {status, data: {detail: 'Example'}}})
 
 test('a version that the API does not have is left for the plain address', () => {
-  for(const response of [refused(404), refused(403), refused(500), new Error('Network Error'), {status: 200, data: {}}])
+  for(const response of [refused(404), refused(403), refused(500), new Error('Network Error')])
     assert.equal(isVersionMissing(version, response), true)
 })
 

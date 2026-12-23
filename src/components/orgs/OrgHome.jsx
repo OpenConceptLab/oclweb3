@@ -21,6 +21,7 @@ import OrgHeader from './OrgHeader'
 import LeaveOrgDialog from './LeaveOrgDialog'
 import useProfileTabs from '../../hooks/useProfileTabs'
 import ProfileTabContent from '../common/ProfileTabContent'
+import { fetchOwnOrg } from './utils'
 
 const OrgHome = () => {
   const { t } = useTranslation()
@@ -47,18 +48,12 @@ const OrgHome = () => {
   const TAB_KEYS = TABS.map(tab => tab.key)
   const findTab = () => TAB_KEYS.includes(params?.tab) ? params.tab : 'overview'
   // Resolves to whether the org came back
-  const fetchOrgDetails = () => (
-    APIService.orgs(params.org).get(null, null, {includeOverview: true}, true).then(response => {
-      const newStatus = response?.status || response?.response?.status
-      const data = response?.data || response?.response?.data || {}
-      setStatus(newStatus)
-      if(newStatus === 200 && data?.id) {
-        setOrg(data)
-        return true
-      }
-      return false
-    })
-  )
+  const fetchOrgDetails = () => fetchOwnOrg(params.org, {includeOverview: true}).then(({status: newStatus, org: found}) => {
+    setStatus(newStatus)
+    if(found)
+      setOrg(found)
+    return Boolean(found)
+  })
   const fetchOrg = () => fetchOrgDetails().then(found => found && fetchMembers())
   const fetchMembers = () => (
     APIService.orgs(params.org).appendToUrl('members/?verbose=true&limit=100').get().then(response => {
@@ -87,7 +82,7 @@ const OrgHome = () => {
     GAService.recordActionEvent('Organization', 'delete_organization', org.id, {
       organization: org.url
     })
-    APIService.orgs(org.id).delete().then(response => {
+    APIService.orgs(params.org).delete().then(response => {
       if([202, 409, 208].includes(response.status === 202) || response?.detail === 'Already Queued' || response?.__all__ === 'Already Queued') {
         setDeleteOrg(false)
         setAlert({severity: 'warning', message: t('org.delete_accepted')})
@@ -117,7 +112,7 @@ const OrgHome = () => {
     if(leaving || !leaveOrg)
       return
     setLeaving(true)
-    APIService.orgs(org.id).appendToUrl(`members/${user.username}/`).delete(null, null, {}, null, true).then(response => {
+    APIService.orgs(params.org).appendToUrl(`members/${user.username}/`).delete(null, null, {}, null, true).then(response => {
       if(response?.status === 204)
         onLeft()
       else {

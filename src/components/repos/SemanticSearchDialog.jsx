@@ -12,11 +12,12 @@ import Button from '../common/Button';
 import Dialog from '../common/Dialog';
 import DialogTitle from '../common/DialogTitle';
 import { isSemanticVersion, withSemanticSearch } from './semanticSearch';
-import { formatError, getVersionURL } from './versionsTab.styles';
+import { formatError } from './versionsTab.styles';
 
 // Turns OCL Semantic Search on or off for a source version (staff only, in the API too). The API queues the vector
 // sync when the version's match algorithms change. onClose(true) once they have.
-const SemanticSearchDialog = ({ version, repoId, onClose }) => {
+// writeURL: the version's own address, checked by the tab (getOwnVersionURL)
+const SemanticSearchDialog = ({ version, writeURL, repoId, onClose }) => {
   const { t } = useTranslation();
   const [submitting, setSubmitting] = React.useState(false);
   const [result, setResult] = React.useState(null);
@@ -30,11 +31,10 @@ const SemanticSearchDialog = ({ version, repoId, onClose }) => {
   };
 
   const handleSubmit = () => {
-    const url = getVersionURL(version);
-    GAService.recordActionEvent('Version Semantic Search', turningOn ? 'turn_on' : 'turn_off', repoId, { version: url });
+    GAService.recordActionEvent('Version Semantic Search', turningOn ? 'turn_on' : 'turn_off', repoId, { version: writeURL });
     setSubmitting(true);
     APIService.new()
-      .overrideURL(url)
+      .overrideURL(writeURL)
       .put({ match_algorithms: withSemanticSearch(version?.match_algorithms, turningOn) }, null, null, null, true)
       .then(response => {
         const status = response?.status || response?.response?.status;
