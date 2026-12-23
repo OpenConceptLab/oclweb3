@@ -21,6 +21,7 @@ const concept = (id, public_can_view, display_name = 'Malaria') => (
 const PUBLIC = concept('1', true)
 const PRIVATE = concept('2', false)
 const OTHER = concept('3', true, 'Cholera')
+const MINE = {id: 'Y', url: '/users/me/sources/Mine/concepts/Y/', display_name: 'Concept Y', public_can_view: false}
 
 // Concepts are answered when a test says so; a save is kept for the test to read
 let pending, saved
@@ -35,7 +36,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve))
 const answer = async () => {
   await settle()
   pending.splice(0).forEach(({url, resolve, config}) => {
-    const data = [PUBLIC, PRIVATE, OTHER].find(c => url === `${API}${c.url}`)
+    const data = [PUBLIC, PRIVATE, OTHER, MINE].find(c => url === `${API}${c.url}`)
     resolve({status: data ? 200 : 404, data, headers: {}, config})
   })
   await settle()
@@ -193,4 +194,43 @@ test('a changed URL takes the name of its public concept from the one answer', a
   await answer()
   assert.equal(pending.length, 0)
   assert.equal(value(component, 'to_concept_name'), 'Malaria')
+})
+
+const LABS = '/orgs/WHO/sources/Labs/'
+const editInBasicView = () => {
+  const component = form({edit: true, mapping: {
+    id: '7', map_type: 'SAME-AS', url: `${LABS}mappings/7/`,
+    from_concept_url: `${LABS}concepts/A/`, from_concept_code: 'A', from_concept_name: 'Concept A', from_source_url: LABS,
+    to_concept_url: `${LABS}concepts/B/`, to_concept_code: 'B', to_concept_name: 'Concept B', to_source_url: LABS,
+  }})
+  component.setFieldsForEdit()
+  type(component, 'comment', 'Picked other concepts')
+  component.toggleAdvanced()
+  assert.equal(component.state.advanced, false)
+  return component
+}
+
+test('submitting from the basic view sends the URL, code and source URL of the concepts picked there', async () => {
+  const component = editInBasicView()
+  await pick(component, 'from', OTHER)
+  await pick(component, 'to', MINE)
+  const payload = await submit(component)
+  assert.deepEqual(
+    [payload.from_concept_url, payload.from_concept_code, payload.from_concept_name, payload.from_source_url],
+    [OTHER.url, '3', 'Cholera', '/orgs/CIEL/sources/CIEL/']
+  )
+  assert.deepEqual(
+    [payload.to_concept_url, payload.to_concept_code, payload.to_source_url],
+    [MINE.url, 'Y', '/users/me/sources/Mine/']
+  )
+  assert.equal('to_concept_name' in payload, false)
+})
+
+test('clearing a concept in the basic view leaves none of its code behind', () => {
+  const component = editInBasicView()
+  component.onConceptSelect('to', null)
+  assert.deepEqual(
+    ['to_concept_url', 'to_concept_code', 'to_concept_name', 'to_source_url'].map(field => value(component, field)),
+    ['', '', '', LABS]
+  )
 })
