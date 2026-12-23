@@ -59,3 +59,37 @@ test('a version request that finishes after its screen was closed does nothing',
     APIService.new = originalNew
   }
 })
+
+const submitEdit = async (resource, version) => {
+  const url = `/orgs/O/${resource}s/R/v1/`
+  const form = new VersionFormBase({t: i18n.t.bind(i18n), edit: true, resource, resourceType: resource, version: {id: 'v1', short_code: 'R', description: 'v1', version_url: url, ...version}, writeURL: url, onClose: () => {}})
+  form.context = {setAlert: () => {}}
+  form.setState = (state, callback) => { form.state = {...form.state, ...(typeof state === 'function' ? state(form.state) : state)}; callback?.() }
+  form.componentDidMount()
+  form.setFieldValue('description', 'changed')
+  let sent
+  const originalNew = APIService.new
+  const service = {overrideURL: () => service, put: payload => { sent = payload; return Promise.resolve({status: 200, data: {}}) }}
+  APIService.new = () => service
+  try {
+    await form.submit()
+  } finally {
+    APIService.new = originalNew
+  }
+  return sent
+}
+
+test("editing an unreleased source version's description keeps it unreleased", async () => {
+  assert.deepEqual(await submitEdit('source', {released: false}), {id: 'v1', description: 'changed', external_id: '', released: false})
+})
+
+test("editing an unreleased collection version's description keeps it unreleased, and its autoexpand as it was", async () => {
+  const sent = {id: 'v1', description: 'changed', external_id: '', released: false}
+  assert.deepEqual(await submitEdit('collection', {released: false, autoexpand: false}), {...sent, autoexpand: false})
+  assert.deepEqual(await submitEdit('collection', {released: false, autoexpand: true}), {...sent, autoexpand: true})
+})
+
+test("editing a released version's description keeps it released", async () => {
+  assert.equal((await submitEdit('source', {released: true})).released, true)
+  assert.equal((await submitEdit('collection', {released: true, autoexpand: true})).released, true)
+})

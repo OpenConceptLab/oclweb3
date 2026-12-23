@@ -57,7 +57,7 @@ export class VersionFormBase extends FormComponent {
     const { version } = this.props;
     const attrs = ['id', 'description', 'external_id', 'released', 'expansion_url', 'autoexpand']
     const newState = {...this.state}
-    attrs.forEach(attr => set(newState.fields, `${attr}.value`, get(version, attr, '') || ''))
+    attrs.forEach(attr => set(newState.fields, `${attr}.value`, get(version, attr) ?? ''))
     if(version.revision_date)
       newState.fields.revision_date.value = moment(version.revision_date).format('YYYY-MM-DDTHH:mm')
     this.setState(newState);
