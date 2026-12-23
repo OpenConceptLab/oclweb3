@@ -11,7 +11,7 @@ import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import { arrayToObject, toParentURI, URIToParentParams } from '../../common/utils';
 import { navigate } from '../../common/history';
-import { conceptAt, getNameToCopy, hasSource, isSameConcept } from '../../common/mappings';
+import { conceptAt, getNameToCopy, withoutSource } from '../../common/mappings';
 import { fetchMapTypes } from './utils';
 import { OperationsContext } from '../app/LayoutContext';
 import { showRefusalNotice } from '../common/LimitNotice'
@@ -161,30 +161,26 @@ class MappingForm extends FormComponent {
   }
 
   // each end's names by concept, saved, filled in or typed, so that a name goes and comes back with its concept
-  // a name typed before its concept is under '' until one is entered in full, or sent
+  // a name given before its concept (under '') or its source goes to the first one, and never back to the code alone
   names = {from: {}, to: {}}
 
-  getNameKey = (prefix, fields) => {
-    const names = this.names[prefix]
-    const concept = conceptAt(fields, prefix)
-    return ['', concept, ...keys(names)].find(key => names[key] && (!key || isSameConcept(key, concept)))
-  }
+  getNameKey = (prefix, concept) => ['', withoutSource(concept), concept].find(key => this.names[prefix][key])
 
-  getName = (prefix, fields) => this.names[prefix][this.getNameKey(prefix, fields)] || ''
+  getName = (prefix, fields) => this.names[prefix][this.getNameKey(prefix, conceptAt(fields, prefix))] || ''
 
   setTypedName = (prefix, name) => {
     const concept = conceptAt(this.state.fields, prefix)
-    const names = omit(this.names[prefix], ['', concept])
-    this.names[prefix] = name ? {...names, [hasSource(concept) ? concept : '']: name} : names
+    const names = omit(this.names[prefix], ['', withoutSource(concept), concept])
+    this.names[prefix] = name ? {...names, [concept]: name} : names
   }
 
-  bindName = (prefix, {fields = this.state.fields, isSent = false} = {}) => {
+  bindName = (prefix, fields = this.state.fields) => {
     const concept = conceptAt(fields, prefix)
-    const key = this.getNameKey(prefix, fields)
-    if(key === undefined || hasSource(key) || !(isSent ? concept : hasSource(concept)))
+    const key = this.getNameKey(prefix, concept)
+    if(!concept || key === undefined)
       return
     const names = this.names[prefix]
-    this.names[prefix] = {...omit(names, key), [concept]: names[key]}
+    this.names[prefix] = {...omit(names, [key]), [concept]: names[key]}
   }
 
   // fills in the name of a public concept on the end that has it by then, unless there's a name already
@@ -259,7 +255,7 @@ class MappingForm extends FormComponent {
     })
     this.fillFieldsFromConcept(newState, prefix)
     newState.fields[`${prefix}_concept_name`].value = this.getName(prefix, newState.fields)
-    this.bindName(prefix, {fields: newState.fields})
+    this.bindName(prefix, newState.fields)
     this.setState(newState, () => this.fillInName(concept?.url))
   }
 
@@ -450,7 +446,7 @@ class MappingForm extends FormComponent {
         payload.update_comment = fields.comment.value
       if(!payload.sort_weight)
         delete payload.sort_weight
-      ;['from', 'to'].forEach(prefix => this.bindName(prefix, {isSent: true}))
+      ;['from', 'to'].forEach(prefix => this.bindName(prefix))
       OPTIONAL_BLANK_FIELDS.forEach(field => { if(!payload[field]) delete payload[field] })
       GAService.recordUpsertEvent('Mapping', edit)
 

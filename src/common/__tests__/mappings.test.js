@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { conceptAt, getNameToCopy, hasSource, isSameConcept } = await import('../mappings.js')
+const { conceptAt, getNameToCopy, withoutSource } = await import('../mappings.js')
 
 test('a mapping copies the name of a concept only if it is public', () => {
   assert.equal(getNameToCopy({display_name: 'Malaria', public_can_view: true}), 'Malaria')
@@ -20,14 +20,12 @@ test('an end of a mapping is its concept URL, or else its source and code', () =
   assert.equal(end(url, '/orgs/WHO/sources/Labs/', 'B'), url)
   assert.equal(end('', '/orgs/CIEL/sources/CIEL', 'A/1'), url)
   assert.equal(end('', '/orgs/CIEL/sources/CIEL/'), '')
-  assert.deepEqual([url, end('', '', '9'), ''].map(hasSource), [true, false, false])
+  assert.equal(end('', '', '9'), '/concepts/9/')
 })
 
-test('a code without a source is the same concept as that code in any source', () => {
-  const [labs, other] = ['/orgs/WHO/sources/Labs/', '/orgs/CIEL/sources/CIEL/'].map(source => end('', source, '9'))
-  assert.equal(isSameConcept(labs, end('', '', '9')), true)
-  assert.equal(isSameConcept(end('', '', '9'), other), true)
-  assert.equal(isSameConcept(labs, other), false)
-  assert.equal(isSameConcept(labs, end('', '', '19')), false)
-  assert.equal(isSameConcept(labs, ''), false)
+test('a concept without its source is its code alone', () => {
+  assert.equal(withoutSource('/orgs/CIEL/sources/CIEL/concepts/9/'), end('', '', '9'))
+  assert.equal(withoutSource(end('', '', '9')), end('', '', '9'))
+  assert.equal(withoutSource('/orgs/CIEL/'), '/orgs/CIEL/')
+  assert.equal(withoutSource(''), '')
 })
