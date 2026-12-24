@@ -17,6 +17,12 @@ export const VERIFICATION_PROCESS_CHECKS = {
 
 export const VERIFIED_REPOSITORIES_DOCS_URL = 'https://docs.openconceptlab.org/en/latest/oclonline/verified-repositories.html'
 
+// Sphinx heading id: the docs have one section per process, e.g. "ocl-verification-v1.icd11" -> "ocl-verification-v1-icd11".
+export const getProcessDocsURL = process => {
+  const slug = asText(process).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return slug ? `${VERIFIED_REPOSITORIES_DOCS_URL}#${slug}` : `${VERIFIED_REPOSITORIES_DOCS_URL}#what-is-checked`
+}
+
 const isPlainObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 const asText = value => (typeof value === 'string' ? value.trim() : '')
 const isHttpURL = value => /^https?:\/\//i.test(value)
