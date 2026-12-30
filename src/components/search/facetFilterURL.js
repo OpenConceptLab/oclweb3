@@ -25,3 +25,20 @@ export const getURLWithoutFacetFilter = (pathname, search, facetField) => {
   const query = queryParams.toString()
   return query ? `${pathname}?${query}` : pathname
 }
+
+// Parses the URL's `filters` query parameter into applied facets. Returns false when no `filters`
+// parameter is present (so repository default filters still apply), and {} when the parameter is
+// malformed JSON, not a plain object, or has values `toAppliedFacets` cannot apply.
+export const parseFiltersFromQuery = (search, toAppliedFacets) => {
+  const raw = new URLSearchParams(search || '').get('filters')
+  if(!raw)
+    return false
+  try {
+    const parsed = JSON.parse(raw)
+    if(!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+      return {}
+    return toAppliedFacets(parsed)
+  } catch {
+    return {}
+  }
+}

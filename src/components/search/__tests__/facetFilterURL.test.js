@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { getURLWithoutFacetFilter } from '../facetFilterURL.js'
+import { getURLWithoutFacetFilter, parseFiltersFromQuery } from '../facetFilterURL.js'
 
 const PATH = '/orgs/CIEL/sources/CIEL/v2026-10-23/concepts/'
 const search = params => '?' + new URLSearchParams(params).toString()
@@ -28,4 +28,29 @@ test('nothing to change when the URL has no such filter', () => {
   // An Organization, Repository or User chip isn't a URL filter
   assert.equal(getURLWithoutFacetFilter(PATH, search({filters: JSON.stringify({conceptClass: 'Drug'})}), undefined), null)
   assert.equal(getURLWithoutFacetFilter(PATH, '?filters=not-json', 'conceptClass'), null)
+})
+
+test('parseFiltersFromQuery returns false when no filters param is present', () => {
+  assert.equal(parseFiltersFromQuery('', v => v), false)
+  assert.equal(parseFiltersFromQuery('?q=malaria', v => v), false)
+})
+
+test('parseFiltersFromQuery parses valid JSON object filters', () => {
+  const applied = parseFiltersFromQuery(
+    search({filters: JSON.stringify({conceptClass: 'Diagnosis'})}),
+    filters => ({...filters, applied: true})
+  )
+  assert.deepEqual(applied, {conceptClass: 'Diagnosis', applied: true})
+})
+
+test('parseFiltersFromQuery returns {} instead of throwing on malformed or non-object filters', () => {
+  assert.deepEqual(parseFiltersFromQuery('?filters=%7B', v => v), {})
+  assert.deepEqual(parseFiltersFromQuery('?filters=not-json', v => v), {})
+  assert.deepEqual(parseFiltersFromQuery('?filters="text"', v => v), {})
+  assert.deepEqual(parseFiltersFromQuery('?filters=[1,2]', v => v), {})
+  assert.deepEqual(parseFiltersFromQuery('?filters=null', v => v), {})
+  assert.deepEqual(
+    parseFiltersFromQuery(search({filters: JSON.stringify({conceptClass: 123})}), () => { throw new TypeError('bad value') }),
+    {}
+  )
 })

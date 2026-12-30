@@ -28,6 +28,7 @@ import SearchFilters from './SearchFilters'
 import ReleaseSearchInfo from './ReleaseSearchInfo'
 import { isReleaseOnlySearch } from './releaseOnlySearch'
 import { getOwnerScopeFilters } from './ownerScopeFilters'
+import { parseFiltersFromQuery } from './facetFilterURL'
 import { hasRetiredControl, isCollectionSearchURL, getRetiredRequestParams, getIncludeRetired, getRetiredCount, URL_PARAM as INCLUDE_RETIRED_URL_PARAM } from './retiredControl'
 import { mergeFacets } from './facetMerge'
 import { OperationsContext } from '../app/LayoutContext';
@@ -230,16 +231,7 @@ const Search = props => {
           _filters[param] = queryParams.get(param)
       })
     } else {
-      _filters = queryParams.get('filters') || false
-      if(_filters)
-        _filters = JSON.parse(_filters)
-      if(_filters) {
-        try {
-          _filters = getAppliedFacetFromQueryParam(_filters)
-        } catch {
-          _filters = {}
-        }
-      }
+      _filters = parseFiltersFromQuery(window.location.search, getAppliedFacetFromQueryParam)
     }
     return _filters
   }
