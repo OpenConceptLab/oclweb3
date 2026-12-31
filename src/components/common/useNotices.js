@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import APIService from '../../services/APIService'
 import { getCurrentUserUsername, isLoggedIn } from '../../common/utils'
 import {
-  createRequestGuard, createResourceNoticeLookup, getClosedKeys, getNoticeKey, getNotices, getTimeUntilTomorrow, isCacheFresh, withClosedInTab,
+  createRequestGuard, createResourceNoticeLookup, getClosedKeys, getNoticeFingerprint, getNotices, getTimeUntilTomorrow, isCacheFresh, withClosedInTab,
   readNoticeLookup, watchReturns, withoutClosed
 } from './limitNoticePayload'
 import { NOTICES_CHANGED_EVENT, refreshNotices } from './LimitNotice'
@@ -42,8 +42,18 @@ const writeCache = (username, lang, notices) => safely(() => window.sessionStora
 // The notices a person closed today, in every tab, each person's apart. With storage unavailable, a tab remembers what
 // it closed until the next page load.
 const getClosedKey = username => `${CLOSED_KEY}:${username}`
-const readClosed = (username, now = new Date()) => (username &&
-  safely(() => getClosedKeys(JSON.parse(window.localStorage.getItem(getClosedKey(username))), username, now))) || []
+// a day's record, anyone's, goes once the day is over
+const forgetPastDays = now => safely(() => Object.keys(window.localStorage)
+  .filter(key => key.startsWith(`${CLOSED_KEY}:`))
+  .forEach(key => {
+    if(safely(() => JSON.parse(window.localStorage.getItem(key))?.day) !== now.toDateString())
+      window.localStorage.removeItem(key)
+  }))
+const readClosed = (username, now = new Date()) => {
+  forgetPastDays(now)
+  return (username &&
+    safely(() => getClosedKeys(JSON.parse(window.localStorage.getItem(getClosedKey(username))), username, now))) || []
+}
 const writeClosed = (username, keys, now) => safely(() => window.localStorage.setItem(
   getClosedKey(username), JSON.stringify({username, day: now.toDateString(), keys})
 ))
@@ -62,6 +72,7 @@ const useClosedNotices = username => {
     reread()
     let timer
     const untilTomorrow = () => {
+      clearTimeout(timer)
       timer = setTimeout(() => {
         reread()
         untilTomorrow()
@@ -71,7 +82,11 @@ const useClosedNotices = username => {
     // another tab closed one (null: its storage was cleared)
     const onStorage = event => [null, getClosedKey(username)].includes(event.key) && reread()
     window.addEventListener('storage', onStorage)
-    const stopWatching = watchReturns(window, document, reread)
+    // a return may come with another time zone, so tomorrow is worked out again
+    const stopWatching = watchReturns(window, document, () => {
+      reread()
+      untilTomorrow()
+    })
     return () => {
       clearTimeout(timer)
       window.removeEventListener('storage', onStorage)
@@ -81,7 +96,7 @@ const useClosedNotices = username => {
   const close = notice => {
     // one day for reading, remembering and writing, in case midnight falls in between
     const now = new Date()
-    const keys = [...withClosedInTab(readClosed(username, now), inTab.current, now.toDateString()), getNoticeKey(notice)]
+    const keys = [...withClosedInTab(readClosed(username, now), inTab.current, now.toDateString()), getNoticeFingerprint(notice)]
     inTab.current = {day: now.toDateString(), keys}
     writeClosed(username, keys, now)
     setClosed(keys)

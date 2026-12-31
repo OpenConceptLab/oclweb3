@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
-  watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getClosedKeys, getTimeUntilTomorrow, withClosedInTab, getStripParts,
+  watchReturns, createResourceNoticeLookup, getNoticeFingerprint, withoutClosed, getClosedKeys, getTimeUntilTomorrow, withClosedInTab, getStripParts,
   isCacheFresh, getNoticesLocking,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
@@ -123,11 +123,19 @@ test('a closed notice stays closed while it says the same', () => {
   const temporary = normalizeNotice({...NOTICE, dismissible: true})
   const other = normalizeNotice({...NOTICE, title: 'Another example', dismissible: true})
   assert.deepEqual(withoutClosed([temporary, other], []), [temporary, other])
-  assert.deepEqual(withoutClosed([temporary, other], [getNoticeKey(temporary)]), [other])
+  assert.deepEqual(withoutClosed([temporary, other], [getNoticeFingerprint(temporary)]), [other])
   // the same answer, read back from the session's cache
-  assert.deepEqual(withoutClosed(JSON.parse(JSON.stringify([temporary])), [getNoticeKey(temporary)]), [])
+  assert.deepEqual(withoutClosed(JSON.parse(JSON.stringify([temporary])), [getNoticeFingerprint(temporary)]), [])
   const changed = normalizeNotice({...NOTICE, meter: {label: 'More'}, dismissible: true})
-  assert.deepEqual(withoutClosed([changed], [getNoticeKey(temporary)]), [changed])
+  assert.deepEqual(withoutClosed([changed], [getNoticeFingerprint(temporary)]), [changed])
+})
+
+test('what storage keeps of a closed notice says none of its words', () => {
+  const notice = normalizeNotice({...NOTICE, title: 'Your private repository “Lab Orders” becomes read-only', dismissible: true})
+  const fingerprint = getNoticeFingerprint(notice)
+  assert.match(fingerprint, /^[0-9a-z]{1,11}$/)
+  assert.equal(getNoticeFingerprint(JSON.parse(JSON.stringify(notice))), fingerprint)
+  assert.notEqual(getNoticeFingerprint({...notice, title: 'Your private repository “Lab Order” becomes read-only'}), fingerprint)
 })
 
 test('locks keep only oclapi2 write actions, once each', () => {
