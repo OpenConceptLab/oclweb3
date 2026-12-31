@@ -37,33 +37,28 @@ const AccountNotices = () => {
     setAlert({message: t('notice.hidden_until_tomorrow'), severity: 'info', duration: 4000})
   }
 
-  // keyed by what it says, so a closed strip's button doesn't carry over to the next one
-  const strip = notice => (
+  const strips = (showAll ? notices : notices.slice(0, 1)).map(notice => (
     <LimitNotice key={getNoticeKey(notice)} size='strip' notice={notice} onDismiss={() => onDismiss(notice)} sx={{pl: {xs: 2, sm: 3}}} />
-  )
+  ))
+  // after the first, so it stays put and what it opens comes next; in the same keyed list, so a strip that moves up keeps
+  // its elements, and keyboard focus with them
+  if(others > 0)
+    strips.splice(1, 0, (
+      <Box key='others' sx={{backgroundColor: 'primary.95', borderBottom: '1px solid', borderColor: 'primary.80', pl: {xs: 2, sm: 3}}}>
+        <Button
+          variant='text'
+          size='small'
+          aria-expanded={showAll}
+          onClick={() => setShowAll(!showAll)}
+          endIcon={showAll ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+          sx={{textTransform: 'none', ml: '25px', px: 1, py: 0, fontSize: '12.5px', '.MuiButton-endIcon': {ml: 0.25}}}
+        >
+          {t('notice.more', {count: others})}
+        </Button>
+      </Box>
+    ))
 
-  // the line stays after the first, so what it opens comes next
-  return (
-    <Box ref={ref} sx={{maxHeight: '40vh', overflowY: 'auto'}}>
-      {strip(notices[0])}
-      {
-        others > 0 &&
-          <Box sx={{backgroundColor: 'primary.95', borderBottom: '1px solid', borderColor: 'primary.80', pl: {xs: 2, sm: 3}}}>
-            <Button
-              variant='text'
-              size='small'
-              aria-expanded={showAll}
-              onClick={() => setShowAll(!showAll)}
-              endIcon={showAll ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-              sx={{textTransform: 'none', ml: '25px', px: 1, py: 0, fontSize: '12.5px', '.MuiButton-endIcon': {ml: 0.25}}}
-            >
-              {t('notice.more', {count: others})}
-            </Button>
-          </Box>
-      }
-      {showAll && notices.slice(1).map(strip)}
-    </Box>
-  )
+  return <Box ref={ref} sx={{maxHeight: '40vh', overflowY: 'auto'}}>{strips}</Box>
 }
 
 export default AccountNotices
