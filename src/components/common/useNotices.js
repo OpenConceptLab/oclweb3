@@ -67,6 +67,9 @@ const useClosedNotices = username => {
     inTab.current = null
     const reread = () => {
       const now = new Date()
+      // what this tab closed on another day stays put away, even if a clock or time zone goes back to it
+      if(inTab.current?.day !== now.toDateString())
+        inTab.current = null
       setClosed(withClosedInTab(readClosed(username, now), inTab.current, now.toDateString()))
     }
     reread()

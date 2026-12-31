@@ -281,8 +281,8 @@ const NoticeStrip = ({ notice, detail, onDismiss, sx }) => {
         </Box>
         {
           Boolean(action || help) &&
-            // the link stays beside the button, and wraps within its own room when a language's words are long
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0, maxWidth: '100%'}}>
+            // the link stays beside the button while there's room, and goes under it in a narrow panel
+            <Box sx={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.75, maxWidth: '100%', '& > *': {maxWidth: '100%'}}}>
               {action && <ActionButton action={action} size='strip' />}
               {help && <HelpLink help={help} size='strip' />}
             </Box>
