@@ -112,7 +112,8 @@ const ActionButton = ({ action, size }) => {
         textTransform: 'none',
         borderRadius: '100px',
         flexShrink: 0,
-        whiteSpace: 'nowrap',
+        // on a strip, a label too long for a narrow panel wraps within the button
+        whiteSpace: size === 'strip' ? 'normal' : 'nowrap',
         boxShadow: 'none',
         ...(size === 'dialog' ? {px: 2.5, fontSize: '14px'} : {px: 1.5, py: size === 'strip' ? '1px' : '3px', fontSize: '13px'}),
         ...(variant === 'outlined' ? {backgroundColor: 'rgba(255, 255, 255, 0.7)'} : {}),
