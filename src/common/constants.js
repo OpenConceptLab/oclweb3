@@ -68,6 +68,7 @@ export const AUTH_GROUPS = [
 ];
 export const ROUTE_ID_PATTERN = "[a-zA-Z0-9\-\.\_\@]+";
 export const ID_REGEX = /^[a-zA-Z0-9._@-]+$/
+export const ID_INPUT_PATTERN = "[a-zA-Z0-9\\-._@]+"
 export const NUM_REGEX = /[0-9.]+/
 export const TABLE_LAYOUT_ID = 'table';
 export const LIST_LAYOUT_ID = 'list';
@@ -76,28 +77,6 @@ export const OPENMRS_URL = 'https://openmrs.openconceptlab.org';
 export const DEFAULT_FHIR_SERVER_FOR_LOCAL_ID = 6;
 export const FHIR_OPERATIONS = ['$validate-code', '$lookup'];
 export const UUID_LENGTH = 8+4+4+4+12+4; // last 4 is for 4 hyphens
-
-export const CASCADE_OPTIONS = {
-  method: [
-    {id: 'sourcetoconcepts', name: 'Mappings & Target Concepts'},
-    {id: 'sourcemappings', name: 'Mappings'},
-  ],
-  view: ['flat', 'hierarchy']
-}
-export const DEFAULT_CASCADE_PARAMS = {
-  method: 'sourcetoconcepts',
-  mapTypes: '',
-  excludeMapTypes: '',
-  returnMapTypes: '*',
-  cascadeHierarchy: true,
-  cascadeMappings: true,
-  includeRetired: false,
-  cascadeLevels: '*',
-  reverse: false,
-  view: 'flat',
-  omitIfExistsIn: '',
-  equivalencyMapType: '',
-}
 
 export const ALL = '*';
 export const URL_REGISTRY_DOC_LINK = 'https://docs.openconceptlab.org/en/latest/oclapi/apireference/urlregistry.html'

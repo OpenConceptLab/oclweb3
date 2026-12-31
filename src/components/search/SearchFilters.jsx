@@ -23,6 +23,9 @@ import Checkbox from '@mui/material/Checkbox';
 import CircularProgress from '@mui/material/CircularProgress';
 import { URIToParentParams, currentUserHasAccess, toCamelCase } from '../../common/utils'
 import { FACET_ORDER, EXCLUDE_FILTER_KEY } from './ResultConstants';
+import { VERIFIED_FACET, getVerifiedFacetValues } from './verifiedResults';
+import VerifiedIcon from '@mui/icons-material/GppGoodOutlined';
+import { VERIFIED_COLORS } from '../repos/verifiedColors';
 import { LockMark, useNoticeLocks } from '../common/NoticeLocks';
 
 // retiredControl: {checked, defaultChecked, count} for the Retired group's "Include retired" choice
@@ -58,7 +61,9 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
       blacklisted = [...blacklisted, 'concept', 'conceptOwner', 'conceptOwnerType', 'conceptSource', 'expansion']
   }
 
-  let uiFilters = omit(omitBy(filters, isEmpty), blacklisted)
+  // Verified is rendered above every other group, so it stays out of the ordering and grouping below
+  const verifiedValues = getVerifiedFacetValues(filters?.[VERIFIED_FACET])
+  let uiFilters = omit(omitBy(filters, isEmpty), [...blacklisted, VERIFIED_FACET])
   if(isSourceChild)
     uiFilters = omit(uiFilters, ['expansion'])
   if(isObject(kwargs) && !kwargs.collection && isSourceChild && !isEmpty(uiFilters) && !isEmpty(uiFilters.collection)){
@@ -103,7 +108,9 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
   }
   const formattedName = (field, name) => {
     let label;
-    if(includes(['locale', 'version', 'source_version', 'nameTypes', 'expansion'], field))
+    if(field === VERIFIED_FACET)
+      label = t('repo.verification.verified')
+    else if(includes(['locale', 'version', 'source_version', 'nameTypes', 'expansion'], field))
       label = name
     else if(includes(['owner', 'source', 'collection', 'collection_membership'], field))
       label = name.replaceAll('_', '-').toUpperCase()
@@ -126,6 +133,8 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
   }
 
   const formattedListSubheader = field => {
+    if(field === VERIFIED_FACET)
+      return t('search.verification')
     if(isConcept) {
       let prop = find(propertyDefinition, def => [field, snakeCase(field), field.replace('properties__', '')].includes(def.code) && def.display)
       if(prop?.code)
@@ -335,6 +344,10 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
                     id={labelId}
                     primary={
                       <span style={{display: 'flex', alignItems: 'center'}}>
+                        {
+                          field === VERIFIED_FACET &&
+                            <VerifiedIcon sx={{fontSize: '1rem', color: VERIFIED_COLORS.main, mr: '4px'}} />
+                        }
                         {formattedName(field, value[0])}
                         {
                           get(filterDefinitions, value[0])?.tooltip &&
@@ -388,7 +401,7 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
   const isFixedConceptField = field => isConcept && ['conceptClass', 'datatype'].includes(field)
   const canUpdateDefaultFilters = nested && onSaveAsDefaultFilters && currentUserHasAccess()
   const topBarHeight = shouldShowActionBar ? 36 : 0
-  let totalFilters = {...propertyFacets, ...uiFilters}
+  let totalFilters = {...(verifiedValues.length ? {[VERIFIED_FACET]: verifiedValues} : {}), ...propertyFacets, ...uiFilters}
 
   return (
     <div className='col-xs-12 padding-0'>
@@ -467,6 +480,12 @@ const SearchFilters = ({filters, resource, onChange, kwargs, bgColor, appliedFil
             <div className='col-xs-12' style={{textAlign: 'center', padding: '16px'}}>
               <CircularProgress />
             </div>
+        }
+        {
+          verifiedValues.length > 0 &&
+            <List dense sx={{width: '100%', position: 'relative', padding: 0, display: 'inline-block'}}>
+              {getFilterList(verifiedValues, VERIFIED_FACET)}
+            </List>
         }
         {
           !isEmpty(propertyFacets) &&

@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useHistory } from 'react-router-dom'
 import Paper from '@mui/material/Paper'
-import { getCurrentUser } from '../../common/utils'
+import { getCurrentUser, refreshCurrentUserCache } from '../../common/utils'
 import usePins from '../../hooks/usePins'
 import { COLORS } from '../../common/colors'
 import APIService from '../../services/APIService'
@@ -15,6 +15,7 @@ import UserSummary from './UserSummary'
 import UserProfile from './UserProfile'
 import useProfileTabs from '../../hooks/useProfileTabs'
 import ProfileTabContent from '../common/ProfileTabContent'
+import { isOnePathPart, isOwnUser } from '../../common/ownAnswer';
 
 
 const UserHome = () => {
@@ -59,12 +60,21 @@ const UserHome = () => {
       setStatus(200)
       setUser(getCurrentUser())
       fetchEvents(reset)
+      refreshCurrentUserCache(response => {
+        if(mounted.current && response?.data?.username === params.user)
+          setUser(response.data)
+      })
     } else {
+      if(!isOnePathPart(params.user)) {
+        setStatus(404)
+        return
+      }
       APIService.users(params.user).get(null, null, {includeSubscribedOrgs: true, includeFollowing: true}, true).then(response => {
         const newStatus = response?.status || response?.response?.status
         const data = response?.data || response?.response?.data || {}
-        setStatus(newStatus)
-        if(newStatus === 200) {
+        const isOwn = newStatus === 200 && isOwnUser(params.user, data)
+        setStatus(newStatus === 200 && !isOwn ? 404 : newStatus)
+        if(isOwn) {
           setUser(data)
           fetchEvents(reset)
         }

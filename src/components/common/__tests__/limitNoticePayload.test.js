@@ -5,7 +5,7 @@ const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
   watchReturns, createResourceNoticeLookup, getNoticeKey, withoutClosed, getClosedKeys, getTimeUntilTomorrow, withClosedInTab, getStripParts,
-  isCacheFresh,
+  isCacheFresh, getNoticesLocking,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
 
@@ -131,7 +131,7 @@ test('a closed notice stays closed while it says the same', () => {
 })
 
 test('locks keep only oclapi2 write actions, once each', () => {
-  assert.deepEqual(WRITE_ACTIONS, ['edit', 'publish', 'delete', 'make_private'])
+  assert.deepEqual(WRITE_ACTIONS, ['edit', 'publish', 'delete', 'make_private', 'set_banner'])
   assert.deepEqual(normalizeNotice({...NOTICE, locks: ['edit', 'edit', 'export', 'delete']}).locks, ['edit', 'delete'])
   assert.equal(normalizeNotice({...NOTICE, locks: 'edit'}).locks, undefined)
 })
@@ -228,6 +228,8 @@ test('an entry point is locked only when every action it can take is locked', ()
   assert.equal(isEntryPointLocked(['delete'], 'cloneToSource'), false)
   // converting references is an edit (its preview isn't asked about, so it has no entry)
   assert.equal(isEntryPointLocked(['edit'], 'convertReferences'), true)
+  assert.equal(isEntryPointLocked(['set_banner'], 'uploadOrgBanner'), true)
+  assert.equal(isEntryPointLocked(['edit'], 'uploadOrgBanner'), false)
   Object.values(ENTRY_POINT_ACTIONS).forEach(actions => actions.forEach(action => assert.ok(WRITE_ACTIONS.includes(action), action)))
 })
 
@@ -236,6 +238,17 @@ test('the repository edit form can still publish; the version form only edits', 
   assert.equal(isEntryPointLocked(['edit', 'publish'], 'editRepo'), false)
   assert.equal(isEntryPointLocked(['edit'], 'editVersion'), true)
   assert.equal(isEntryPointLocked(['publish', 'make_private'], 'editVersion'), false)
+})
+
+test('a form shows the notices that lock any of its actions, even when it stays open', () => {
+  const readOnly = {title: 'Read only', locks: ['edit', 'delete']}
+  const banner = {title: 'Banner', locks: ['set_banner']}
+  const plain = {title: 'Plain'}
+  assert.deepEqual(getNoticesLocking([readOnly, banner, plain], 'editRepo'), [readOnly])
+  assert.equal(isEntryPointLocked(getLocks([readOnly]), 'editRepo'), false)
+  assert.deepEqual(getNoticesLocking([banner, plain], 'editRepo'), [])
+  assert.deepEqual(getNoticesLocking([readOnly], 'unknownEntryPoint'), [])
+  assert.deepEqual(getNoticesLocking(undefined, 'editRepo'), [])
 })
 
 test('version writes follow the version shown; everything else follows HEAD', () => {

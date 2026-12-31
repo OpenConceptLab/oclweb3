@@ -13,6 +13,7 @@ import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import { map, get, keys, flatten, uniq, isBoolean } from 'lodash'
 import Link from '../common/Link'
+import AttributeValue from './AttributeValue'
 import { formatWebsiteLink, formatDate, formatDateTime } from '../../common/utils'
 
 const EntityAttributesDialog = ({ entity, fields, open, onClose }) => {
@@ -30,8 +31,6 @@ const EntityAttributesDialog = ({ entity, fields, open, onClose }) => {
         return formatWebsiteLink(value)
       if(info.type === 'user')
         return <Link sx={{fontSize: '14px', justifyContent: 'flex-start'}} label={value} href={`/users/${value}/`} />
-      if(info.type === 'json')
-        return <pre style={{margin: 0}}>{JSON.stringify(value, undefined, 2)}</pre>
       if(info.type === 'locales-list') {
         return map(value, (val, index) => {
           return (
@@ -83,7 +82,7 @@ const EntityAttributesDialog = ({ entity, fields, open, onClose }) => {
         }
       }
     }
-    return value
+    return <AttributeValue value={value} />
   }
   return (
     <Dialog

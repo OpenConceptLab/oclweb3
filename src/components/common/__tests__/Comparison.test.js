@@ -21,9 +21,12 @@ globalThis.document = {baseURI: 'https://app.example.org/concepts/compare'}
 globalThis.localStorage = {getItem: () => null, token: 'a-token'}
 
 const sent = []
+let refused
 axios.defaults.adapter = config => {
   const url = axios.getUri({...config, params: undefined})
   sent.push(url)
+  if(refused && !config.headers.Authorization)
+    return Promise.reject(Object.assign(new Error(`Request failed with status code ${refused}`), {response: {status: refused, data: {}}}))
   return Promise.resolve({status: 200, data: {id: 'a', url}, headers: {}, config})
 }
 
@@ -61,6 +64,21 @@ Object.entries(PAGES).forEach(([page, [message, path]]) => {
     assert.deepEqual([state.notFound, state.isLoadingLHS, state.isLoadingRHS], [false, false, false])
     assert.deepEqual(sent, [`https://api.example.org${encodeURI(path)}`, `https://api.example.org${encodeURI(path)}`])
   })
+})
+
+test('a visitor is offered to sign in for a side that needs an account, and told when there is none', async () => {
+  const { token } = localStorage
+  delete localStorage.token
+  try {
+    for(const [page, [message, path]] of Object.entries(PAGES))
+      for(const [status, says] of [[401, 'errors.401'], [403, message], [404, message]]) {
+        refused = status
+        assert.match((await open(page, `?lhs=${path}&rhs=${path}`)).html, new RegExp(says), `${page} ${status}`)
+      }
+  } finally {
+    refused = undefined
+    localStorage.token = token
+  }
 })
 
 const start = search => {

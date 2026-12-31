@@ -25,15 +25,12 @@ export const getViewURL = (change, section, resource, baseURL1, baseURL2) => {
 
 // Nothing to compare when a shared ID has no older revision: its ID alone names members of other sources too
 export const getCompareURL = (change, resource, baseURL1, baseURL2) => {
-  if(change.source) {
-    if(!change.version_url || !change.prev_version_url)
-      return undefined
-    const lhs = getRevisionURL(change, change.prev_version_url, resource, baseURL1)
-    const rhs = getRevisionURL(change, change.version_url, resource, baseURL2)
-    return `/concepts/compare?lhs=${encodeURIComponent(lhs)}&rhs=${encodeURIComponent(rhs)}`
-  }
-  const path = `${resource}/${change.id}/`
-  return `/concepts/compare?lhs=${baseURL1}${path}&rhs=${baseURL2}${path}`
+  if(change.source && (!change.version_url || !change.prev_version_url))
+    return undefined
+  const [lhs, rhs] = change.source ?
+    [getRevisionURL(change, change.prev_version_url, resource, baseURL1), getRevisionURL(change, change.version_url, resource, baseURL2)] :
+    [baseURL1, baseURL2].map(baseURL => `${baseURL}${resource}/${change.id}/`)
+  return `/${resource}/compare?lhs=${encodeURIComponent(lhs)}&rhs=${encodeURIComponent(rhs)}`
 }
 
 export const getSourceLabel = change => {

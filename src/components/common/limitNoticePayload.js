@@ -11,7 +11,7 @@ const TEXT_FIELDS = ['title', 'scope', 'reset', 'restricted', 'still_works', 'ma
 
 // The write actions oclapi2 asks its capability policy about (core/capabilities/constants.py WRITE_ACTION_*), which a
 // resource notice's `locks` may name
-export const WRITE_ACTIONS = ['edit', 'publish', 'delete', 'make_private']
+export const WRITE_ACTIONS = ['edit', 'publish', 'delete', 'make_private', 'set_banner']
 
 const text = value => (typeof value === 'string' && value.trim()) ? value : null
 
@@ -181,6 +181,8 @@ export const ENTRY_POINT_ACTIONS = {
   retireMapping: ['edit'],
   createSimilar: ['edit'],
   manageMappings: ['edit'],
+  // an organization's banner: adding or replacing it. Removing it isn't asked about, so it stays open.
+  uploadOrgBanner: ['set_banner'],
 }
 
 // The entry points that write to the version a page shows (a version page's own version, or HEAD on HEAD's page). The
@@ -191,6 +193,11 @@ export const writesShownVersion = entryPoint => SHOWN_VERSION_ENTRY_POINTS.inclu
 export const isEntryPointLocked = (locks, entryPoint) => {
   const actions = ENTRY_POINT_ACTIONS[entryPoint]
   return Boolean(actions && locks?.length) && actions.every(action => locks.includes(action))
+}
+
+export const getNoticesLocking = (notices, entryPoint) => {
+  const actions = ENTRY_POINT_ACTIONS[entryPoint] || []
+  return (notices || []).filter(notice => notice?.locks?.some(action => actions.includes(action)))
 }
 
 // A resource's notices lookup (useResourceNoticeLookup) from what it has stored: the notices of the resource asked

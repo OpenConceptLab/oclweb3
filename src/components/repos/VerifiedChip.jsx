@@ -16,7 +16,6 @@ const SIZES = {
 };
 
 // Sits next to a verified version's name and opens the Verification section of that version's About tab.
-// Its shield icon is its own: VerifiedOutlined means "released".
 // `onNavigate` runs when the chip is followed, for a parent (the version picker) that has to close first.
 const VerifiedChip = ({ version, size = 'small', sx, onNavigate }) => {
   const { t } = useTranslation();

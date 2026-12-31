@@ -30,6 +30,12 @@ const Flag = ({ title, Icon, sx }) => (
   </Tooltip>
 );
 
+// What the lock on a repo version does is in its tooltip
+export const RepoVersionLock = ({ lock }) => {
+  const { t } = useTranslation();
+  return <Flag title={t(LOCK_TOOLTIPS[lock])} Icon={LockIcon} sx={{ width: 12, height: 12 }} />;
+};
+
 // An expansion's repo versions as small chips: explicit first, then evaluated, locked ones first in each
 const RepoVersionChips = ({ expansion }) => {
   const { t } = useTranslation();
@@ -48,7 +54,7 @@ const RepoVersionChips = ({ expansion }) => {
           </Stack>
           <Badge
             anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-            badgeContent={item.lock && <Flag title={t(LOCK_TOOLTIPS[item.lock])} Icon={LockIcon} sx={{ width: 12, height: 12 }} />}
+            badgeContent={item.lock && <RepoVersionLock lock={item.lock} />}
             sx={{ minWidth: 0, maxWidth: '100%', '& .MuiBadge-badge': LOCK_BADGE_SX }}
           >
             <RepoChip repo={item.version} size="small" hideType sx={{ maxWidth: '100%', minWidth: 0 }} />

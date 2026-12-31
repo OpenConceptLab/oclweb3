@@ -40,7 +40,7 @@ const MappingsComparison = () => {
       return APIService
         .new()
         .overrideURL(encodeURI(uri))
-        .get()
+        .get(null, null, null, true)
         .then(response => {
           if(get(response, 'status') === 200) {
             const newState = {...state}
@@ -57,7 +57,7 @@ const MappingsComparison = () => {
             return newState
           }
           if(onNotFound)
-            onNotFound()
+            onNotFound(get(response, 'response.status'))
         })
     }
   }

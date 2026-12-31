@@ -4,6 +4,7 @@ import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
 import Collapse from '@mui/material/Collapse'
 import FormControl from '@mui/material/FormControl'
+import FormHelperText from '@mui/material/FormHelperText'
 import InputLabel from '@mui/material/InputLabel'
 import Select from '@mui/material/Select'
 import MenuItem from '@mui/material/MenuItem'
@@ -14,22 +15,55 @@ import Tooltip from '@mui/material/Tooltip'
 import IconButton from '@mui/material/IconButton'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
 import CodeIcon from '@mui/icons-material/CodeOutlined'
-import { PRESETS, DEFAULT_CUSTOM_PARAMS, getCascadeRequest } from './cascadeRequest'
+import { PRESETS, DEFAULT_CUSTOM_PARAMS, CASCADE_METHODS, getCascadeRequest, getTransform, getPresetHelpKey, getCascadeMethodLabel, getCascadeParamLabel } from './cascadeRequest'
+
+export const CascadePresetSelect = ({ value, onChange, pinned = false }) => {
+  const { t } = useTranslation()
+  const helpId = React.useId()
+  const helpKey = getPresetHelpKey(value, pinned)
+
+  return (
+    <React.Fragment>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <FormControl size="small" sx={{ minWidth: 220 }}>
+          <InputLabel>{t('reference.cascade')}</InputLabel>
+          <Select
+            value={value}
+            label={t('reference.cascade')}
+            aria-describedby={helpKey ? helpId : undefined}
+            onChange={e => onChange(e.target.value)}
+          >
+            {PRESETS.map(preset => (
+              <MenuItem key={preset.id} value={preset.id}>{t(preset.labelKey)}</MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      </Box>
+      {helpKey && <FormHelperText id={helpId} sx={{ mx: 1.75 }}>{t(helpKey)}</FormHelperText>}
+    </React.Fragment>
+  )
+}
 
 // onChange gets {cascade, queryParams}: the request body's cascade and the query params to send
-const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefault = false }) => {
+const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefault = false, pinned = false }) => {
   const { t } = useTranslation()
   const [selectedPresetId, setSelectedPresetId] = React.useState('none')
-  const [transform, setTransform] = React.useState(false)
+  const [transformChoice, setTransformChoice] = React.useState(null)
   const [customParams, setCustomParams] = React.useState(DEFAULT_CUSTOM_PARAMS)
   const [showPreview, setShowPreview] = React.useState(showPreviewDefault)
   const [showAdvanced, setShowAdvanced] = React.useState(false)
 
+  const transform = getTransform(transformChoice, selectedPresetId, pinned)
   const request = getCascadeRequest(selectedPresetId, customParams, transform)
 
   React.useEffect(() => {
     if (onChange) onChange(request)
   }, [onChange, selectedPresetId, customParams, transform])
+
+  const handlePresetChange = presetId => {
+    setSelectedPresetId(presetId)
+    setTransformChoice(null)
+  }
 
   const handleCustomParamChange = field => event => {
     setCustomParams(prev => ({ ...prev, [field]: event.target.value }))
@@ -43,20 +77,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <FormControl size="small" sx={{ minWidth: 220 }}>
-          <InputLabel>Cascade</InputLabel>
-          <Select
-            value={selectedPresetId}
-            label="Cascade"
-            onChange={e => setSelectedPresetId(e.target.value)}
-          >
-            {PRESETS.map(preset => (
-              <MenuItem key={preset.id} value={preset.id}>{t(preset.labelKey)}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      </Box>
+      <CascadePresetSelect value={selectedPresetId} onChange={handlePresetChange} pinned={pinned} />
 
       {/* Custom params form */}
       <Collapse in={selectedPresetId === 'custom'} unmountOnExit>
@@ -72,20 +93,21 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
           }}
         >
           <FormControl size="small" fullWidth>
-            <InputLabel>Method</InputLabel>
+            <InputLabel>{t('reference.method')}</InputLabel>
             <Select
               value={customParams.method}
-              label="Method"
+              label={t('reference.method')}
               onChange={handleCustomParamChange('method')}
             >
-              <MenuItem value="sourcetoconcepts">sourcetoconcepts — traverse to target concepts</MenuItem>
-              <MenuItem value="sourcemappings">sourcemappings — mappings only</MenuItem>
+              {CASCADE_METHODS.map(method => (
+                <MenuItem key={method} value={method}>{getCascadeMethodLabel(method, t)}</MenuItem>
+              ))}
             </Select>
           </FormControl>
 
           <TextField
             size="small"
-            label="Map Types"
+            label={getCascadeParamLabel('map_types', t)}
             placeholder="e.g. Q-AND-A,CONCEPT-SET"
             value={customParams.map_types}
             onChange={handleCustomParamChange('map_types')}
@@ -95,7 +117,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
 
           <TextField
             size="small"
-            label="Exclude Map Types"
+            label={getCascadeParamLabel('exclude_map_types', t)}
             placeholder="e.g. SAME-AS"
             value={customParams.exclude_map_types}
             onChange={handleCustomParamChange('exclude_map_types')}
@@ -105,7 +127,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
 
           <TextField
             size="small"
-            label="Cascade Levels"
+            label={getCascadeParamLabel('cascade_levels', t)}
             placeholder="* or a number"
             value={customParams.cascade_levels}
             onChange={handleCustomParamChange('cascade_levels')}
@@ -115,7 +137,7 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
 
           <TextField
             size="small"
-            label="Return Map Types"
+            label={getCascadeParamLabel('return_map_types', t)}
             placeholder="* or specific types"
             value={customParams.return_map_types}
             onChange={handleCustomParamChange('return_map_types')}
@@ -145,10 +167,10 @@ const CascadeSelector = ({ onChange, conceptUrl, collectionUrl, showPreviewDefau
                 <Checkbox
                   size="small"
                   checked={transform}
-                  onChange={e => setTransform(e.target.checked)}
+                  onChange={e => setTransformChoice({ pinned, value: e.target.checked })}
                 />
               }
-              label="Transform"
+              label={t('reference.transform')}
               sx={{ mr: 0, '& .MuiFormControlLabel-label': { fontSize: '0.875rem' } }}
             />
             <Tooltip

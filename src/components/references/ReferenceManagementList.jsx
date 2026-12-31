@@ -1,9 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next'
-import { Menu, ListItem, ListItemButton, ListItemText, ListItemIcon, Divider, Tooltip} from '@mui/material'
+import { Menu, ListItemText, ListItemIcon, Divider, Tooltip} from '@mui/material'
 import CopyIcon from '@mui/icons-material/ContentCopy';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
-import { LockMark } from '../common/NoticeLocks';
+import ActionMenuItem from '../common/ActionMenuItem';
+import { LockMark, LOCKABLE_LIST } from '../common/NoticeLocks';
 
 const ReferenceManagementList = ({ anchorEl, open, onClose, id, onClick, canDelete=true, deleteLocked=false, deleteDisabledReason='' }) => {
   const { t } = useTranslation()
@@ -15,41 +16,35 @@ const ReferenceManagementList = ({ anchorEl, open, onClose, id, onClick, canDele
       slotProps={{
         list: {
           'aria-labelledby': id,
-          role: 'listbox',
+          ...LOCKABLE_LIST,
         },
       }}
       sx={{'.MuiMenu-list': {padding: 0, minWidth: '200px'}}}
     >
-      <ListItem disablePadding>
-        <ListItemButton id='copyExpression' onClick={() => onClick('copyExpression')} sx={{padding: '8px 12px'}}>
-          <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
-            <CopyIcon />
-          </ListItemIcon>
-          <ListItemText primary={t('reference.copy_expression')} />
-        </ListItemButton>
-      </ListItem>
-      <ListItem disablePadding>
-        <ListItemButton id='copyExpression' onClick={() => onClick('copyURL')} sx={{padding: '8px 12px'}}>
-          <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
-            <CopyIcon />
-          </ListItemIcon>
-          <ListItemText primary={t('reference.copy_url')} />
-        </ListItemButton>
-      </ListItem>
+      <ActionMenuItem id='copyExpression' onClick={() => onClick('copyExpression')} sx={{padding: '8px 12px'}}>
+        <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
+          <CopyIcon />
+        </ListItemIcon>
+        <ListItemText primary={t('reference.copy_expression')} />
+      </ActionMenuItem>
+      <ActionMenuItem id='copyExpression' onClick={() => onClick('copyURL')} sx={{padding: '8px 12px'}}>
+        <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
+          <CopyIcon />
+        </ListItemIcon>
+        <ListItemText primary={t('reference.copy_url')} />
+      </ActionMenuItem>
       <Divider />
-      <ListItem disablePadding>
-        <Tooltip title={deleteDisabledReason}>
-          <span style={{width: '100%'}}>
-            <ListItemButton disabled={!canDelete} id='delete' onClick={() => onClick('delete')} sx={{padding: '8px 12px', color: 'error.main'}}>
-              <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px', color: 'error.main'}}>
-                <DeleteForeverIcon />
-              </ListItemIcon>
-              <ListItemText primary={t('common.delete_label')} />
-              {deleteLocked && <LockMark />}
-            </ListItemButton>
-          </span>
-        </Tooltip>
-      </ListItem>
+      <Tooltip title={deleteDisabledReason}>
+        <span style={{display: 'block'}}>
+          <ActionMenuItem disabled={!canDelete} aria-description={deleteDisabledReason || undefined} id='delete' onClick={() => onClick('delete')} sx={{padding: '8px 12px', color: 'error.main'}}>
+            <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px', color: 'error.main'}}>
+              <DeleteForeverIcon />
+            </ListItemIcon>
+            <ListItemText primary={t('common.delete_label')} />
+            {deleteLocked && <LockMark />}
+          </ActionMenuItem>
+        </span>
+      </Tooltip>
     </Menu>
   )
 }
