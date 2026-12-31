@@ -138,7 +138,7 @@ const HelpLink = ({ help, size }) => (
 )
 
 const Actions = ({ notice, size }) => {
-  if(!notice.actions?.length && !notice.help)
+  if(!notice.actions && !notice.help)
     return null
   const buttons = orderActions(notice.actions, size).map((action, index) => <ActionButton key={index} action={action} size={size} />)
   const help = notice.help ? <HelpLink help={notice.help} size={size} /> : null

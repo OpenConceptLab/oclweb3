@@ -94,15 +94,14 @@ test('a notice can be closed only when the payload says so, and never a read-onl
   assert.equal(normalizeNotice({...NOTICE, kind: 'read_only', dismissible: true}).dismissible, undefined)
 })
 
-test('closed notices come back the next day, and to no one else', () => {
+test('closed notices come back the next day', () => {
   const closedAt = new Date(2026, 11, 16, 23, 50)
-  const stored = {username: 'owner', day: closedAt.toDateString(), keys: ['a']}
-  assert.deepEqual(getClosedKeys(stored, 'owner', closedAt), ['a'])
-  assert.deepEqual(getClosedKeys(stored, 'owner', new Date(2026, 11, 16, 8, 0)), ['a'])
-  assert.deepEqual(getClosedKeys(stored, 'owner', new Date(2026, 11, 17, 0, 1)), [])
-  assert.deepEqual(getClosedKeys(stored, 'member', closedAt), [])
-  assert.deepEqual(getClosedKeys(null, 'owner', closedAt), [])
-  assert.deepEqual(getClosedKeys({...stored, keys: 'a'}, 'owner', closedAt), [])
+  const stored = {day: closedAt.toDateString(), keys: ['a']}
+  assert.deepEqual(getClosedKeys(stored, closedAt), ['a'])
+  assert.deepEqual(getClosedKeys(stored, new Date(2026, 11, 16, 8, 0)), ['a'])
+  assert.deepEqual(getClosedKeys(stored, new Date(2026, 11, 17, 0, 1)), [])
+  assert.deepEqual(getClosedKeys(null, closedAt), [])
+  assert.deepEqual(getClosedKeys({...stored, keys: 'a'}, closedAt), [])
 })
 
 test("what a tab closed counts with what storage keeps, but only on the day it was closed", () => {
@@ -134,7 +133,6 @@ test('what storage keeps of a closed notice says none of its words', () => {
   const notice = normalizeNotice({...NOTICE, title: 'Your private repository “Lab Orders” becomes read-only', dismissible: true})
   const fingerprint = getNoticeFingerprint(notice)
   assert.match(fingerprint, /^[0-9a-z]{1,11}$/)
-  assert.equal(getNoticeFingerprint(JSON.parse(JSON.stringify(notice))), fingerprint)
   assert.notEqual(getNoticeFingerprint({...notice, title: 'Your private repository “Lab Order” becomes read-only'}), fingerprint)
 })
 

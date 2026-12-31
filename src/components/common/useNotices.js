@@ -52,10 +52,10 @@ const forgetPastDays = now => safely(() => Object.keys(window.localStorage)
 const readClosed = (username, now = new Date()) => {
   forgetPastDays(now)
   return (username &&
-    safely(() => getClosedKeys(JSON.parse(window.localStorage.getItem(getClosedKey(username))), username, now))) || []
+    safely(() => getClosedKeys(JSON.parse(window.localStorage.getItem(getClosedKey(username))), now))) || []
 }
 const writeClosed = (username, keys, now) => safely(() => window.localStorage.setItem(
-  getClosedKey(username), JSON.stringify({username, day: now.toDateString(), keys})
+  getClosedKey(username), JSON.stringify({day: now.toDateString(), keys})
 ))
 
 // What `username` closed today, and a way to close another: in step with their other tabs and windows at once, and

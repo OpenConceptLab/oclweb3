@@ -55,7 +55,6 @@ import AddReferencesDialog from '../collections/AddReferencesDialog'
 import ExpansionDropDown from './ExpansionDropDown';
 import { getReleaseError, getReleaseWait } from './defaultExpansion';
 import LimitNotice, { refreshNotices, showRefusalNotice } from '../common/LimitNotice';
-import { getNoticeKey } from '../common/limitNoticePayload';
 import { NoticeLocksProvider, LockTooltip, useNoticeLocks } from '../common/NoticeLocks';
 import { refreshNoticesWhenTaskEnds, useResourceNotices } from '../common/useNotices';
 import usePublishedHeight from '../common/usePublishedHeight';
@@ -746,7 +745,7 @@ const RepoHome = () => {
         {
           resourceNotices.length > 0 &&
             <div ref={noticeRef} className='col-xs-12 padding-0' style={{borderRadius: '10px 10px 0 0', overflow: 'hidden'}}>
-              {resourceNotices.map(notice => <LimitNotice key={getNoticeKey(notice)} size='strip' notice={notice} />)}
+              {resourceNotices.map((notice, index) => <LimitNotice key={index} size='strip' notice={notice} />)}
             </div>
         }
         {

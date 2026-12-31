@@ -125,8 +125,8 @@ export const getNoticeFingerprint = notice => {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)
 }
 // Closing puts a notice away until the next day: what it says still holds then
-export const getClosedKeys = (stored, username, now) =>
-  (stored?.username === username && stored?.day === now.toDateString() && Array.isArray(stored.keys)) ? stored.keys : []
+export const getClosedKeys = (stored, now) =>
+  (stored?.day === now.toDateString() && Array.isArray(stored.keys)) ? stored.keys : []
 // How long until the next local day starts, when what was closed today shows again
 export const getTimeUntilTomorrow = now => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now
 // What storage keeps, with what this tab closed today in case storage couldn't keep it
