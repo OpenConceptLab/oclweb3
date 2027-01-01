@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { getURLWithoutFacetFilter, parseFiltersFromQuery } from '../facetFilterURL.js'
+import { getAppliedFacetFromQueryParam, getURLWithoutFacetFilter, parseFiltersFromQuery } from '../facetFilterURL.js'
 
 const PATH = '/orgs/CIEL/sources/CIEL/v2026-10-23/concepts/'
 const search = params => '?' + new URLSearchParams(params).toString()
@@ -31,26 +31,39 @@ test('nothing to change when the URL has no such filter', () => {
 })
 
 test('parseFiltersFromQuery returns false when no filters param is present', () => {
-  assert.equal(parseFiltersFromQuery('', v => v), false)
-  assert.equal(parseFiltersFromQuery('?q=malaria', v => v), false)
+  assert.equal(parseFiltersFromQuery(''), false)
+  assert.equal(parseFiltersFromQuery('?q=malaria'), false)
+  assert.equal(parseFiltersFromQuery(search({filters: ''})), false)
 })
 
 test('parseFiltersFromQuery parses valid JSON object filters', () => {
   const applied = parseFiltersFromQuery(
-    search({filters: JSON.stringify({conceptClass: 'Diagnosis'})}),
-    filters => ({...filters, applied: true})
+    search({filters: JSON.stringify({conceptClass: 'Diagnosis,Drug', locale: '!en'})})
   )
-  assert.deepEqual(applied, {conceptClass: 'Diagnosis', applied: true})
+  assert.deepEqual(applied, {
+    conceptClass: {Diagnosis: true, Drug: true},
+    locale: {__exclude__: true, en: true},
+  })
+  assert.deepEqual(parseFiltersFromQuery(search({filters: JSON.stringify({includeRetired: true})})), {
+    includeRetired: {true: true},
+  })
 })
 
 test('parseFiltersFromQuery returns {} instead of throwing on malformed or non-object filters', () => {
-  assert.deepEqual(parseFiltersFromQuery('?filters=%7B', v => v), {})
-  assert.deepEqual(parseFiltersFromQuery('?filters=not-json', v => v), {})
-  assert.deepEqual(parseFiltersFromQuery('?filters="text"', v => v), {})
-  assert.deepEqual(parseFiltersFromQuery('?filters=[1,2]', v => v), {})
-  assert.deepEqual(parseFiltersFromQuery('?filters=null', v => v), {})
-  assert.deepEqual(
-    parseFiltersFromQuery(search({filters: JSON.stringify({conceptClass: 123})}), () => { throw new TypeError('bad value') }),
-    {}
-  )
+  const badValues = ['{', 'not-json', '{"conceptClass":', '"text"', '[1,2]', 'null', '42', 'false', '{"conceptClass":123}']
+  for(const filters of badValues)
+    assert.deepEqual(parseFiltersFromQuery(search({filters})), {}, filters)
+})
+
+test('parseFiltersFromQuery ignores filters cut off in the middle of a percent escape', () => {
+  assert.deepEqual(parseFiltersFromQuery('?q=malaria&filters=%7B%22conceptClass%2'), {})
+  assert.deepEqual(parseFiltersFromQuery('?filters=%7B%22a%2'), {})
+})
+
+test('getAppliedFacetFromQueryParam converts filter values into applied facets', () => {
+  assert.deepEqual(getAppliedFacetFromQueryParam({conceptClass: 'Diagnosis,Drug', locale: '!en', includeRetired: false}), {
+    conceptClass: {Diagnosis: true, Drug: true},
+    locale: {__exclude__: true, en: true},
+    includeRetired: {false: true},
+  })
 })
