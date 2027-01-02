@@ -31,7 +31,7 @@ const SearchCoachMark = ({ account }) => {
   const [closed, setClosed] = React.useState(false)
   const close = () => {
     setClosed(true)
-    closeSearchCoachMark(localStorage, account.username)
+    closeSearchCoachMark(localStorage, account)
   }
   if(closed || !showsSearchCoachMark(localStorage, account))
     return null
@@ -48,8 +48,9 @@ const SearchCoachMark = ({ account }) => {
       }]}
       tooltipComponent={CoachMarkTooltip}
       locale={{close: t('common.close')}}
-      // A hint, not a dialog: the page stays in use and keeps its focus, and the header doesn't scroll
-      options={{skipBeacon: true, hideOverlay: true, disableFocusTrap: true, isFixed: true, skipScroll: true, arrowColor: WHITE, arrowBase: 16, arrowSize: 8, zIndex: 1250}}
+      // A hint, not a dialog: the page stays in use and keeps its focus, and the header doesn't scroll. It sits below
+      // the app's drawers (1202), the search box's among them: react-joyride draws it one above zIndex.
+      options={{skipBeacon: true, hideOverlay: true, disableFocusTrap: true, isFixed: true, skipScroll: true, arrowColor: WHITE, arrowBase: 16, arrowSize: 8, zIndex: 1200}}
       onEvent={data => data.type === EVENTS.TOUR_END && close()}
     />
   )

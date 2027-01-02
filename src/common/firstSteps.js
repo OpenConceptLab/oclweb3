@@ -10,19 +10,20 @@ export const isNewAccount = account => hasNoContent(account) && isEmptyList(acco
 // What an empty home feed is waiting for: 'orgs', 'following' or 'all'. Null when the feed has something to come from
 // and just has no updates, and for anyone who already has content.
 // The home page's coach mark on the search box shows a new account once: closing it, or following it, is remembered in
-// this browser for that account. Storage that can't be read or written only means it may show again.
-const searchCoachMarkKey = username => `ocl.search_coach_mark_closed.${username}`
-const hasClosedSearchCoachMark = (storage, username) => {
+// this browser for that account, by its uuid, which stays when a username changes. Storage that can't be read or
+// written only means it may show again.
+const searchCoachMarkKey = account => `ocl.search_coach_mark_closed.${account.uuid || account.username}`
+const hasClosedSearchCoachMark = (storage, account) => {
   try {
-    return Boolean(storage.getItem(searchCoachMarkKey(username)))
+    return Boolean(storage.getItem(searchCoachMarkKey(account)))
   } catch {
     return false
   }
 }
-export const showsSearchCoachMark = (storage, account) => isNewAccount(account) && !hasClosedSearchCoachMark(storage, account.username)
-export const closeSearchCoachMark = (storage, username) => {
+export const showsSearchCoachMark = (storage, account) => isNewAccount(account) && !hasClosedSearchCoachMark(storage, account)
+export const closeSearchCoachMark = (storage, account) => {
   try {
-    storage.setItem(searchCoachMarkKey(username), 'true')
+    storage.setItem(searchCoachMarkKey(account), 'true')
   } catch {
     // full or blocked: the coach mark still closes for this visit
   }

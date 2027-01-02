@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const { hasNoContent, isNewAccount, getEmptyFeedReason, showsSearchCoachMark, closeSearchCoachMark } = await import('../firstSteps.js')
 
-const newAccount = {username: 'demo', sources: 0, collections: 0, subscribed_orgs: [], following: []}
+const newAccount = {uuid: '17', username: 'demo', sources: 0, collections: 0, subscribed_orgs: [], following: []}
 const follower = {...newAccount, following: [{id: 1}]}
 
 test('an account with no repositories and no organization has no content', () => {
@@ -55,13 +55,20 @@ const memoryStorage = () => {
 test('the search coach mark shows a new account until it is closed', () => {
   const storage = memoryStorage()
   assert.equal(showsSearchCoachMark(storage, newAccount), true)
-  closeSearchCoachMark(storage, newAccount.username)
+  closeSearchCoachMark(storage, newAccount)
   assert.equal(showsSearchCoachMark(storage, newAccount), false)
+})
+
+test('closing the search coach mark stays with the account when its username changes', () => {
+  const storage = memoryStorage()
+  closeSearchCoachMark(storage, newAccount)
+  assert.equal(showsSearchCoachMark(storage, {...newAccount, username: 'renamed'}), false)
+  assert.equal(showsSearchCoachMark(storage, {...newAccount, uuid: '18'}), true)
 })
 
 test('closing the search coach mark is remembered for that account only', () => {
   const storage = memoryStorage()
-  closeSearchCoachMark(storage, 'someone-else')
+  closeSearchCoachMark(storage, {uuid: '99', username: 'someone-else'})
   assert.equal(showsSearchCoachMark(storage, newAccount), true)
 })
 
@@ -75,5 +82,5 @@ test('the search coach mark is for a new account only', () => {
 test('storage that fails leaves the search coach mark working', () => {
   const broken = {getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('full') }}
   assert.equal(showsSearchCoachMark(broken, newAccount), true)
-  assert.doesNotThrow(() => closeSearchCoachMark(broken, newAccount.username))
+  assert.doesNotThrow(() => closeSearchCoachMark(broken, newAccount))
 })
