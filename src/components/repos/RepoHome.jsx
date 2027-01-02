@@ -151,6 +151,7 @@ const RepoHome = () => {
   const repoReadGuard = React.useRef(createRequestGuard()).current
   const versionCacheRef = React.useRef({})
   const summaryRequestRef = React.useRef(0)
+  const versionsRequestRef = React.useRef(0)
   const headReadGuard = React.useRef(createRequestGuard()).current
   // False once this page is gone (e.g. moved to another repository): its late responses must not navigate or set the context repo
   const aliveRef = React.useRef(true)
@@ -233,9 +234,8 @@ const RepoHome = () => {
   }
 
   // Without the page's own repository nothing of an answer is kept, and nothing that acts on one stays open
-  const showError = (errorStatus, shown = false) => {
+  const dropRepo = (errorStatus, shown = false) => {
     routeLoads.drop()
-    repoReadGuard.invalidate()
     setStatus(errorStatus)
     setNotShown(shown)
     setLoading(false)
@@ -249,11 +249,20 @@ const RepoHome = () => {
       setContextRepo(false)
   }
 
+  const showError = (errorStatus, shown = false) => {
+    repoReadGuard.invalidate()
+    dropRepo(errorStatus, shown)
+  }
+
   const applyRepoData = (_repo, newStatus, sameRepoAsBefore, hasReleasedVersion, isLatestRead) => {
     if(newStatus !== 200 || !isOwnRepo(route, _repo)) {
       const problem = getLoadProblem(newStatus === 200 ? 404 : newStatus)
-      if(asksForVersion(route))
+      if(asksForVersion(route)) {
+        // what the page held of another version is gone now, while the repository itself is asked for
+        dropRepo(false)
+        setLoading(true)
         showVersionNotShown(problem, sameRepoAsBefore, isLatestRead)
+      }
       else if(problem === FAILED)
         showNotShown({problem})
       else
@@ -301,7 +310,7 @@ const RepoHome = () => {
         return
       // no answer at all: the page is on its way to sign in
       if(response === undefined) {
-        setLoading(false)
+        showError(false)
         return
       }
       const repoStatus = response?.status || response?.response?.status
@@ -314,6 +323,8 @@ const RepoHome = () => {
   }
 
   const onRetry = () => {
+    routeLoads.go(route)
+    setVersionPending(!route.version)
     fetchRepo(false, {forceRefresh: true})
     if(!versions?.length)
       fetchVersions()
@@ -350,7 +361,7 @@ const RepoHome = () => {
         return
       // no answer at all: the page is on its way to sign in
       if(response === undefined) {
-        setLoading(false)
+        showError(false)
         return
       }
       const newStatus = response?.status || response?.response?.status
@@ -441,8 +452,12 @@ const RepoHome = () => {
   }
 
   const fetchVersions = (page=1, limit=versionsPageSize, append=false) => {
+    const request = ++versionsRequestRef.current
     setVersionsLoading(true)
     APIService.new().overrideURL(dropVersion(getURL())).appendToUrl('versions/').get(null, null, {verbose:true, includeSummary: true, limit, page, ...PROCESSING_QUERY_PARAMS}).then(response => {
+      // a list asked for after this one is the one that counts
+      if(request !== versionsRequestRef.current)
+        return
       const _versions = Array.isArray(response?.data) ? response.data : []
       setVersions(prevVersions => append ? [...(prevVersions || []), ..._versions] : _versions)
       setVersionsHeaders(response?.headers || {})
