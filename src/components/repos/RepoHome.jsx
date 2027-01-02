@@ -122,6 +122,8 @@ const RepoHome = () => {
   const [loading, setLoading] = React.useState(true)
   // Set while the repository, or the version the address names, can't be shown: {problem, repo (its HEAD)}
   const [notShown, setNotShown] = React.useState(false)
+  // A version that can't be shown is being told apart from a repository that can't: no header meanwhile, as a refusal has none
+  const [lookingUp, setLookingUp] = React.useState(false)
 
   const routeRepoURL = buildRepoApiUrl({...route, version: ''})
   const isRepoForRoute = Boolean(repo?.url) && repo.url.toLowerCase() === routeRepoURL.toLowerCase()
@@ -147,11 +149,15 @@ const RepoHome = () => {
   const [selectedExpansion, setSelectedExpansion] = React.useState(false)
   const [versionPending, setVersionPending] = React.useState(!route.version)
   const prevRouteRef = React.useRef(null)
+  // The tab the person asked for, for when the latest release opens: the page may have stepped off it while HEAD had no such tab
+  const wantedTabRef = React.useRef(route.tab)
+  const fallbackTabRef = React.useRef(null)
   const routeLoads = React.useRef(createRouteLoads()).current
   const repoReadGuard = React.useRef(createRequestGuard()).current
   const versionCacheRef = React.useRef({})
   const summaryRequestRef = React.useRef(0)
   const versionsRequestRef = React.useRef(0)
+  const expansionsRequestRef = React.useRef(0)
   const headReadGuard = React.useRef(createRequestGuard()).current
   // False once this page is gone (e.g. moved to another repository): its late responses must not navigate or set the context repo
   const aliveRef = React.useRef(true)
@@ -198,6 +204,7 @@ const RepoHome = () => {
     false
 
   const fetchExpansions = React.useCallback((url, version = repo) => {
+    const request = ++expansionsRequestRef.current
     setExpansions([])
     setSelectedExpansion(false)
 
@@ -208,7 +215,7 @@ const RepoHome = () => {
 
     setExpansionsLoading(true)
     return APIService.new().overrideURL(url).get(null, null, {includeSummary: true, verbose: true}, true).then(response => {
-      if(hasLeftVersion())
+      if(hasLeftVersion() || request !== expansionsRequestRef.current)
         return []
       let versionExpansions = Array.isArray(response?.data) ? response.data : []
       versionExpansions = orderBy(versionExpansions, ['created_on', 'id'], ['desc', 'desc']).map(expansion => ({...expansion, default: expansion.url === version?.expansion_url}))
@@ -217,6 +224,8 @@ const RepoHome = () => {
       setExpansionsLoading(false)
       return versionExpansions
     }).catch(() => {
+      if(request !== expansionsRequestRef.current)
+        return []
       setExpansions([])
       setExpansionsLoading(false)
       setSelectedExpansion(false)
@@ -236,6 +245,7 @@ const RepoHome = () => {
   // Without the page's own repository nothing of an answer is kept, and nothing that acts on one stays open
   const dropRepo = (errorStatus, shown = false) => {
     routeLoads.drop()
+    setLookingUp(false)
     setStatus(errorStatus)
     setNotShown(shown)
     setLoading(false)
@@ -261,6 +271,7 @@ const RepoHome = () => {
         // what the page held of another version is gone now, while the repository itself is asked for
         dropRepo(false)
         setLoading(true)
+        setLookingUp(true)
         showVersionNotShown(problem, sameRepoAsBefore, isLatestRead)
       }
       else if(problem === FAILED)
@@ -343,6 +354,7 @@ const RepoHome = () => {
     if(!aliveRef.current || hasLeftVersion())
       return
     setNotShown(false)
+    setLookingUp(false)
     // An earlier read's answer does nothing once this one starts
     const isLatestRead = repoReadGuard.start()
     const hasReleasedVersion = (route.version || route.resource) ? null : fetchHasReleasedVersion()
@@ -413,7 +425,7 @@ const RepoHome = () => {
         cacheVersion(_latest)
         const isSameAsCurrent = (_latest.version_url || _latest.url) === (_repo.version_url || _repo.url)
         // the tab may have changed while this was on its way
-        if(!isSameAsCurrent && onVersionChange(_latest, false, prevRouteRef.current.tab))
+        if(!isSameAsCurrent && onVersionChange(_latest, false, wantedTabRef.current))
           return
       }
       stayOnHEAD()
@@ -471,6 +483,9 @@ const RepoHome = () => {
 
   React.useEffect(() => {
     prevRouteRef.current = route
+    if(!fallbackTabRef.current || route.tab !== fallbackTabRef.current)
+      wantedTabRef.current = route.tab
+    fallbackTabRef.current = null
     setTab(route.tab || 'concepts')
     const { refused, kept, sameRepo: sameRepoAsBefore } = routeLoads.go(route)
     if(refused)
@@ -551,8 +566,10 @@ const RepoHome = () => {
     if(!fallbackTab)
       return
     setTab(fallbackTab)
-    if(RESOURCE_TABS.includes(route.tab) || route.tab === 'about')
+    if(RESOURCE_TABS.includes(route.tab) || route.tab === 'about') {
+      fallbackTabRef.current = fallbackTab
       replacePath({tab: fallbackTab, expansion: '', resource: ''})
+    }
   }, [tabs, tab, repoRoute, pathname])
 
   const onTabChange = (event, newTab) => {
@@ -815,7 +832,7 @@ const RepoHome = () => {
             </div>
         }
         {
-          (repo?.id || loading) &&
+          (repo?.id || loading) && !lookingUp &&
             <React.Fragment>
               <RepoHeader
                 squareTop={resourceNotices.length > 0}
