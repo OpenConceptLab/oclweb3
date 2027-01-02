@@ -15,7 +15,7 @@ import UserIcon from '@mui/icons-material/Person';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import TransformIcon from '@mui/icons-material/Transform';
 import DownIcon from '@mui/icons-material/KeyboardArrowDown';
-import { forEach, keys, pick, pickBy, isEmpty, find, has, omit, max, isEqual, isBoolean } from 'lodash';
+import { forEach, keys, pick, pickBy, isEmpty, find, has, omit, max, isEqual } from 'lodash';
 import { COLORS } from '../../common/colors';
 import { dropVersion, highlightTexts, isLoggedIn } from '../../common/utils';
 import { toHistoryPath } from '../../common/repoRoute';
@@ -28,6 +28,7 @@ import SearchFilters from './SearchFilters'
 import ReleaseSearchInfo from './ReleaseSearchInfo'
 import { isReleaseOnlySearch } from './releaseOnlySearch'
 import { getOwnerScopeFilters } from './ownerScopeFilters'
+import { getAppliedFacetFromQueryParam, parseFiltersFromQuery } from './facetFilterURL'
 import { hasRetiredControl, isCollectionSearchURL, getRetiredRequestParams, getIncludeRetired, getRetiredCount, URL_PARAM as INCLUDE_RETIRED_URL_PARAM } from './retiredControl'
 import { mergeFacets } from './facetMerge'
 import { OperationsContext } from '../app/LayoutContext';
@@ -143,7 +144,7 @@ const Search = props => {
       setQueryParamsInState(refreshed)
     else
       didMount.current = true
-  }, [decodeURIComponent(location.search), props.refreshKey])
+  }, [new URLSearchParams(location.search).toString(), props.refreshKey])
 
   React.useEffect(() => {
     highlight()
@@ -230,16 +231,7 @@ const Search = props => {
           _filters[param] = queryParams.get(param)
       })
     } else {
-      _filters = queryParams.get('filters') || false
-      if(_filters)
-        _filters = JSON.parse(_filters)
-      if(_filters) {
-        try {
-          _filters = getAppliedFacetFromQueryParam(_filters)
-        } catch {
-          _filters = {}
-        }
-      }
+      _filters = parseFiltersFromQuery(window.location.search)
     }
     return _filters
   }
@@ -362,24 +354,6 @@ const Search = props => {
     if(params.onlyHierarchyRoot || !hasRetiredControl(_resource))
       return params
     return {...params, ...getRetiredRequestParams(_includeRetired === undefined ? includeRetired : _includeRetired, isCollectionSearchURL(props.url))}
-  }
-
-  const getAppliedFacetFromQueryParam = filters => {
-    const applied = {}
-    forEach(filters, (value, field) => {
-      applied[field] = {}
-      if(isBoolean(value)) {
-        applied[field][value.toString()] = true
-      } else {
-        let _value = value
-        if(typeof _value === 'string' && _value.startsWith('!')) {
-          applied[field][EXCLUDE_FILTER_KEY] = true
-          _value = _value.slice(1)
-        }
-        forEach(_value.split(','), val => applied[field][val] = true)
-      }
-    })
-    return applied
   }
 
   const getFacetQueryParam = filters => {

@@ -2,7 +2,7 @@
 // whether retired concepts, mappings or repositories are in the results, the other filters' values
 // and their counts alike. It sits in the panel like a filter, but it isn't the API's `retired`
 // facet: the panel keeps its own setting and turns it into request parameters here.
-const EXCLUDE_FILTER_KEY = '__exclude__'
+export const EXCLUDE_FILTER_KEY = '__exclude__'
 const TRUTHY = ['true', 'True', 'TRUE', '1']
 
 export const URL_PARAM = 'includeRetired'
