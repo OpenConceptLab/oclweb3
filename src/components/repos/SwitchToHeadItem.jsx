@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next'
 import { ListItemIcon, ListItemText } from '@mui/material'
-import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
+import VersionIcon from '@mui/icons-material/ViewInArOutlined';
 import APIService from '../../services/APIService'
 import ActionMenuItem from '../common/ActionMenuItem'
 import { findOnHead } from './utils'

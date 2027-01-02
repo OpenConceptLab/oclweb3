@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
+import VersionIcon from '@mui/icons-material/ViewInArOutlined';
 import startCase from 'lodash/startCase'
 import { SECONDARY_COLORS } from '../../common/colors'
 import HeaderChip from '../common/HeaderChip'

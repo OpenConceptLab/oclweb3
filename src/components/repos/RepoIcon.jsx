@@ -1,7 +1,7 @@
 import React from 'react';
 import RepoOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import RepoFilledIcon from '@mui/icons-material/Folder';
-import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
+import VersionIcon from '@mui/icons-material/ViewInArOutlined';
 import RepoTooltip from './RepoTooltip'
 
 const Icon = ({isVersion, selected, ...rest}) => {

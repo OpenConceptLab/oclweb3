@@ -18,7 +18,7 @@ import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import CopyIcon from '@mui/icons-material/ContentCopy';
 import { Menu, ListItemText, ListItemIcon } from '@mui/material'
-import VersionIcon from '@mui/icons-material/AccountTreeOutlined';
+import VersionIcon from '@mui/icons-material/ViewInArOutlined';
 import MoreIcon from '@mui/icons-material/MoreVert';
 import DiffIcon from '@mui/icons-material/Difference';
 
