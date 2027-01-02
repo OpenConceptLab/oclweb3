@@ -17,6 +17,7 @@ import Events from '../common/Events'
 import DashboardEvents, { DASHBOARD_COLUMN_STYLE, DASHBOARD_SIDE_COLUMN_STYLE } from './DashboardEvents';
 import EventsButtonGroup from './EventsButtonGroup';
 import CommunityBlog from './CommunityBlog'
+import useStackedPage, { STACKED_PAGE_STYLE, STACKED_COLUMN_STYLE } from '../../hooks/useStackedPage'
 import { EmptyFeed } from './FirstSteps'
 import SearchCoachMark from './SearchCoachMark'
 import useEmptyAccount from '../../hooks/useEmptyAccount'
@@ -106,6 +107,7 @@ const SIDE_CARD_MAX_HEIGHT = 323
 const UserDashboard = ({ user }) => {
   const { t } = useTranslation()
   const emptyAccount = useEmptyAccount(user)
+  const isStacked = useStackedPage()
   const [selfEvents, setSelfEvents] = React.useState({events: [], headers: {}})
   const [allEvents, setAllEvents] = React.useState({events: [], headers: {}})
   const [followingEvents, setFollowingEvents] = React.useState({events: [], headers: {}})
@@ -185,18 +187,18 @@ const UserDashboard = ({ user }) => {
     return allEvents.events
   }
   return (
-    <div className='col-xs-12 padding-0'>
-      <div className='col-xs-9' style={{maxWidth: 'calc(100% - 360px)', minWidth: '500px', ...DASHBOARD_COLUMN_STYLE}}>
-        <div className='col-xs-12 padding-0' style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0}}>
+    <div className='col-xs-12 padding-0' style={isStacked ? STACKED_PAGE_STYLE : {}}>
+      <div className='col-xs-9' style={{maxWidth: 'calc(100% - 360px)', minWidth: '500px', ...DASHBOARD_COLUMN_STYLE, ...(isStacked ? STACKED_COLUMN_STYLE : {})}}>
+        <div className='col-xs-12 padding-0' style={{display: 'flex', flexWrap: isStacked ? 'wrap' : 'nowrap', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0}}>
           <Typography sx={{fontSize: '22px', color: 'secondary.main'}}>
             {upperFirst(t('dashboard.anonymous_heading'))}
           </Typography>
-          <EventsButtonGroup selected={scope} onClick={onScopeChange} community />
+          <EventsButtonGroup selected={scope} onClick={onScopeChange} community wrap={isStacked} />
         </div>
         <DashboardEvents isLoading={loading} events={getScopeEvents()} empty={<EmptyFeed scope={scope} account={emptyAccount} />} highlight={scope === 'community'} sx={scope === 'community' ? {marginTop: '8px'} : {}} />
         {emptyAccount && <SearchCoachMark account={emptyAccount} />}
       </div>
-      <div className='col-xs-3 padding-0' style={DASHBOARD_SIDE_COLUMN_STYLE}>
+      <div className='col-xs-3 padding-0' style={{...DASHBOARD_SIDE_COLUMN_STYLE, ...(isStacked ? STACKED_COLUMN_STYLE : {})}}>
         <div className='col-xs-12' style={{background: WHITE, borderRadius: '10px', border: `1px solid ${SURFACE_COLORS.nv80}`, maxHeight: `${SIDE_CARD_MAX_HEIGHT}px`, overflow: 'hidden', flexShrink: 0}}>
           {
             // The list runs to the card's bottom border: less the 56px heading and 2px of border

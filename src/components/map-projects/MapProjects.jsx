@@ -28,7 +28,7 @@ const MIN_HEIGHT = 40
 
 const listSource = (getService, q) => (page, limit) => getService().get(null, null, {limit, page, ...(q ? {q} : {})})
 
-const MapProjects = ({ ownerType, owner, height }) => {
+const MapProjects = ({ ownerType, owner, height, minHeight = MIN_HEIGHT }) => {
   const { t } = useTranslation()
   const history = useHistory()
   const location = useLocation()
@@ -52,13 +52,13 @@ const MapProjects = ({ ownerType, owner, height }) => {
       if(root && panel) {
         const top = root.getBoundingClientRect().top
         const bottom = Math.min(panel.getBoundingClientRect().bottom - 1, window.innerHeight - 16)
-        setFitHeight(Math.max(bottom - top, MIN_HEIGHT))
+        setFitHeight(Math.max(bottom - top, minHeight))
       }
     }
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [])
+  }, [minHeight])
 
   React.useEffect(() => setPage(1), [ownerType, owner, query])
 

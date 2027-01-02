@@ -32,7 +32,7 @@ const Item = () => {
           </div>
         ))
       }
-      <div className='col-xs-12 padding-0' style={{display: 'flex', gap: '8px', marginTop: '16px'}}>
+      <div className='col-xs-12 padding-0' style={{display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '16px'}}>
         <Chip component='a' clickable className='no-anchor-styles' href='/signin' onClick={() => GAService.recordFirstStep('sign_in', 'home_signed_out')} variant='outlined' sx={{...BUTTON_SX, borderColor: WHITE, '&.MuiChip-root, &.MuiChip-root:hover': {color: WHITE}, '&.MuiChip-root:hover': {backgroundColor: 'primary.40'}, '&.MuiChip-root.Mui-focusVisible': {...FOCUS_RING, backgroundColor: 'primary.40', color: WHITE}}} label={t('auth.sign_in')} />
         <Chip component='a' clickable className='no-anchor-styles' href='/signup' onClick={() => GAService.recordFirstStep('sign_up', 'home_signed_out')} sx={{...BUTTON_SX, backgroundColor: 'primary.80', '&.MuiChip-root, &.MuiChip-root:hover': {color: 'primary.20'}, '&:hover': {backgroundColor: 'primary.90'}, '&.MuiChip-root.Mui-focusVisible': {...FOCUS_RING, backgroundColor: 'primary.80', color: 'primary.20'}}} label={t('auth.register')} />
       </div>

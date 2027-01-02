@@ -5,7 +5,7 @@ import map from 'lodash/map'
 import PinIcon from './PinIcon';
 import Bookmark from './Bookmark';
 
-const Bookmarks = ({ bookmarks, canPin, onDelete, style }) => {
+const Bookmarks = ({ bookmarks, canPin, onDelete, style, oneColumn }) => {
   const { t } = useTranslation()
 
   return bookmarks && bookmarks?.length ? (
@@ -17,7 +17,7 @@ const Bookmarks = ({ bookmarks, canPin, onDelete, style }) => {
       <div className='col-xs-12 padding-0' style={{width: '100%'}}>
         {
           map(bookmarks, bookmark => (
-            <Bookmark key={bookmark.id} bookmark={bookmark} onDelete={canPin ? onDelete : undefined} />
+            <Bookmark key={bookmark.id} bookmark={bookmark} onDelete={canPin ? onDelete : undefined} oneColumn={oneColumn} />
           ))
         }
       </div>

@@ -22,23 +22,28 @@ footer.footer-container {
     .footer-legal {
         align-self: stretch;
     }
-    // Below MUI's md breakpoint (theme.breakpoints.down('md')) the row doesn't
-    // fit in every language: the links take a row of their own, the rest wraps
-    // under them, and spacing replaces the dividers. Footer.jsx publishes the
-    // extra height.
+    // Below MUI's md breakpoint (theme.breakpoints.down('md')) the whole row doesn't fit in every language, so it
+    // keeps the legal links and whose site it is
     @media (max-width: 899.95px) {
-        height: auto;
-        flex-wrap: wrap;
         justify-content: center;
-        gap: 2px 16px;
-        padding: 6px 16px;
-        .footer-legal {
-            flex-basis: 100%;
-            justify-content: center;
-            gap: 16px;
+        padding: 8px 6px;
+        font-size: 11px;
+        .footer-wide {
+            display: none;
         }
         .footer-divider-vertical {
-            display: none;
+            margin: 0 4px;
+        }
+        .footer-owner {
+            min-width: 0;
+            svg {
+                font-size: 14px;
+            }
+        }
+        .footer-company {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
     }
 }
