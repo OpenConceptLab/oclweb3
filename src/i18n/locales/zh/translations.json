@@ -1254,8 +1254,7 @@
     "could_not_load_projects": "无法加载映射项目。",
     "no_projects_yet": "还没有映射项目",
     "no_projects_yet_hint": "上传一个 .csv 或 .xlsx 文件，每行对应一个本地术语，OCL Mapper 会查找匹配的概念。",
-    "create_a_project": "创建映射项目",
-    "try_sample_spreadsheet": "试用示例电子表格"
+    "create_a_project": "创建映射项目"
   },
   "addToCollection": {
     "title": "添加到集合",

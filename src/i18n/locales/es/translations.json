@@ -1296,8 +1296,7 @@
     "could_not_load_projects": "No se pudieron cargar los proyectos de mapeo.",
     "no_projects_yet": "Aún no hay proyectos de mapeo",
     "no_projects_yet_hint": "Suba un archivo .csv o .xlsx con una fila por cada término local y OCL Mapper buscará conceptos que coincidan.",
-    "create_a_project": "Crear un proyecto de mapeo",
-    "try_sample_spreadsheet": "Probar con una hoja de cálculo de ejemplo"
+    "create_a_project": "Crear un proyecto de mapeo"
   },
   "addToCollection": {
     "title": "Añadir a colección",

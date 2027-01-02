@@ -1762,8 +1762,7 @@
     "could_not_load_projects": "Não foi possível carregar os projetos de mapeamento.",
     "no_projects_yet": "Ainda não há projetos de mapeamento",
     "no_projects_yet_hint": "Carregue um arquivo .csv ou .xlsx com uma linha para cada termo local, e o OCL Mapper encontra conceitos correspondentes.",
-    "create_a_project": "Criar um projeto de mapeamento",
-    "try_sample_spreadsheet": "Experimentar uma planilha de exemplo"
+    "create_a_project": "Criar um projeto de mapeamento"
   },
   "notice": {
     "request_not_completed": "Solicitação não concluída",

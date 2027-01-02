@@ -1726,8 +1726,7 @@
     "could_not_load_projects": "Could not load mapping projects.",
     "no_projects_yet": "No mapping projects yet",
     "no_projects_yet_hint": "Upload a .csv or .xlsx file with one row per local term, and OCL Mapper finds matching concepts.",
-    "create_a_project": "Create a mapping project",
-    "try_sample_spreadsheet": "Try a sample spreadsheet"
+    "create_a_project": "Create a mapping project"
   },
   "notice": {
     "request_not_completed": "Request not completed",

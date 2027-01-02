@@ -8,7 +8,7 @@ const KEYS = {
   user: ['user_has_not_created_public_repos_suffix'],
   org: ['create_an_org'],
   auth: ['register'],
-  map_project: ['no_projects_yet', 'no_projects_yet_hint', 'create_a_project', 'try_sample_spreadsheet'],
+  map_project: ['no_projects_yet', 'no_projects_yet_hint', 'create_a_project'],
 }
 
 for(const language of ['en', 'es', 'pt-BR', 'zh']) {

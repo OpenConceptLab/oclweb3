@@ -17,7 +17,6 @@ import SearchIcon from '@mui/icons-material/Search';
 import times from 'lodash/times';
 import APIService from '../../services/APIService';
 import { canEditUser, toMapperURL, pluralize } from '../../common/utils';
-import { MAPPER_SAMPLES_DOC_LINK } from '../../common/constants';
 import EmptyOverview from '../common/EmptyOverview';
 import FirstStepButton from '../common/FirstStepButton';
 import { fetchProjectsPage } from '../../common/mapProjects';
@@ -91,14 +90,9 @@ const MapProjects = ({ ownerType, owner, height }) => {
         title={t('map_project.no_projects_yet')}
         label={t('map_project.no_projects_yet_hint')}
         actions={
-          <React.Fragment>
-            <FirstStepButton step='create_mapping_project' place='profile_mapping_projects' href={toMapperURL('/map-projects/new')}>
-              {t('map_project.create_a_project')}
-            </FirstStepButton>
-            <FirstStepButton secondary step='try_sample' place='profile_mapping_projects' href={MAPPER_SAMPLES_DOC_LINK} target='_blank' rel='noopener noreferrer'>
-              {t('map_project.try_sample_spreadsheet')}
-            </FirstStepButton>
-          </React.Fragment>
+          <FirstStepButton step='create_mapping_project' place='profile_mapping_projects' href={toMapperURL('/map-projects/new')}>
+            {t('map_project.create_a_project')}
+          </FirstStepButton>
         }
       />
     )
