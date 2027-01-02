@@ -4,7 +4,7 @@ import { getCurrentUser } from '../common/utils'
 import { hasNoContent } from '../common/firstSteps'
 
 // The signed-in person's account when it has no content, and null otherwise or for anyone else. It's fetched, because
-// the cached one isn't updated when they create or delete a repository. It's kept here and not written back to the
+// the cached one can be older than a repository they've just created or deleted. It's kept here and not written back to the
 // cache, which another tab may have updated since this request went out.
 const useEmptyAccount = user => {
   const [account, setAccount] = React.useState(null)

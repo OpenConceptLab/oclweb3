@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { hasNoContent, isNewAccount, getEmptyFeedReason } = await import('../firstSteps.js')
+const { hasNoContent, isNewAccount, getEmptyFeedReason, showsSearchCoachMark, closeSearchCoachMark } = await import('../firstSteps.js')
 
 const newAccount = {username: 'demo', sources: 0, collections: 0, subscribed_orgs: [], following: []}
 const follower = {...newAccount, following: [{id: 1}]}
@@ -45,4 +45,29 @@ test('someone who has content keeps the plain message in every feed', () => {
   for(const account of [{...newAccount, sources: 1}, {...newAccount, subscribed_orgs: [{id: 'CIEL'}]}, null])
     for(const scope of ['orgs', 'following', 'all'])
       assert.equal(getEmptyFeedReason(scope, account), null)
+})
+
+const memoryStorage = () => {
+  const items = new Map()
+  return {getItem: key => items.get(key) ?? null, setItem: (key, value) => items.set(key, String(value))}
+}
+
+test('the search coach mark shows a new account until it is closed', () => {
+  const storage = memoryStorage()
+  assert.equal(showsSearchCoachMark(storage, newAccount), true)
+  closeSearchCoachMark(storage, newAccount.username)
+  assert.equal(showsSearchCoachMark(storage, newAccount), false)
+})
+
+test('closing the search coach mark is remembered for that account only', () => {
+  const storage = memoryStorage()
+  closeSearchCoachMark(storage, 'someone-else')
+  assert.equal(showsSearchCoachMark(storage, newAccount), true)
+})
+
+test('the search coach mark is for a new account only', () => {
+  const storage = memoryStorage()
+  assert.equal(showsSearchCoachMark(storage, follower), false)
+  assert.equal(showsSearchCoachMark(storage, {...newAccount, sources: 1}), false)
+  assert.equal(showsSearchCoachMark(storage, null), false)
 })

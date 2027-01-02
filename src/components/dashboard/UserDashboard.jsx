@@ -18,6 +18,7 @@ import DashboardEvents, { DASHBOARD_COLUMN_STYLE, DASHBOARD_SIDE_COLUMN_STYLE } 
 import EventsButtonGroup from './EventsButtonGroup';
 import CommunityBlog from './CommunityBlog'
 import { EmptyFeed } from './FirstSteps'
+import SearchCoachMark from './SearchCoachMark'
 import useEmptyAccount from '../../hooks/useEmptyAccount'
 
 
@@ -193,6 +194,7 @@ const UserDashboard = ({ user }) => {
           <EventsButtonGroup selected={scope} onClick={onScopeChange} community />
         </div>
         <DashboardEvents isLoading={loading} events={getScopeEvents()} empty={<EmptyFeed scope={scope} account={emptyAccount} />} highlight={scope === 'community'} sx={scope === 'community' ? {marginTop: '8px'} : {}} />
+        {emptyAccount && <SearchCoachMark account={emptyAccount} />}
       </div>
       <div className='col-xs-3 padding-0' style={DASHBOARD_SIDE_COLUMN_STYLE}>
         <div className='col-xs-12' style={{background: WHITE, borderRadius: '10px', border: `1px solid ${SURFACE_COLORS.nv80}`, maxHeight: `${SIDE_CARD_MAX_HEIGHT}px`, overflow: 'hidden', flexShrink: 0}}>
