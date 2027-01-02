@@ -7,8 +7,6 @@ export const hasNoContent = account => Boolean(account?.username) &&
 // Nothing in OCL yet, and nothing followed
 export const isNewAccount = account => hasNoContent(account) && isEmptyList(account.following)
 
-// What an empty home feed is waiting for: 'orgs', 'following' or 'all'. Null when the feed has something to come from
-// and just has no updates, and for anyone who already has content.
 // The home page's coach mark on the search box shows a new account once: closing it, or following it, is remembered in
 // this browser for that account, by its uuid, which stays when a username changes. Storage that can't be read or
 // written only means it may show again.
@@ -29,5 +27,7 @@ export const closeSearchCoachMark = (storage, account) => {
   }
 }
 
+// What an empty home feed is waiting for: 'orgs', 'following' or 'all'. Null when the feed has something to come from
+// and just has no updates, and for anyone who already has content.
 const FEED_CHECKS = new Map([['orgs', hasNoContent], ['following', isNewAccount], ['all', isNewAccount]])
 export const getEmptyFeedReason = (scope, account) => FEED_CHECKS.get(scope)?.(account) ? scope : null
