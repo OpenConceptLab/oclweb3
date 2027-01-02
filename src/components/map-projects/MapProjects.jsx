@@ -16,7 +16,9 @@ import Typography from '@mui/material/Typography';
 import SearchIcon from '@mui/icons-material/Search';
 import times from 'lodash/times';
 import APIService from '../../services/APIService';
-import { toMapperURL, pluralize } from '../../common/utils';
+import { canEditUser, toMapperURL, pluralize } from '../../common/utils';
+import EmptyOverview from '../common/EmptyOverview';
+import FirstStepButton from '../common/FirstStepButton';
 import { fetchProjectsPage } from '../../common/mapProjects';
 
 const COLUMN_COUNT = 5
@@ -40,6 +42,8 @@ const MapProjects = ({ ownerType, owner, height }) => {
   const [fitHeight, setFitHeight] = React.useState(null)
   const query = new URLSearchParams(location.search).get('q') || ''
   const shown = projects
+  // The Mapper's new project starts as your own, so only your own tab offers one
+  const offersFirstProject = ownerType === 'users' && canEditUser(owner) && !query && projects?.length === 0 && total === 0
 
   React.useLayoutEffect(() => {
     const fit = () => {
@@ -78,6 +82,20 @@ const MapProjects = ({ ownerType, owner, height }) => {
   }, [ownerType, owner, query, page, pageSize, attempt])
 
   const onClearQuery = () => history.push(location.pathname)
+
+  if(offersFirstProject)
+    return (
+      <EmptyOverview
+        sx={{height}}
+        title={t('map_project.no_projects_yet')}
+        label={t('map_project.no_projects_yet_hint')}
+        actions={
+          <FirstStepButton step='create_mapping_project' place='profile_mapping_projects' href={toMapperURL('/map-projects/new')}>
+            {t('map_project.create_a_project')}
+          </FirstStepButton>
+        }
+      />
+    )
 
   return (
     <div ref={rootRef} style={{height: fitHeight || height, display: 'flex', flexDirection: 'column'}}>

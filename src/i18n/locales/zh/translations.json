@@ -166,14 +166,24 @@
     "name": "仪表盘",
     "my": "我的仪表盘",
     "welcome_line": "欢迎访问 OCL。",
-    "take_a_tour": "查看发行版本说明并参观浏览一下",
     "hello": "您好",
     "create_repository": "创建存储库",
     "anonymous_heading": "新增内容",
     "community_blog": "社区博文",
     "community_feed": "社区",
     "events_scope_sign_in": "您需要登录才能查看您关注的发布者所提供的内容",
-    "no_events": "目前还没有可供显示的更新。"
+    "no_events": "目前还没有可供显示的更新。",
+    "first_steps": "从一个存储库开始",
+    "first_steps_hint": "关注它，即可在此处查看其更新。",
+    "search_for_repo": "搜索存储库",
+    "no_updates": "还没有更新",
+    "no_updates_hint": "您关注的内容和您所属组织机构的更新会显示在此处。",
+    "no_following": "您还没有关注任何内容",
+    "no_following_hint": "关注存储库、组织机构或个人，即可在此处查看其更新。",
+    "no_orgs": "您还没有加入任何组织机构",
+    "no_orgs_hint": "您所属组织机构的更新会显示在此处。",
+    "sign_up_title": "加入全球术语社区",
+    "sign_up_hint": "使用 OCL 搜索、映射、管理和发布临床术语。"
   },
   "bookmarks": {
     "name": "书签",
@@ -723,6 +733,9 @@
       "description_unknown": "OCL 返回了此页面尚不能描述的健康状态。",
       "chip_resource_versioned_references_one": "资源版本引用"
     },
+    "create_a_repo": "创建存储库",
+    "no_repos_yet": "还没有存储库",
+    "no_repos_yet_hint": "为您自己的概念和映射创建来源，或用其他存储库中的概念创建集合。",
     "version_and_expansions": "版本及其扩展",
     "no_expansion": "没有扩展。",
     "no_expansion_editor": "没有扩展。“新建扩展…”在 ⋮ 菜单中。",
@@ -925,6 +938,8 @@
     "upload_banner": "上传横幅",
     "upload_logo": "上传徽标",
     "members": "成员",
+    "member_of_orgs_count_other": "{{count, number}} 个组织机构的成员",
+    "members_count_other": "{{count, number}} 名成员",
     "member": "成员",
     "edit_members": "编辑成员",
     "member_add_failed": "无法添加 {{user}}：{{detail}}",
@@ -943,7 +958,6 @@
     "success_leave": "你已退出该组织",
     "org_have_not_created_public_repos_suffix": "尚未创建任何公开的存储库",
     "browse_members": "浏览成员",
-    "member_of": "作为成员隶属于",
     "create_an_org": "创建组织机构",
     "create_an_org_description": "组织您的内容和贡献者。<0>了解有关 OCL 中组织机构的更多信息。</0>",
     "edit_org": "编辑组织机构",
@@ -1234,9 +1248,13 @@
   "map_project": {
     "mapping_project": "映射项目",
     "mapping_projects": "映射项目",
+    "mapping_projects_count_other": "{{count, number}} 个映射项目",
     "project_name": "项目名称",
     "no_projects_found": "还没有映射项目。",
-    "could_not_load_projects": "无法加载映射项目。"
+    "could_not_load_projects": "无法加载映射项目。",
+    "no_projects_yet": "还没有映射项目",
+    "no_projects_yet_hint": "上传一个 .csv 或 .xlsx 文件，每行对应一个本地术语，OCL Mapper 会查找匹配的概念。",
+    "create_a_project": "创建映射项目"
   },
   "addToCollection": {
     "title": "添加到集合",

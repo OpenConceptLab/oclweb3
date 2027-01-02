@@ -17,6 +17,9 @@ import Events from '../common/Events'
 import DashboardEvents, { DASHBOARD_COLUMN_STYLE, DASHBOARD_SIDE_COLUMN_STYLE } from './DashboardEvents';
 import EventsButtonGroup from './EventsButtonGroup';
 import CommunityBlog from './CommunityBlog'
+import { EmptyFeed } from './FirstSteps'
+import SearchCoachMark from './SearchCoachMark'
+import useEmptyAccount from '../../hooks/useEmptyAccount'
 
 
 const UsageWidget = ({ username }) => {
@@ -102,6 +105,7 @@ const SIDE_CARD_MAX_HEIGHT = 323
 
 const UserDashboard = ({ user }) => {
   const { t } = useTranslation()
+  const emptyAccount = useEmptyAccount(user)
   const [selfEvents, setSelfEvents] = React.useState({events: [], headers: {}})
   const [allEvents, setAllEvents] = React.useState({events: [], headers: {}})
   const [followingEvents, setFollowingEvents] = React.useState({events: [], headers: {}})
@@ -189,7 +193,8 @@ const UserDashboard = ({ user }) => {
           </Typography>
           <EventsButtonGroup selected={scope} onClick={onScopeChange} community />
         </div>
-        <DashboardEvents isLoading={loading} events={getScopeEvents()} highlight={scope === 'community'} sx={scope === 'community' ? {marginTop: '8px'} : {}} />
+        <DashboardEvents isLoading={loading} events={getScopeEvents()} empty={<EmptyFeed scope={scope} account={emptyAccount} />} highlight={scope === 'community'} sx={scope === 'community' ? {marginTop: '8px'} : {}} />
+        {emptyAccount && <SearchCoachMark account={emptyAccount} />}
       </div>
       <div className='col-xs-3 padding-0' style={DASHBOARD_SIDE_COLUMN_STYLE}>
         <div className='col-xs-12' style={{background: WHITE, borderRadius: '10px', border: `1px solid ${SURFACE_COLORS.nv80}`, maxHeight: `${SIDE_CARD_MAX_HEIGHT}px`, overflow: 'hidden', flexShrink: 0}}>

@@ -30,6 +30,7 @@
     "react-hotjar": "^5.5.0",
     "react-i18next": "^12.1.5",
     "react-image-crop": "^8.6.12",
+    "react-joyride": "3.2.0",
     "react-native-rss-parser": "^1.5.1",
     "react-quill": "^2.0.0",
     "react-router-dom": "^5.3.4",

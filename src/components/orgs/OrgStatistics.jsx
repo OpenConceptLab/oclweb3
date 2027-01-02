@@ -8,7 +8,7 @@ import ListItem from '@mui/material/ListItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import DateIcon from '@mui/icons-material/Today';
-import { formatDate, pluralize, getCurrentUser, hasMapper } from '../../common/utils'
+import { formatDate, getCurrentUser, hasMapper } from '../../common/utils'
 import { canSeeMapProjects } from '../../common/mapProjects'
 import useMapProjectCount from '../../hooks/useMapProjectCount'
 import RepoIcon from '../repos/RepoIcon';
@@ -21,7 +21,7 @@ import { VERIFIED_COLORS } from '../repos/verifiedColors'
 const OrgStatistics = ({ org, members }) => {
   const { t } = useTranslation()
   const [membersOpen, setMembersOpen] = React.useState(false)
-  const repos = org.public_sources + org.public_collections
+  const repos = (org.public_sources || 0) + (org.public_collections || 0)
   const history = useHistory()
   const onRepoStatsClick = () => history.push(org.url + 'repos')
   const showMapProjects = hasMapper() && canSeeMapProjects(getCurrentUser(), 'orgs', org.id)
@@ -63,7 +63,7 @@ const OrgStatistics = ({ org, members }) => {
                 </ListItemIcon>
                 <ListItemText
                   sx={{color: 'default.light', '.MuiListItemText-primary': {fontSize: '12px'}}}
-                  primary={pluralize(mapProjectCount, t('map_project.mapping_project').toLowerCase(), t('map_project.mapping_projects').toLowerCase())}
+                  primary={t('map_project.mapping_projects_count', {count: mapProjectCount})}
                 />
               </ListItem>
           }
@@ -73,7 +73,7 @@ const OrgStatistics = ({ org, members }) => {
             </ListItemIcon>
             <ListItemText
               sx={{color: 'default.light', '.MuiListItemText-primary': {fontSize: '12px'}}}
-              primary={pluralize(org.members, t('org.member').toLowerCase(), t('org.members').toLowerCase())}
+              primary={t('org.members_count', {count: org.members || 0})}
             />
           </ListItem>
           <ListItem disablePadding>

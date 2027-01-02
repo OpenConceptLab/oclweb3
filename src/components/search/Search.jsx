@@ -31,6 +31,7 @@ import { getOwnerScopeFilters } from './ownerScopeFilters'
 import { getAppliedFacetFromQueryParam, parseFiltersFromQuery } from './facetFilterURL'
 import { hasRetiredControl, isCollectionSearchURL, getRetiredRequestParams, getIncludeRetired, getRetiredCount, URL_PARAM as INCLUDE_RETIRED_URL_PARAM } from './retiredControl'
 import { mergeFacets } from './facetMerge'
+import { getEmptyListState, getCountedTotal } from './emptyList'
 import { OperationsContext } from '../app/LayoutContext';
 import ReferenceFilters from '../repos/ReferenceFilters'
 import { EXCLUDE_FILTER_KEY } from './ResultConstants'
@@ -471,6 +472,8 @@ const Search = props => {
       if(response?.detail) {
         setAlert({message: response.detail, severity: 'error', duration: 5000})
         setLoading(false)
+        // counts from an earlier search, or ones still on their way, can't say this list is empty
+        setResult(prev => prev[__resource] ? {...prev, [__resource]: {...prev[__resource], listFailed: true, countedTotal: undefined}} : prev)
         // no counts come for this search, and the answer still on its way is for an earlier one
         if(facets || facetsDue.current) {
           facetsDue.current = false
@@ -482,7 +485,7 @@ const Search = props => {
       const summaryCount = get(props.summary, `active_${__resource}`) || get(props.summary, `${__resource}.active`) || 0
       if(!params.q && props?.summary && props.nested && (total < summaryCount && total === 10000) && keys(params).every(el => ['includeSearchMeta', 'q', 'limit', 'page', 'pageSize', 'offset', 'sortAsc', 'sortDesc', 'display', 'type'].includes(el)))
         total = summaryCount
-      const resourceResult = {total: total, pageSize: max([parseInt(response?.headers?.num_returned), params?.limit]), page: parseInt(response?.headers?.page_number), pages: parseInt(response?.headers?.pages), results: response?.data || []}
+      const resourceResult = {listFailed: false, total: total, pageSize: max([parseInt(response?.headers?.num_returned), params?.limit]), page: parseInt(response?.headers?.page_number), pages: parseInt(response?.headers?.pages), results: response?.data || []}
       // the filter counts stay the latest ones, which may have come in after this request went out
       setResult(prev => {
         return {...prev, [__resource]: {facets: {}, ...prev[__resource], ...resourceResult}}
@@ -552,7 +555,7 @@ const Search = props => {
       setResult(prev => {
         const previous = prev[__resource] || otherResults
         const facets = mergeFacets(previous?.facets, fields, appliedFilters, previous?.facetsRetiredScope === retiredScope)
-        return {...prev, [__resource]: {...previous, facets, retiredCount: getRetiredCount(fields), facetsRetiredScope: retiredScope}}
+        return {...prev, [__resource]: {...previous, facets, retiredCount: getRetiredCount(fields), countedTotal: getCountedTotal(response?.data?.facets), facetsRetiredScope: retiredScope}}
       })
       setLoadingFacets(false)
     })
@@ -595,6 +598,13 @@ const Search = props => {
   const showFilters = openFilters && (!noResults || keepFiltersOnNoResults) && isFilterable(resource) && !isHierarchyView
   // Matched Candidates fetches no counts, so the control shows none there
   const retiredControl = hasRetiredControl(resource) ? {checked: includeRetired, defaultChecked: defaultIncludeRetired, count: isMatchOp ? undefined : result[resource]?.retiredCount} : undefined
+
+  const emptyListState = props.emptyState ? getEmptyListState({
+    total: result[resource]?.total, loading, loadingCounts: loadingFacets, input, filters,
+    // the plain list has no sort
+    sorted: Boolean(orderBy), retiredChanged: includeRetired !== defaultIncludeRetired,
+    listFailed: result[resource]?.listFailed, countedTotal: result[resource]?.countedTotal
+  }) : null
 
   const getSearchResultsWidth = () => {
     let toSubtract = 0;
@@ -808,7 +818,8 @@ const Search = props => {
               </Tabs>
             </div>
         }
-        <div className='col-xs-12 padding-0' style={{height: '100%'}}>
+        {emptyListState === 'empty' && props.emptyState}
+        <div className='col-xs-12 padding-0' style={{height: '100%', display: emptyListState === 'empty' ? 'none' : undefined}}>
           <div className='col-xs-12 padding-0' style={{height: '100%'}}>
             <div className='col-xs-3 split padding-0' style={{width: showFilters ? `${FILTERS_WIDTH}px` : 0, padding: showFilters ? '0 8px' : 0, ...(showFilters ? {borderRight: '0.3px solid', borderColor: COLORS.surface.n90} : {})}}>
               {
@@ -846,7 +857,7 @@ const Search = props => {
               <div className='col-xs-12 padding-0' style={{height: '100%'}}>
                 <SearchResults
                   display={defaultDisplay}
-                  loading={loading}
+                  loading={loading || emptyListState === 'pending'}
                   noCardDisplay={props.noCardDisplay}
                   order={order}
                   orderBy={orderBy}

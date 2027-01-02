@@ -41,6 +41,11 @@ const GAService = {
     this.recordEvent(action, { event_category: category, event_label: label || startCase(action), ...params });
   },
 
+  // A click on a step offered to someone with nothing there yet
+  recordFirstStep(step, place) {
+    this.recordActionEvent('First Steps', 'first_step_click', `${startCase(place)} ${startCase(step)}`, { step, place });
+  },
+
   recordDisplayEvent(resource, display) {
     this.recordActionEvent('Search Display', `display_${display}`, `${startCase(resource || 'resource')} ${startCase(display)}`, { resource, display });
   },

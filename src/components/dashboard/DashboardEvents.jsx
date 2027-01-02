@@ -108,7 +108,7 @@ export const DASHBOARD_COLUMN_STYLE = {height: 'calc(var(--app-height) - 102px)'
 // Scrolls when its cards can't all fit at their minimum heights
 export const DASHBOARD_SIDE_COLUMN_STYLE = {...DASHBOARD_COLUMN_STYLE, minWidth: '360px', overflowY: 'auto'}
 
-const DashboardEvents = ({ events, highlight, sx, isLoading }) => {
+const DashboardEvents = ({ events, highlight, sx, isLoading, empty }) => {
   const { t } = useTranslation()
   const containerStyle = {flex: 1, minHeight: 0, overflow: 'auto', ...sx}
   const loadingStyle = isLoading ? {display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '8px', overflow: 'hidden'} : {}
@@ -127,7 +127,7 @@ const DashboardEvents = ({ events, highlight, sx, isLoading }) => {
         (
           isEmpty(events) ?
             <div className='col-xs-12 padding-0' style={{height: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column'}}>
-              <EmptyOverview label={t('dashboard.no_events')} />
+              {empty || <EmptyOverview label={t('dashboard.no_events')} />}
             </div> :
           (
             events.map(event => (

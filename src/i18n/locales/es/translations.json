@@ -138,9 +138,19 @@
   "dashboard": {
     "name": "Tablero",
     "welcome_line": "Bienvenido a OCL.",
-    "take_a_tour": "Haz un recorrido",
     "hello": "Hola",
-    "create_repository": "Crear Repositorio"
+    "create_repository": "Crear Repositorio",
+    "first_steps": "Empiece con un repositorio",
+    "first_steps_hint": "Sígalo para ver aquí sus actualizaciones.",
+    "search_for_repo": "Buscar un repositorio",
+    "no_updates": "Aún no hay actualizaciones",
+    "no_updates_hint": "Aquí se muestran las actualizaciones de lo que sigue y de sus organizaciones.",
+    "no_following": "Aún no sigue nada",
+    "no_following_hint": "Siga un repositorio, una organización o una persona para ver aquí sus actualizaciones.",
+    "no_orgs": "Aún no pertenece a ninguna organización",
+    "no_orgs_hint": "Aquí se muestran las actualizaciones de sus organizaciones.",
+    "sign_up_title": "Únase a la comunidad global de terminología",
+    "sign_up_hint": "Use OCL para buscar, mapear, gestionar y publicar terminología clínica."
   },
   "bookmarks": {
     "name": "Marcadores",
@@ -998,6 +1008,9 @@
     },
     "summary_concepts_with_retired": "{{total}} conceptos ({{retired}} retirados)",
     "summary_mappings_with_retired": "{{total}} mapeos ({{retired}} retirados)",
+    "create_a_repo": "Crear un repositorio",
+    "no_repos_yet": "Aún no hay repositorios",
+    "no_repos_yet_hint": "Cree una fuente para sus propios conceptos y mapeos, o una colección de conceptos de otros repositorios.",
     "new_expansion": "Nueva expansión…",
     "expansion_columns": {
       "expansion": "Expansión",
@@ -1075,7 +1088,13 @@
     "error_create": "No se pudo crear la organización",
     "success_update": "Organización actualizada correctamente",
     "success_create": "Organización creada correctamente",
-    "success_delete": "Organización eliminada correctamente"
+    "success_delete": "Organización eliminada correctamente",
+    "member_of_orgs_count_one": "Miembro de {{count, number}} organización",
+    "member_of_orgs_count_other": "Miembro de {{count, number}} organizaciones",
+    "member_of_orgs_count_many": "Miembro de {{count, number}} de organizaciones",
+    "members_count_one": "{{count, number}} miembro",
+    "members_count_other": "{{count, number}} miembros",
+    "members_count_many": "{{count, number}} de miembros"
   },
   "user": {
     "update_avatar": "Actualizar tu avatar",
@@ -1114,7 +1133,8 @@
     "last_login": "Último inicio de sesión",
     "name_and_description": "Nombre y descripción",
     "own_recent_activity": "Tu actividad reciente",
-    "recent_activity_of": "Actividad reciente de {{name}}"
+    "recent_activity_of": "Actividad reciente de {{name}}",
+    "user_has_not_created_public_repos_suffix": "no ha creado ningún repositorio público"
   },
   "search": {
     "filters": "Filtros",
@@ -1268,9 +1288,15 @@
   "map_project": {
     "mapping_project": "Proyecto de mapeo",
     "mapping_projects": "Proyectos de Mapeo",
+    "mapping_projects_count_one": "{{count, number}} proyecto de mapeo",
+    "mapping_projects_count_other": "{{count, number}} proyectos de mapeo",
+    "mapping_projects_count_many": "{{count, number}} de proyectos de mapeo",
     "project_name": "Nombre del Proyecto",
     "no_projects_found": "Aún no hay proyectos de mapeo.",
-    "could_not_load_projects": "No se pudieron cargar los proyectos de mapeo."
+    "could_not_load_projects": "No se pudieron cargar los proyectos de mapeo.",
+    "no_projects_yet": "Aún no hay proyectos de mapeo",
+    "no_projects_yet_hint": "Suba un archivo .csv o .xlsx con una fila por cada término local y OCL Mapper buscará conceptos que coincidan.",
+    "create_a_project": "Crear un proyecto de mapeo"
   },
   "addToCollection": {
     "title": "Añadir a colección",
