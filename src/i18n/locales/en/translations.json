@@ -89,6 +89,7 @@
     "view_all_attributes": "View all attributes",
     "view_attributes": "View attributes",
     "all": "All",
+    "any": "Any",
     "actions": "Actions",
     "selected": "selected",
     "eligible": "eligible",
@@ -116,6 +117,7 @@
     "cancel": "Cancel",
     "upload": "Upload",
     "logo": "Logo",
+    "banner": "Banner",
     "custom_attributes": "Custom Attributes",
     "public": "Public",
     "private": "Private",
@@ -457,15 +459,21 @@
     "extensional": "Extensional",
     "cascade": "Cascade",
     "source_mappings": "Source Mappings",
-    "all_source_concepts_and_mappings": "All Source Concepts & Mappings",
+    "concepts_with_answers_and_set_members": "Concepts with their answers & set members",
+    "concepts_with_answers_and_set_members_help": "Also covers each concept's mappings, answers, set members and child concepts, at every level. Transform is ticked, as in the OpenMRS-compatible cascade, so each one is added as its own reference and adding a concept again brings in only what's new.",
+    "concepts_with_answers_and_set_members_pinned_help": "Also covers each concept's mappings, answers, set members and child concepts, at every level. Transform is left unticked because a release is pinned: transformed references would follow HEAD instead of that release.",
+    "method": "Method",
+    "mappings_and_target_concepts": "Mappings and target concepts",
+    "map_types": "Map Types",
+    "exclude_map_types": "Exclude Map Types",
+    "cascade_levels": "Levels",
+    "return_map_types": "Return Map Types",
     "versioned_repo": "Versioned (Repo)",
     "versioned_resource": "Versioned (Resource)",
     "resolved_repo": "Resolved Repo",
     "group_by_source": "Group by Source",
     "ungrouped": "Ungrouped",
     "mixed": "Mixed",
-    "source_to_concepts": "Source to Concepts",
-    "source_to_mappings": "Source to Mappings",
     "raw": "Raw",
     "translation": "Translation",
     "transform": "Transform",
@@ -593,11 +601,14 @@
     "default_filters_help": "Set these with \"Save as Default Filters\" in the filter panel on the Concepts tab. The Hierarchy view always shows the full tree.",
     "repos": "Repositories",
     "repo": "Repository",
+    "public_repos_count_one": "{{count, number}} public repository",
+    "public_repos_count_other": "{{count, number}} public repositories",
     "new_repo": "New Repository",
     "repo_type": "Repository Type",
     "source_type": "Source Type",
     "collection_type": "Collection Type",
     "edit_version": "Edit Version",
+    "switch_to_head_to_edit": "Switch to HEAD to edit",
     "repo_id": "Repository ID",
     "repo_version": "Repo Version",
     "latest_version": "Latest version",
@@ -726,15 +737,14 @@
     "export_collection_version_title": "Export Collection Version: {{repo}} / {{version}}",
     "could_not_check_export": "Could not check export.",
     "could_not_queue_export": "Could not queue export.",
-    "export_already_exists": "An export already exists for this version.",
-    "export_request_queued": "Export request queued.",
     "checking_export_status": "Checking export status...",
     "downloaded_cached_export": "Downloaded cached export.",
-    "cached_export_generating": "A cached export is being generated. Check again later.",
-    "export_request_queued_check_later": "Export request queued. Check again later.",
-    "export_already_exists_try_again": "An export already exists. Try downloading again.",
     "no_cached_export": "There is no cached export for this source version.",
     "queue_export": "Queue Export",
+    "export_being_made": "The export is being made. It downloads here when it's ready, while this window is open.",
+    "make_new_export": "Make a new export",
+    "make_new_export_tooltip": "Makes the export again from this version as it is now",
+    "new_export_failed": "The new export couldn't be made. The one from before is still there.",
     "could_not_download_external_export": "Could not download external export.",
     "external_export_required": "External export name and file are required.",
     "external_export_uploaded": "External export uploaded.",
@@ -768,7 +778,7 @@
     "invalid_repo_url": "Enter a valid OCL repo URL",
     "create_version": "Create Version",
     "new_version": "New Version",
-    "new_expansion": "New Expansion",
+    "new_expansion": "New Expansion…",
     "show_expansions": "Show expansions ({{count}})",
     "expansions_processing": "Expansions processing ({{count}})",
     "hide_expansions": "Hide expansions",
@@ -807,9 +817,6 @@
     "autoid_concept_name_external_id_help": "This determines if an external ID is automatically assigned to new concept names. External IDs are optional but can be useful for IDs from other systems.",
     "autoid_concept_description_external_id_help": "This determines if an external ID is automatically assigned to new concept descriptions. External IDs are optional but can be useful for IDs from other systems.",
     "rebuild": "Rebuild",
-    "rebuild_expansion": "Rebuild Expansion",
-    "rebuild_expansion_message": "This will re-evaluate all references in this collection version. This cannot be undone.",
-    "rebuild_expansion_compare_message": "You can also create a similar expansion first if you want to compare results side by side.",
     "collection_version_updated": "Collection version updated.",
     "unable_update_version_metadata": "Unable to update version metadata.",
     "default_expansion_updated": "Default expansion updated.",
@@ -833,11 +840,12 @@
     "repo_versions": "Repo Versions",
     "repo_version_explicit_tooltip": "Explicit: a reference names this version",
     "repo_version_evaluated_tooltip": "Evaluated: resolved for references that don't name a version",
-    "repo_version_locked_tooltip": "Locked: references added without a version resolve to this version until a rebuild",
-    "repo_version_lock_kept_tooltip": "Locked: a rebuild keeps this version",
+    "repo_version_locked_tooltip": "References added without a version resolve to this version until a rebuild",
+    "repo_version_lock_kept_tooltip": "A rebuild keeps this version",
     "unresolved_repo_versions": "Unresolved Repo Versions",
     "resolved_repo_versions": "Resolved Repo Versions",
     "resolved_repo_updates_available": "Newer versions are available for some repositories this expansion uses",
+    "resolved_repo_updates_available_without_marks": "New releases are available for some resolved repo versions in this expansion:",
     "version": {
       "vectorized_for_mapper": "Concepts vectorization is enabled for this repository version",
       "semantic_search": {
@@ -858,16 +866,9 @@
         },
         "new_title": "New {{resourceType}} Version: {{version}}",
         "edit_title": "Edit {{resourceType}} Version: {{version}}",
-        "semantic_search": "OCL Semantic Search (vectorize this version's concepts)"
-      },
-      "expansion_dialog": {
-        "title": "Expansion for this version",
-        "lock": "Copy HEAD's parameters",
-        "lock_help": "Uses HEAD's expansion parameters, including the versions HEAD's expansion uses, so this version's members match HEAD's. Value sets referenced without a version keep the versions HEAD's expansion used, on a rebuild too.",
-        "latest": "Evaluate from scratch",
-        "latest_help": "Evaluates every reference again. References without a version use each repository's latest released version, or its HEAD if it has no release.",
-        "none": "No expansion",
-        "none_help": "Creates the version without an expansion. You can add one later."
+        "semantic_search": "OCL Semantic Search (vectorize this version's concepts)",
+        "create_expansion": "Create an expansion",
+        "parameters_from_refused": "OCL can't take HEAD's parameters: {{reason}}"
       },
       "update_dialog": {
         "title": "Update {{resourceType}}: {{resourceId}}",
@@ -957,6 +958,7 @@
     "select_different_version_or_expansion": "This version and expansion are identical on both sides. Choose a different expansion or version to see a comparison.",
     "select_different_version": "This version is identical on both sides. Choose a different version to see a comparison.",
     "no_content_differences": "No differences were found between these two versions.",
+    "mapping_listed_under_concept": "Also listed under concept {{concept}} on the Concepts tab",
     "properties_filters_subheader": "Repository Properties",
     "additional_metadata_filters_subheader": "Additional Metadata",
     "stage_seeded_concepts": "Seeded concepts",
@@ -978,6 +980,8 @@
     "view_processing_details": "View details",
     "action_disabled_while_processing": "Unavailable while this version is processing",
     "action_disabled_until_seeded": "Available once concepts and mappings finish seeding",
+    "release_waits_for_expansion": "Available once this version's expansion is built",
+    "release_waits_for_rebuild": "This version's expansion failed to build. Rebuild it, then release the version.",
     "action_disabled_until_changelog_ready": "Available once the changelog finishes computing",
     "clear_processing": "Clear Processing",
     "clear_processing_title": "{{resourceType}}: {{resourceId}}",
@@ -1060,7 +1064,9 @@
           "title": "Checked independently",
           "line": "Rerun from the saved release, then reviewed and approved"
         }
-      }
+      },
+      "verified_repos_one": "{{count}} verified repository",
+      "verified_repos_other": "{{count}} verified repositories"
     },
     "seeded_from": "Seeded From",
     "seeded_from_import": "Import",
@@ -1074,10 +1080,10 @@
       "chip_inconsistent_resolution_other": "Mixed versions of a source ({{count}})",
       "chip_duplicate_repo_versions_one": "Source recorded twice",
       "chip_duplicate_repo_versions_other": "Source recorded twice ({{count}})",
-      "chip_locked_version_deleted_one": "Locked version deleted",
-      "chip_locked_version_deleted_other": "Locked version deleted ({{count}})",
-      "chip_resource_versioned_references_one": "Concept-version references",
-      "chip_resource_versioned_references_other": "Concept-version references ({{count}})",
+      "chip_locked_version_deleted_one": "Repo version deleted",
+      "chip_locked_version_deleted_other": "Repo version deleted ({{count}})",
+      "chip_resource_versioned_references_one": "Resource-versioned references",
+      "chip_resource_versioned_references_other": "Resource-versioned references ({{count}})",
       "chip_unresolved_references_one": "References not resolved",
       "chip_unresolved_references_other": "References not resolved ({{count}})",
       "chip_filter_not_applied_one": "Unsupported filter",
@@ -1122,8 +1128,8 @@
       "reason_inconsistent_resolution_other": "{{count}} repositories resolved to versions with no single version in common",
       "reason_duplicate_repo_versions_one": "{{count}} repository is recorded at more than one version",
       "reason_duplicate_repo_versions_other": "{{count}} repositories are recorded at more than one version",
-      "reason_locked_version_deleted_one": "{{count}} locked repository version was deleted",
-      "reason_locked_version_deleted_other": "{{count}} locked repository versions were deleted",
+      "reason_locked_version_deleted_one": "{{count}} repository version this expansion used was deleted",
+      "reason_locked_version_deleted_other": "{{count}} repository versions this expansion used were deleted",
       "reason_resource_versioned_references_one": "{{count}} reference names a specific concept or mapping version",
       "reason_resource_versioned_references_other": "{{count}} references name a specific concept or mapping version",
       "reason_unresolved_references_one": "{{count}} reference couldn't be resolved",
@@ -1150,25 +1156,226 @@
       "hidden_versions_other": "{{count}} more are private to another owner",
       "description_unknown": "OCL reported a health state this page doesn't describe yet."
     },
-    "release_updates": {
-      "case_head": "Uses HEAD, and a release now exists:",
-      "compare_first": "Create a similar expansion first, then compare the two before you rebuild.",
-      "released_nudge": "This collection version is released. A rebuild can change its members. To keep it as it is, rebuild HEAD's expansion instead, then create a new version from HEAD with Copy HEAD's parameters.",
-      "locks_recalculated": "A rebuild recalculates this expansion's locks. References that don't name a version can move to newer releases.",
-      "locks_kept": "Versions fixed by its parameters don't move.",
-      "compare_with": "Compare with {{mnemonic}}",
-      "newer_available": "Newer versions of {{repo}} are available:",
-      "compare_with_version": "compare with {{version}}",
-      "not_released": "Uses {{version}}, which isn't released",
-      "from_naming_references": "From references that name a version:",
-      "retired_since_built": "{{repo}} {{version}} has been retired since this expansion was built"
-    }
+    "version_and_expansions": "Version, and its expansions",
+    "no_expansion": "No expansion.",
+    "no_expansion_editor": "No expansion. New Expansion… is in the ⋮ menu.",
+    "expansions_not_loaded": "Its expansions couldn't be loaded.",
+    "expansion_named": "Expansion {{mnemonic}}",
+    "open_references": "Open References",
+    "no_repo_versions": "No repo versions",
+    "more_repo_versions_one": "+{{count}} more",
+    "more_repo_versions_other": "+{{count}} more",
+    "repo_version_kind": {
+      "explicit_statement": "A versioned reference pins {{repo}} {{version}}.",
+      "explicit_line": "New releases of {{repo}} don't change it.",
+      "evaluated_statement": "Unversioned references resolved to {{repo}} {{version}}.",
+      "evaluated_line": "A new expansion evaluates them again, against the latest released version of {{repo}}.",
+      "both_statement": "A versioned reference pins {{repo}} {{version}}.",
+      "both_line": "Unversioned references to {{repo}} resolved to it too.",
+      "open": "Open {{repo}} {{version}}",
+      "evaluated_named_line": "The expansion's parameters name it, so a new expansion with the same parameters uses it again."
+    },
+    "release_expansion": {
+      "waits_for_notices": "One moment: OCL is checking that HEAD can be changed.",
+      "waits_for_build": "One moment: another new expansion is still being built.",
+      "news": "A new release of {{repo}} is now available.",
+      "news_resolved_to": "This expansion uses {{version}}. The latest released version is {{release}}.",
+      "news_being_built": "A new expansion with it is being built.",
+      "news_made": "{{mnemonic}} uses it: compare it, or set it as default, from its ⋮ menu.",
+      "comparing": "Comparing",
+      "comparing_statement": "OCL is building this expansion, then comparing it with the default expansion.",
+      "comparing_line": "It takes a minute or two.",
+      "waits_for_default_rebuild": "Compared once the default expansion is rebuilt: its last build failed.",
+      "failed": "Didn't finish",
+      "failed_statement": "This expansion didn't finish.",
+      "failed_line": "Nothing else changed. Delete it, or start again with New Expansion… in the default expansion's ⋮ menu.",
+      "build_failed_line": "Its last build stopped before it was done. Rebuild it to try again.",
+      "outcome_none": "No change",
+      "outcome_minor": "Same codes, minor changes",
+      "outcome_meaningful": "Same codes, meaningful changes",
+      "outcome_different": "Different codes",
+      "compared_none": "Compared with the default expansion: no change.",
+      "compared_minor": "Compared with the default expansion: same codes, minor changes.",
+      "compared_meaningful": "Compared with the default expansion: same codes, meaningful changes.",
+      "compared_different": "Compared with the default expansion: different codes.",
+      "changes": "{{release}}: {{changes}}.",
+      "changes_unnamed": "{{changes}}.",
+      "no_changes": "{{release}} changes no concept or mapping in this expansion.",
+      "no_changes_unnamed": "Its members are the same as the default expansion's.",
+      "concepts_added_one": "{{count}} concept added",
+      "concepts_added_other": "{{count}} concepts added",
+      "concepts_removed_one": "{{count}} concept removed",
+      "concepts_removed_other": "{{count}} concepts removed",
+      "concepts_retired_one": "{{count}} concept retired",
+      "concepts_retired_other": "{{count}} concepts retired",
+      "concepts_changed_one": "{{count}} concept changed",
+      "concepts_changed_other": "{{count}} concepts changed",
+      "mappings_added_one": "{{count}} mapping added",
+      "mappings_added_other": "{{count}} mappings added",
+      "mappings_removed_one": "{{count}} mapping removed",
+      "mappings_removed_other": "{{count}} mappings removed",
+      "mappings_retired_one": "{{count}} mapping retired",
+      "mappings_retired_other": "{{count}} mappings retired",
+      "mappings_changed_one": "{{count}} mapping changed",
+      "mappings_changed_other": "{{count}} mappings changed",
+      "not_made": "OCL couldn't make the new expansion. Nothing changed.",
+      "refused_unconfirmed": "OCL couldn't confirm that nothing changed. Try again.",
+      "refused_changed": "Something changed after this expansion was made. Start again with New Expansion… in the default expansion's ⋮ menu.",
+      "compare_with_default": "Compare with the default expansion",
+      "set_default_waits": "Available once it's compared with the default expansion"
+    },
+    "expansion_marks": {
+      "concepts_one": "{{count}} concept",
+      "concepts_other": "{{count}} concepts",
+      "mappings_one": "{{count}} mapping",
+      "mappings_other": "{{count}} mappings",
+      "correct_or_remove": "Correct or remove them.",
+      "see_newest": "See what the newest release would change.",
+      "see_lined_up": "See what lining them up would change.",
+      "see_one_release": "See what using one release would change.",
+      "see_left_out": "See what leaving them out would change.",
+      "nothing_to_fix": "Nothing to fix.",
+      "released_line": "Its version is released, so it stays as it is. Fix HEAD before you create the next one.",
+      "fix_head_line": "Fix HEAD before you create the next version.",
+      "unresolved_references": {
+        "statement_one": "{{count}} reference brings in nothing.",
+        "statement_other": "{{count}} references bring in nothing."
+      },
+      "filter_not_applied": {
+        "statement_one": "{{count}} reference uses a filter OCL can't apply.",
+        "statement_other": "{{count}} references use a filter OCL can't apply.",
+        "line_one": "It brings in nothing.",
+        "line_other": "They bring in nothing."
+      },
+      "value_set_without_expansion": {
+        "statement_one": "{{count}} reference points to a value set with no expansion.",
+        "statement_other": "{{count}} references point to a value set with no expansion.",
+        "line": "OCL can't use it until that value set has one.",
+        "line_named": "OCL can't use {{valueSet}} until it has one."
+      },
+      "system_version_unresolved": {
+        "statement": "OCL can't find a version this expansion asks for.",
+        "line": "It's named in the expansion's parameters."
+      },
+      "unattributed_members": {
+        "statement_one": "{{members}} doesn't come from any reference.",
+        "statement_other": "{{members}} don't come from any reference."
+      },
+      "inconsistent_resolution": {
+        "statement_one": "This expansion uses {{count}} version of {{repo}}.",
+        "statement_other": "This expansion uses {{count}} versions of {{repo}}.",
+        "statement_several": "This expansion uses several versions of {{repos}}."
+      },
+      "locked_version_deleted": {
+        "statement": "This expansion relies on a deleted version of {{repos}}.",
+        "statement_unnamed": "This expansion relies on a repo version that was deleted.",
+        "line": "A new expansion can use the latest released version instead."
+      },
+      "version_mismatches": {
+        "statement_one": "{{members}} comes from another version of its source.",
+        "statement_other": "{{members}} come from another version of their source."
+      },
+      "ambiguous_members": {
+        "statement_one": "{{members}} comes from references that use different versions.",
+        "statement_other": "{{members}} come from references that use different versions."
+      },
+      "interim_resource_versions": {
+        "statement_one": "{{members}} is a version that was replaced before any release.",
+        "statement_other": "{{members}} are versions that were replaced before any release."
+      },
+      "unreleased_versions": {
+        "statement_one": "{{members}} comes from a version that isn't released.",
+        "statement_other": "{{members}} come from a version that isn't released.",
+        "line_named": "A reference names {{versions}}. Release it, or change the reference."
+      },
+      "head_resolved": {
+        "statement": "This expansion takes {{repos}} from HEAD, not from a release."
+      },
+      "resource_versioned_references": {
+        "statement_one": "{{count}} resource-versioned reference is deprecated.",
+        "statement_other": "{{count}} resource-versioned references are deprecated.",
+        "line_one": "It still works. We strongly recommend an unversioned reference instead (most cases), or a repo-versioned one (some cases).",
+        "line_other": "They still work. We strongly recommend unversioned references instead (most cases), or repo-versioned ones (some cases)."
+      },
+      "no_members": {
+        "statement": "This expansion has no members."
+      },
+      "checking": {
+        "statement": "OCL is checking this expansion.",
+        "line": "The result will show here."
+      },
+      "unknown": {
+        "statement": "OCL found something this page can't describe yet."
+      }
+    },
+    "expansion_details": {
+      "not_default": "OCL keeps marks for a version's default expansion only.",
+      "not_checked": "OCL hasn't checked this expansion yet.",
+      "nothing_to_fix": "Nothing to fix.",
+      "nothing_to_fix_line": "OCL checked where each concept and mapping comes from."
+    },
+    "rebuild_dialog": {
+      "statement": "A rebuild evaluates this expansion's references again.",
+      "line": "Unversioned references can resolve to newer releases.",
+      "line_some": "Unversioned references can resolve to newer releases; versions its parameters name stay.",
+      "line_members": "Its members can change. To compare first, create a similar expansion instead.",
+      "released_statement": "Its version is released: a rebuild can change what people already use.",
+      "released_line": "To keep it as it is, create a similar expansion and compare the two instead."
+    },
+    "expansion_columns": {
+      "expansion": "Expansion",
+      "contains": "Contains",
+      "repo_versions": "Resolved repo versions",
+      "status": "Status"
+    },
+    "new_expansion_screen": {
+      "title": "New Expansion",
+      "line": "For version {{version}} of this collection.",
+      "line_new_version": "Built with the new version {{version}}.",
+      "base": "Collection version · expansion",
+      "base_default": "{{expansion}} (default)",
+      "presets": {
+        "none": {
+          "label": "None (default)",
+          "label_after_head": "None",
+          "line": "Each unversioned reference resolves to the latest released version of its repo."
+        },
+        "copy": {
+          "label": "Copy from an existing expansion"
+        },
+        "custom": {
+          "label": "Custom"
+        },
+        "head": {
+          "label": "Same as HEAD",
+          "line": "HEAD's default expansion ({{expansion}}), with the repo versions it used."
+        }
+      },
+      "parameters_title": "Expansion Parameters",
+      "checking": "One moment: OCL is checking that this version can be changed.",
+      "create": "Create Expansion",
+      "id_label": "ID",
+      "id_required": "ID is required",
+      "created": "Expansion created.",
+      "date_invalid": "Use YYYY, YYYY-MM or YYYY-MM-DD.",
+      "id_invalid": "Use letters, digits and - . _ @ only.",
+      "checking_releases": "One moment: OCL is checking for newer releases.",
+      "parameters_info": "About the parameters of FHIR’s $expand operation (opens in a new tab)",
+      "number_invalid": "Use a whole number, 0 or more.",
+      "head_expansions_not_loaded": "HEAD's expansions couldn't be loaded, so this version's expansion can't be chosen yet."
+    },
+    "rebuild_expansion": "Rebuild Expansion",
+    "rebuild_expansion_message": "This will re-evaluate all references in this collection version. This cannot be undone.",
+    "rebuild_expansion_compare_message": "You can also create a similar expansion first if you want to compare results side by side."
   },
   "org": {
     "my": "My Organizations",
     "orgs": "Organizations",
     "org": "Organization",
     "about_the_org": "About the Organization",
+    "banner_hint": "Recommended size: 2400×400.",
+    "upload_banner": "Upload a banner",
+    "upload_logo": "Upload a logo",
     "members": "Members",
     "member": "Member",
     "edit_members": "Edit Members",
@@ -1316,7 +1523,9 @@
     "select_all_orgs": "Select all organizations",
     "select_all_users": "Select all users",
     "release_search_tooltip": "Global search only shows results from each source's latest released version. <0>Learn more</0>",
-    "release_search_tooltip_label": "How global search works"
+    "release_search_tooltip_label": "How global search works",
+    "verification": "Verification",
+    "verified_version": "Verified · {{version}}"
   },
   "url_registry": {
     "url_registry": "Canonical URL registry",
@@ -1339,6 +1548,9 @@
     "title": "Add to Collection",
     "adding_single": "Adding: {{name}} from {{source}}",
     "adding_multiple": "Adding {{count}} concepts",
+    "adding_multiple_mappings": "Adding {{count}} mappings",
+    "include_from_concept": "Also add each mapping's From concept",
+    "include_to_concept": "Also add each mapping's To concept",
     "target_collection": "Target Collection",
     "no_editable_collections": "No editable collections found",
     "adding_reference": "Adding reference…",
@@ -1374,7 +1586,7 @@
     "result_expiry_message": "Results will expire after <0>72 hours</0> from the task's start time",
     "filter_tooltip": "Filter by queue or status",
     "refresh_list_tooltip": "Refresh List",
-    "search_placeholder": "Search by task ID, status or queue name...",
+    "search_placeholder": "Search by file, task ID, status or queue name...",
     "filter_by_date_tooltip": "Filter by date",
     "statuses": "Statuses",
     "queues": "Queues",
@@ -1391,7 +1603,22 @@
     "exception": "Exception",
     "result": "Result",
     "args": "Args",
-    "sub_tasks": "Sub Tasks"
+    "sub_tasks": "Sub Tasks",
+    "processed": "Processed",
+    "result_created": "{{number}} created",
+    "result_updated": "{{number}} updated",
+    "result_deleted": "{{number}} deleted",
+    "result_unchanged": "{{number}} unchanged",
+    "result_exists": "{{number}} already there",
+    "result_invalid": "{{number}} invalid",
+    "result_failed": "{{number}} failed",
+    "result_not_found": "{{number}} not found",
+    "result_permission_denied": "{{number}} not allowed",
+    "result_invalid_tooltip": "Not imported. The report says what’s missing or wrong.",
+    "result_failed_tooltip": "Not imported. The report has the details.",
+    "result_not_found_tooltip": "Not imported, because what they name does not exist. The report lists them.",
+    "result_permission_denied_tooltip": "Not imported, because you can’t change that repository. The report lists them.",
+    "dependencies": "Dependencies"
   },
   "cloneToSource": {
     "title": "Clone Concept(s) to Source",
@@ -1538,8 +1765,13 @@
     "separator": ", ",
     "add_summary": "{{count}} references: {{parts}}",
     "add_summary_one": "{{count}} reference: {{parts}}",
-    "saved_count": "{{count}} saved",
+    "added_count": "{{count}} added",
+    "already_in_collection_count": "{{count}} already in collection",
     "not_saved_count": "{{count}} not saved",
+    "all_already_in_collection_one": "It's already in this collection. Nothing new to add.",
+    "all_already_in_collection_other": "All {{count}} are already in this collection. Nothing new to add.",
+    "all_already_in_named_collection_one": "It's already in {{collection}}. Nothing new to add.",
+    "all_already_in_named_collection_other": "All {{count}} are already in {{collection}}. Nothing new to add.",
     "transformed_count": "{{count}} transformed",
     "unchanged_count": "{{count}} unchanged",
     "incomplete_count": "{{count}} incomplete",

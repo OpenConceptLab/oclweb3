@@ -28,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import APIService from "../../services/APIService";
 import GAService from "../../services/GAService";
 import { dropVersion } from "../../common/utils";
+import { ID_INPUT_PATTERN } from "../../common/constants";
 import { LockTooltip, useNoticeLocks } from "../common/NoticeLocks";
 import { useResourceNoticeLookup } from "../common/useNotices";
 import { OperationsContext } from "../app/LayoutContext";
@@ -78,13 +79,6 @@ const defaultFields = () => ({
   }
 });
 
-const getVersionEndpoint = version => {
-  const versionURL = version?.version_url || version?.url || "";
-  return version?.version === "HEAD"
-    ? `${dropVersion(versionURL)}HEAD/`
-    : versionURL;
-};
-
 const fieldSx = {
   background: "none",
   "& .MuiFormHelperText-root": {
@@ -94,12 +88,14 @@ const fieldSx = {
   }
 };
 
+// getWriteURL(version): that version's own address, checked by the tab (getOwnVersionURL)
 const ExpansionForm = ({
   open,
   onClose,
   versions = [],
   version,
   copyFrom,
+  getWriteURL,
   onSubmitSuccess
 }) => {
   const { t } = useTranslation();
@@ -242,7 +238,7 @@ const ExpansionForm = ({
     GAService.recordUpsertEvent("Expansion", false);
 
     const request = APIService.new()
-      .overrideURL(getVersionEndpoint(selectedVersion))
+      .overrideURL(getWriteURL(selectedVersion))
       .appendToUrl("expansions/")
       .post(payload);
 
@@ -306,7 +302,7 @@ const ExpansionForm = ({
             fullWidth
             required
             helperText={t("repo.version.form.id.helper_text")}
-            slotProps={{ htmlInput: { pattern: "[a-zA-Z0-9-._@]+" } }}
+            slotProps={{ htmlInput: { pattern: ID_INPUT_PATTERN } }}
             sx={fieldSx}
           />
           <Autocomplete

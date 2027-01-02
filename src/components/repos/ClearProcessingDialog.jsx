@@ -10,11 +10,12 @@ import Dialog from '../common/Dialog';
 import DialogTitle from '../common/DialogTitle';
 import ProcessingStagesList from './ProcessingStagesList';
 import { hasProcessingStages, isVersionProcessing } from './processingStages';
-import { formatError, getVersionLabel, getVersionURL } from './versionsTab.styles';
+import { formatError, getVersionLabel } from './versionsTab.styles';
 
 // Staff escape hatch for a version whose background task ids outlived the tasks
 // themselves, leaving it stuck reporting `is_processing` forever.
-const ClearProcessingDialog = ({ version, open, onClose, onCleared }) => {
+// writeURL: the version's own address, checked by the tab (getOwnVersionURL)
+const ClearProcessingDialog = ({ version, writeURL, open, onClose, onCleared }) => {
   const { t } = useTranslation();
   const { setAlert } = React.useContext(OperationsContext);
   const [loading, setLoading] = React.useState(false);
@@ -24,11 +25,11 @@ const ClearProcessingDialog = ({ version, open, onClose, onCleared }) => {
 
   const onSubmit = () => {
     GAService.recordActionEvent('Processing', 'clear_processing', entityId, {
-      version: getVersionURL(version)
+      version: writeURL
     });
     setLoading(true);
     APIService.new()
-      .overrideURL(getVersionURL(version))
+      .overrideURL(writeURL)
       .appendToUrl('processing/')
       .post(null, null, null, null, true)
       .then(response => {

@@ -23,7 +23,7 @@ import NamespaceDropdown from '../url-registry/NamespaceDropdown'
 // The API counts import sizes in KB of 1024 bytes: 500 -> '500 KB', 51200 -> '50 MB'
 const formatSizeKB = kb => kb >= 1024 ? `${round(kb / 1024, 1)} MB` : `${kb} KB`
 
-class NewImport extends React.Component {
+export class NewImport extends React.Component {
   static contextType = OperationsContext;
 
   constructor(props) {
@@ -56,12 +56,15 @@ class NewImport extends React.Component {
     })
   }
 
-  reset = () => this.setState(cloneDeep({...this.defaultState, type: this.state.type}))
+  reset = () => this.setState(cloneDeep({...this.defaultState, type: this.state.type, update_if_exists: this.state.update_if_exists}))
 
   canUseAdvanced = () => isStaffUser() || includes(this.state.permissions, 'users.bulk_import_advanced')
 
+  // `highest_limit`: the most any owner's repositories allow. The server checks the file against the owners it
+  // names, and a package against the person's own limit.
   getSizeLimitKB = () => {
-    const limit = get(find(this.state.capabilities, {name: 'imports.file_size_kb'}), 'limit')
+    const capability = find(this.state.capabilities, {name: 'imports.file_size_kb'})
+    const limit = this.state.type === 'npm' ? capability?.limit : (capability?.highest_limit ?? capability?.limit)
     return limit > 0 ? limit : null
   }
 
@@ -72,7 +75,7 @@ class NewImport extends React.Component {
       this.setState({
         file: null,
         sizeError: this.props.t('import.file_too_large', {limit: formatSizeKB(limitKB)}),
-        quotaError: getQuotaError({error_code: 'imports_file_size_limit_reached'}),
+        quotaError: getQuotaError({error_code: 'imports_file_size_limit_reached', limit: limitKB}),
       })
     else
       this.setState({file, sizeError: null})
@@ -161,6 +164,9 @@ class NewImport extends React.Component {
     return service
   }
 
+  // Every way to import sends the choice: the API updates what exists unless told not to
+  getQuery = () => ({update_if_exists: this.state.update_if_exists ? 'true' : 'false'})
+
   getHeaders() {
     const { type } = this.state
     if(type !== 'json')
@@ -173,7 +179,7 @@ class NewImport extends React.Component {
     const { setAlert } = this.context;
     const { t } = this.props
     this.setState({isUploading: true}, () => {
-      this.getService().post(this.getPayload(), null, this.getHeaders()).then(res => {
+      this.getService().post(this.getPayload(), null, this.getHeaders(), this.getQuery()).then(res => {
         const quotaError = getQuotaError(res)
         this.setState({isUploading: false, quotaError}, () => {
           setTimeout(this.props.onUploadSuccess, 2500)
@@ -238,24 +244,21 @@ class NewImport extends React.Component {
                 {t('import.queue_id_helper_text')}
               </FormHelperText>
             </div>
-            {
-              !isNPM &&
-                <div className='col-xs-6 padding-0'>
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={update_if_exists}
-                        onChange={event => this.setFieldValue('update_if_exists', event.target.checked)}
-                        name='update_if_exists'
-                      />
-                    }
-                    label={t('import.update_if_exists_label')}
+            <div className='col-xs-6 padding-0'>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={update_if_exists}
+                    onChange={event => this.setFieldValue('update_if_exists', event.target.checked)}
+                    name='update_if_exists'
                   />
-                  <FormHelperText style={{marginTop: '-5px', marginLeft: '2px'}}>
-                    {t('import.update_if_exists_helper_text')}
-                  </FormHelperText>
-                </div>
-            }
+                }
+                label={t('import.update_if_exists_label')}
+              />
+              <FormHelperText style={{marginTop: '-5px', marginLeft: '2px'}}>
+                {t('import.update_if_exists_helper_text')}
+              </FormHelperText>
+            </div>
             {
               !isNPM &&
                 <div className='col-xs-6 padding-0'>
@@ -427,6 +430,7 @@ class NewImport extends React.Component {
           open={Boolean(quotaError)}
           onClose={() => this.setState({quotaError: null})}
           errorCode={quotaError?.errorCode}
+          limit={quotaError?.limit}
           meter={quotaError?.meter}
           notice={quotaError?.notice}
           surface='tbv3_import'

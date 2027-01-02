@@ -18,7 +18,7 @@ import FollowActionButton from '../common/FollowActionButton'
 import { OperationsContext } from '../app/LayoutContext';
 
 // `version` is for a version the address names that isn't the one in `repo`
-const RepoHeader = ({repo, version = repo, owner, versions, versionsLoading, previewVersions, hasMoreVersions, onLoadMoreVersions, onVersionChange, repoHref, onCreateConceptClick, onCreateMappingClick, onVersionEditClick, onCreateVersionClick, onDeleteRepoClick, isVersion, onReleaseVersionClick, hideActions, squareTop}) => {
+const RepoHeader = ({repo, version = repo, owner, versions, versionsLoading, previewVersions, hasMoreVersions, onLoadMoreVersions, onVersionChange, repoHref, onCreateConceptClick, onCreateMappingClick, onVersionEditClick, onCreateVersionClick, onDeleteRepoClick, isVersion, onReleaseVersionClick, releaseWait, onActionsOpen, hideActions, squareTop}) => {
   const { t } = useTranslation()
   const { setAlert } = React.useContext(OperationsContext)
   const [menu, setMenu] = React.useState(false)
@@ -26,6 +26,7 @@ const RepoHeader = ({repo, version = repo, owner, versions, versionsLoading, pre
   const onMenuOpen = event => {
     setMenuAnchorEl(event.currentTarget)
     setMenu(true)
+    onActionsOpen?.()
   }
   const onMenuClose = () => {
     setMenuAnchorEl(false)
@@ -88,7 +89,7 @@ const RepoHeader = ({repo, version = repo, owner, versions, versionsLoading, pre
                     <Button endIcon={<DownIcon fontSize='inherit' />} variant='text' sx={{textTransform: 'none', color: 'surface.contrastText'}} onClick={onMenuOpen} id='repo-actions'>
                       {t('common.actions')}
                     </Button>
-                    <RepoManagementList isVersion={isVersion} hasAccess={hasAccess} createSimilarHref={createSimilarHref} anchorEl={menuAnchorEl} open={menu} onClose={onMenuClose} id='repo-actions' onClick={onManageOptionClick} repo={repo} pin={(canPin && pins !== false) ? {owner: pinOwner.id, pinned} : false} />
+                    <RepoManagementList isVersion={isVersion} hasAccess={hasAccess} createSimilarHref={createSimilarHref} anchorEl={menuAnchorEl} open={menu} onClose={onMenuClose} id='repo-actions' onClick={onManageOptionClick} repo={repo} pin={(canPin && pins !== false) ? {owner: pinOwner.id, pinned} : false} releaseWait={releaseWait} />
                   </React.Fragment>
               }
             </span>

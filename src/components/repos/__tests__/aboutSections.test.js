@@ -1,8 +1,11 @@
+/*eslint no-process-env: 0*/
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import process from 'node:process'
+import moment from 'moment'
 
 const {
-  getAboutSections, getCheckLineKey, getOverviewDescription, getSourceRows, getVerification, getVerificationChecks, getVerificationNotes,
+  getAboutSections, getCheckLineKey, getOverviewDescription, getReleaseDate, getSourceRows, getVerification, getVerificationChecks, getVerificationNotes,
   hasAboutContent, isVerified
 } = await import('../aboutSections.js')
 
@@ -68,12 +71,27 @@ test('Source and license lists only fields with values, written out', () => {
   const rows = getSourceRows(ICD11)
   assert.deepEqual(rows.map(row => row.key), ['publisher', 'formal_name', 'contact', 'website', 'canonical_url', 'release', 'copyright', 'hierarchy'])
   assert.deepEqual(rows.find(row => row.key === 'contact').items, [{ text: 'https://www.who.int/', href: 'https://www.who.int/', prefix: 'World Health Organization (WHO) · ' }])
-  assert.deepEqual(rows.find(row => row.key === 'release').items, [{ release: true, text: '2026-01', date: '2026-01-17T00:00:00Z' }])
+  assert.deepEqual(rows.find(row => row.key === 'release').items, [{ release: true, text: '2026-01', date: '2026-01-17' }])
 })
 
-test('HEAD has no release row unless it has a release date', () => {
-  assert.equal(getSourceRows({ version: 'HEAD', publisher: 'X' }).some(row => row.key === 'release'), false)
-  assert.deepEqual(getSourceRows({ version: 'HEAD', revision_date: '2026-01-17' }).find(row => row.key === 'release').items, [{ release: true, text: '', date: '2026-01-17' }])
+test('HEAD has no release date, and no release row', () => {
+  assert.equal(getReleaseDate({ version: 'HEAD', revision_date: '2026-01-17' }), '')
+  assert.equal(getReleaseDate({ id: 'HEAD', revision_date: '2026-01-17' }), '')
+  assert.equal(getSourceRows({ version: 'HEAD', publisher: 'X', revision_date: '2026-01-17' }).some(row => row.key === 'release'), false)
+})
+
+test('a version without a revision_date has no release date', () => {
+  assert.equal(getReleaseDate({ version: '2026-01', updated_on: '2026-12-03T00:00:00Z', revision_date: null }), '')
+})
+
+test('a release date stored as midnight UTC is that day everywhere, and any other time is in the reader\'s time zone', () => {
+  const shown = revision_date => moment(getReleaseDate({ version: '1', revision_date })).format('M/D/YYYY') // as formatDate
+  for(const [zone, evening] of [['America/New_York', '1/16/2026'], ['Asia/Kolkata', '1/17/2026']]) {
+    process.env.TZ = zone // of this file's process only
+    assert.equal(shown('2026-01-17T00:00:00Z'), '1/17/2026', zone)
+    // What the version form stores for January 17 in India
+    assert.equal(shown('2026-01-16T18:30:00Z'), evening, zone)
+  }
 })
 
 test('the OID row reads the identifier in its common shapes', () => {

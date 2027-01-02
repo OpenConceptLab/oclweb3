@@ -66,6 +66,16 @@ const v5Theme = createTheme(theme, {
         }
       }
     },
+    MuiMenuItem: {
+      styleOverrides: {
+        root: {
+          // A locked item with the focus (NoticeLocks' LOCKABLE_LIST) gets the others' highlight, through its own opacity
+          '&.Mui-disabled:focus-visible': {
+            backgroundColor: theme.alpha(theme.palette.text.primary, theme.palette.action.focusOpacity / theme.palette.action.disabledOpacity)
+          }
+        }
+      }
+    },
     MuiTab: {
       styleOverrides: {
         root: {

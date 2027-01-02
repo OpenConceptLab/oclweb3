@@ -189,29 +189,6 @@ Object.entries({ANALYTICS_API: 'analytics server', AI_ASSISTANT_API_URL: 'OCL AI
   })
 })
 
-test('asked as a visitor, a refusal is an answer: the request is the same, and nobody is sent to sign in', async () => {
-  const answer = axios.defaults.adapter
-  const refusal = Object.assign(new Error('Request failed'), {response: {status: 401, data: {detail: 'x'}}})
-  const asked = []
-  axios.defaults.adapter = config => {
-    asked.push([axios.getUri(config), config.headers.Authorization])
-    return Promise.reject(refusal)
-  }
-  try {
-    delete saved.token
-    window.location.href = 'https://app.example.org/orgs/A/sources/B/v1/'
-    assert.equal(await APIService.new().overrideURL('/orgs/A/sources/B/v1/').getAsVisitor({verbose: true}), refusal)
-    assert.deepEqual(asked, [[`${API}/orgs/A/sources/B/v1/?verbose=true`, undefined]])
-    assert.equal(window.location.href, 'https://app.example.org/orgs/A/sources/B/v1/')
-  } finally {
-    axios.defaults.adapter = answer
-  }
-  assert.equal((await APIService.new().overrideURL('/orgs/A/sources/B/v1/').getAsVisitor()).status, 200)
-  saved.token = 'a-token'
-  await APIService.new().overrideURL('/orgs/A/sources/B/v1/').getAsVisitor()
-  assert.deepEqual(sent.map(({ token }) => token), [undefined, 'Token a-token'])
-})
-
 test('a request with no token can go elsewhere', async () => {
   delete saved.token
   const service = APIService.new()

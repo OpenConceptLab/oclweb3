@@ -154,14 +154,6 @@ class APIService {
     return this.sendRequest('GET', null, token, headers, query, raw);
   }
 
-  // As get(), raw, for a page that has its own words for what a visitor may not see: signed out, a 401 is the API's refusal
-  // and comes back as the answer. With a token it may only have expired, so it's handled as get() does.
-  getAsVisitor(query) {
-    if(currentUserToken())
-      return this.get(null, null, query, true);
-    return this.send(this.getRequest('GET', null, null, {}, query)).catch(error => error);
-  }
-
   post(data, token, headers = {}, query, raw=false) {
     return this.sendRequest('POST', data, token, headers, query, raw);
   }
@@ -188,7 +180,8 @@ class APIService {
     return this.send(request)
       .then(response => response || null)
       .catch(error => {
-        if(error?.response?.status === 401) {
+        // Only a token can have expired: to a visitor a 401 is an answer like any other
+        if(error?.response?.status === 401 && request.headers.Authorization) {
           renewOrSignOut()
         } else {
           if(raw)

@@ -45,7 +45,8 @@ const PropertyChip = ({label, icon, ...rest}) => {
   )
 }
 
-const RepoSummary = ({ repo, summary, failed, show, onShow }) => {
+// writeURL: the repository's own address, checked by the page (getOwnRepoWriteURL)
+const RepoSummary = ({ repo, writeURL, summary, failed, show, onShow }) => {
   const { t } = useTranslation()
   const { setAlert } = React.useContext(OperationsContext);
   const [viewAll, setViewAll] = React.useState(false)
@@ -68,7 +69,9 @@ const RepoSummary = ({ repo, summary, failed, show, onShow }) => {
   const totalVersions = isLoading ? false : (summary?.versions?.total || 0)
   const releasedVersions = isLoading ? false : (summary?.versions?.released || 0)
   const onRefresh = () => {
-    APIService.new().overrideURL(repo.version_url || repo.url).appendToUrl('summary/').put().then(() => {
+    if(!writeURL)
+      return setAlert({severity: 'error', message: t('common.generic_error')})
+    APIService.new().overrideURL(writeURL).appendToUrl('summary/').put().then(() => {
       setAlert({message: t('repo.repo_summary_is_calculating')})
     })
   }
@@ -116,7 +119,7 @@ const RepoSummary = ({ repo, summary, failed, show, onShow }) => {
 
   return (
     <div className='col-xs-12 padding-0'>
-      <IconButton size='small' onClick={onShow} sx={show ? {marginLeft: '-28px', marginTop: '-4px', ...buttonSx} : {marginLeft: '-12px', marginTop: '12px', ...buttonSx}}>
+      <IconButton size='small' onClick={onShow} aria-label={t('common.summary')} aria-expanded={show} sx={show ? {marginLeft: '-28px', marginTop: '-4px', ...buttonSx} : {marginLeft: '-12px', marginTop: '12px', ...buttonSx}}>
     {show ? <HideIcon sx={{fontSize: '12px'}} /> : <HideIcon sx={{fontSize: '12px', transform: 'rotate(180deg)'}} />}
         </IconButton>
       <div style={{display: show ? undefined : 'none', marginTop: '-27px'}}>

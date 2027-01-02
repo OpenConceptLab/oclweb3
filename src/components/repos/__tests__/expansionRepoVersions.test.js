@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const { getExpansionRepoVersions, getRepoFromURL } = await import('../expansionRepoVersions.js')
+const { getExpansionRepoVersions, getLockedRepoVersion, getRepoFromURL, getRepoVersionKind } = await import('../expansionRepoVersions.js')
 
 const repoVersion = (type, shortCode, name, owner) => ({
   owner, short_code: shortCode, version: name, url: `/orgs/${owner}/${type}/${shortCode}/`,
@@ -96,6 +96,22 @@ test('of two evaluated versions of a value set, a lock-built expansion keeps the
   ]}), {'VS:v1': null, 'VS:v2': 'kept'})
 })
 
+test("a repo's lock is what system-version names, else the newest evaluated version", () => {
+  const CIEL = {url: '/orgs/OCL/sources/CIEL/'}
+  const expansion = {...HEAD_DEFAULT, evaluated_source_versions: [
+    {...version('CIEL', 'v1'), created_at: '2026-01-01T00:00:00Z'},
+    {...version('CIEL', 'v2'), created_at: '2026-02-01T00:00:00Z'},
+  ]}
+  const getVersion = (...args) => getLockedRepoVersion(...args)?.version.version
+  assert.equal(getVersion(expansion, CIEL, true), 'v2')
+  assert.equal(getVersion({...expansion, parameters: {'system-version': '/orgs/OCL/sources/CIEL/|v1'}}, CIEL, true), 'v1')
+  assert.equal(getVersion(expansion, CIEL, false), undefined)
+  assert.equal(getVersion(expansion, {url: '/orgs/OCL/sources/LOINC/'}, true), undefined)
+  // a version only a pinned reference names is no lock
+  assert.equal(getVersion({...HEAD_DEFAULT, explicit_source_versions: [version('CIEL', 'v1')]}, CIEL, true), undefined)
+  assert.equal(getVersion(undefined, CIEL, true), undefined)
+})
+
 test('an expansion with no versions gives an empty list', () => {
   assert.deepEqual(getExpansionRepoVersions(null), [])
   assert.deepEqual(getExpansionRepoVersions({explicit_source_versions: [null]}), [])
@@ -135,4 +151,12 @@ test('reads a repo, or one of its versions, from a URL', () => {
   assert.equal(getRepoFromURL('/orgs/OCL/sources/CIEL/v2/').version_url, '/orgs/OCL/sources/CIEL/v2/')
   assert.equal(getRepoFromURL('/orgs/OCL/'), null)
   assert.equal(getRepoFromURL(null), null)
+})
+
+test("a repo version's kind: explicit when a reference names it, evaluated when unversioned references resolved to it", () => {
+  const first = version('CIEL', 'v1')
+  const items = getExpansionRepoVersions({explicit_source_versions: [first], evaluated_source_versions: [first, version('LOINC', '2.82')]})
+  assert.deepEqual(items.map(getRepoVersionKind), ['both', 'evaluated'])
+  assert.equal(getRepoVersionKind({explicit: true, evaluated: false}), 'explicit')
+  assert.equal(getRepoVersionKind({explicit: false, evaluated: true}), 'evaluated')
 })

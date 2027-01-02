@@ -15,12 +15,13 @@ const LIMIT_CAPABILITIES = {
 
 export const getLimitCapability = errorCode => LIMIT_CAPABILITIES[errorCode]
 
-export const getLimitActionRequest = ({baseURL, token, errorCode, lang}) => {
+// `limit` is the refusal's own: the next step depends on the limit the person met.
+export const getLimitActionRequest = ({baseURL, token, errorCode, limit, lang}) => {
   if(!baseURL || !token)
     return null
   return {
     url: `${baseURL.replace(/\/+$/, '')}/billing/plan/`,
-    params: {context: 'limit', capability: getLimitCapability(errorCode), lang},
+    params: {context: 'limit', capability: getLimitCapability(errorCode), limit, lang},
     headers: {Authorization: `Token ${token}`},
   }
 }

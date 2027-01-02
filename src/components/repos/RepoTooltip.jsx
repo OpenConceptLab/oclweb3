@@ -15,7 +15,7 @@ import ConceptIcon from '../concepts/ConceptIcon'
 import MappingIcon from '../mappings/MappingIcon'
 import APIService from '../../services/APIService'
 
-const TooltipTitle = ({ repo }) => {
+export const TooltipTitle = ({ repo }) => {
   const { t } = useTranslation()
   // only need --> repo = {url: '/orgs/MyOrg/sources/MySource/', id: 'MyOrg'}
   const url = repo?.version_url || repo?.url
@@ -36,6 +36,7 @@ const TooltipTitle = ({ repo }) => {
 
   const history = useHistory()
   const repoId = entity?.short_code || entity?.id || repo?.short_code || repo?.id
+  const isVersion = Boolean(entity?.type?.endsWith(' Version') || (entity?.version && entity.version !== 'HEAD'))
 
   return (
     <React.Fragment>
@@ -111,11 +112,7 @@ const TooltipTitle = ({ repo }) => {
           }
         </span>
         <span style={{marginLeft: '8px', cursor: 'pointer'}} onClick={() => history.push(url)}>
-          {
-            (entity?.type === 'Source Version' || entity?.type === 'Collection Version') ?
-              (entity?.version || entity?.id):
-              'HEAD'
-          }
+          {isVersion ? (entity?.version || entity?.id) : 'HEAD'}
         </span>
       </div>
       {

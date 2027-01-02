@@ -41,7 +41,8 @@ import { formatError, getVersionLabel, isHeadVersion } from './versionsTab.style
 
 // `lock` is the reason the version's notices lock its edits (NoticeLocks): upload and delete then show disabled, with a
 // padlock, and say why; download stays open
-const ExternalExportsDialog = ({ version, open, onClose, canEdit, lock, onChange }) => {
+// writeURL: the version's own address, checked by the tab (getOwnVersionURL)
+const ExternalExportsDialog = ({ version, writeURL, open, onClose, canEdit, lock, onChange }) => {
   const { t } = useTranslation();
   const { setAlert } = React.useContext(OperationsContext);
   const [exports, setExports] = React.useState(get(version, 'external_exports', []));
@@ -62,7 +63,7 @@ const ExternalExportsDialog = ({ version, open, onClose, canEdit, lock, onChange
   };
 
   const download = externalExport => {
-    const url = externalExport.url || `${version.version_url}export/${externalExport.key}/`;
+    const url = externalExport.url || `${writeURL}export/${externalExport.key}/`;
     setBusyKey(externalExport.key);
     APIService.new().overrideURL(url).request('GET', null, null, { responseType: 'blob' })
       .then(response => {
@@ -84,7 +85,7 @@ const ExternalExportsDialog = ({ version, open, onClose, canEdit, lock, onChange
     data.append('file', file);
     if(description) data.append('description', description);
     setBusyKey('upload');
-    APIService.new().overrideURL(`${version.version_url}export/${key}/`).request('POST', data, null, { headers: { 'Content-Type': 'multipart/form-data' } })
+    APIService.new().overrideURL(`${writeURL}export/${key}/`).request('POST', data, null, { headers: { 'Content-Type': 'multipart/form-data' } })
       .then(response => {
         updateExports([...exports, response.data]);
         setName('');
@@ -105,7 +106,7 @@ const ExternalExportsDialog = ({ version, open, onClose, canEdit, lock, onChange
 
   const deleteExport = externalExport => {
     if(lock) return;
-    const url = externalExport.url || `${version.version_url}export/${externalExport.key}/`;
+    const url = `${writeURL}export/${encodeURIComponent(externalExport.key)}/`;
     setBusyKey(externalExport.key);
     APIService.new().overrideURL(url).delete().then(response => {
       if(!response || [200, 204].includes(response?.status)) {

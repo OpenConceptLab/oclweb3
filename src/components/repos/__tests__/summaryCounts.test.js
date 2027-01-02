@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { getResourceCounts } = await import('../summaryCounts.js')
+const { getResourceCounts, hasCountedNewItem } = await import('../summaryCounts.js')
 
 const source = {type: 'Source Version', summary: {active_concepts: 50, active_mappings: 0}}
 const collection = {type: 'Collection Version', summary: {active_concepts: 50, active_mappings: 7}}
@@ -32,4 +32,24 @@ test('the full summary replaces the known counts once it arrives', () => {
 
 test('a full summary with no counts for a resource reads as none', () => {
   assert.deepEqual(getResourceCounts(source, {concepts: {active: 48}}, 'mappings'), {active: 0, retired: 0, total: 0})
+})
+
+test('a new item is counted once the stored total grows', () => {
+  const before = {concepts: {active: 0, retired: 0}}
+  assert.equal(hasCountedNewItem(before, {concepts: {active: 0, retired: 0}}, 'concepts'), false)
+  assert.equal(hasCountedNewItem(before, {concepts: {active: 1, retired: 0}}, 'concepts'), true)
+})
+
+test('a recount of the other resource does not count the new item', () => {
+  const before = {concepts: {active: 3}, mappings: {active: 2}}
+  assert.equal(hasCountedNewItem(before, {concepts: {active: 4}, mappings: {active: 2}}, 'mappings'), false)
+})
+
+test('without a count from before the save, the new item is never taken as counted', () => {
+  assert.equal(hasCountedNewItem(false, {concepts: {active: 0}}, 'concepts'), false)
+  assert.equal(hasCountedNewItem(undefined, {concepts: {active: 1}}, 'concepts'), false)
+})
+
+test('a failed summary after the save is not counted yet', () => {
+  assert.equal(hasCountedNewItem({mappings: {active: 5}}, undefined, 'mappings'), false)
 })

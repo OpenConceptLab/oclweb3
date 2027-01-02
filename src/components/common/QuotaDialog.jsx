@@ -13,9 +13,9 @@ import { isCapMeter, isLimitMeter } from './quotaErrors'
 import useLimitAction from './useLimitAction'
 import LimitNotice, { refreshNotices } from './LimitNotice'
 
-const QuotaDialog = ({open, onClose, errorCode, meter, surface, notice}) => {
+const QuotaDialog = ({open, onClose, errorCode, limit, meter, surface, notice}) => {
   const { t } = useTranslation()
-  const { action, onActionClick } = useLimitAction(open, errorCode, !notice)
+  const { action, onActionClick } = useLimitAction(open, errorCode, limit, !notice)
   const title = isLimitMeter(meter) ? 'quota.title_limit' : (isCapMeter(meter) ? 'quota.title_cap' : 'quota.title_quota')
 
   React.useEffect(() => {
@@ -55,7 +55,7 @@ const QuotaDialog = ({open, onClose, errorCode, meter, surface, notice}) => {
               rel='noopener noreferrer'
               variant='contained'
               endIcon={<OpenInNewIcon />}
-              sx={{textTransform: 'none', borderRadius: '100px', flexShrink: 0, '&, &:hover, &:focus, &:active': {color: 'primary.contrastText', textDecoration: 'none'}, '&:focus:not(:focus-visible)': {outline: 'none'}}}
+              sx={{textTransform: 'none', borderRadius: '100px', flexShrink: 0, '&, &:hover, &:focus, &:active': {color: 'primary.contrastText', textDecoration: 'none'}}}
             >
               {action.label}
             </Button>

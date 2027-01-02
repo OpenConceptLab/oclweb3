@@ -392,6 +392,7 @@ const CloneToSourceDialog = ({ open, onClose, concept, concepts: conceptsProp })
         open={Boolean(quotaError)}
         onClose={() => setQuotaError(null)}
         errorCode={quotaError?.errorCode}
+        limit={quotaError?.limit}
         meter={quotaError?.meter}
         notice={quotaError?.notice}
         surface='tbv3_clone'

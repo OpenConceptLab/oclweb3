@@ -15,7 +15,7 @@ import UserIcon from '@mui/icons-material/Person';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import TransformIcon from '@mui/icons-material/Transform';
 import DownIcon from '@mui/icons-material/KeyboardArrowDown';
-import { forEach, keys, pick, pickBy, isEmpty, find, has, omit, max, isEqual, isBoolean } from 'lodash';
+import { forEach, keys, pick, pickBy, isEmpty, find, has, omit, max, isEqual } from 'lodash';
 import { COLORS } from '../../common/colors';
 import { dropVersion, highlightTexts, isLoggedIn } from '../../common/utils';
 import { toHistoryPath } from '../../common/repoRoute';
@@ -28,6 +28,7 @@ import SearchFilters from './SearchFilters'
 import ReleaseSearchInfo from './ReleaseSearchInfo'
 import { isReleaseOnlySearch } from './releaseOnlySearch'
 import { getOwnerScopeFilters } from './ownerScopeFilters'
+import { getAppliedFacetFromQueryParam, parseFiltersFromQuery } from './facetFilterURL'
 import { hasRetiredControl, isCollectionSearchURL, getRetiredRequestParams, getIncludeRetired, getRetiredCount, URL_PARAM as INCLUDE_RETIRED_URL_PARAM } from './retiredControl'
 import { mergeFacets } from './facetMerge'
 import { OperationsContext } from '../app/LayoutContext';
@@ -42,9 +43,10 @@ import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlined'
 import GAService from '../../services/GAService'
 import QuotaDialog from '../common/QuotaDialog'
 import { showRefusalNotice, takeRefusalNotice } from '../common/LimitNotice'
-import { LockableMenuItem, LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
+import { LockableMenuItem, LOCKABLE_LIST, LockTooltip, useNoticeLocks } from '../common/NoticeLocks'
 import LockIcon from '@mui/icons-material/LockOutlined'
 import { getQuotaError } from '../common/quotaErrors'
+import Error401 from '../errors/Error401'
 
 const DEFAULT_LIMIT = 25;
 const FILTERS_WIDTH = 250
@@ -134,12 +136,15 @@ const Search = props => {
       setQueryParamsInState(true, true)
   }, [props.url, props.loading])
 
+  const lastRefreshKey = React.useRef(props.refreshKey)
   React.useEffect(() => {
+    const refreshed = lastRefreshKey.current !== props.refreshKey
+    lastRefreshKey.current = props.refreshKey
     if(didMount.current)
-      setQueryParamsInState()
+      setQueryParamsInState(refreshed)
     else
       didMount.current = true
-  }, [decodeURIComponent(location.search)])
+  }, [new URLSearchParams(location.search).toString(), props.refreshKey])
 
   React.useEffect(() => {
     highlight()
@@ -226,16 +231,7 @@ const Search = props => {
           _filters[param] = queryParams.get(param)
       })
     } else {
-      _filters = queryParams.get('filters') || false
-      if(_filters)
-        _filters = JSON.parse(_filters)
-      if(_filters) {
-        try {
-          _filters = getAppliedFacetFromQueryParam(_filters)
-        } catch {
-          _filters = {}
-        }
-      }
+      _filters = parseFiltersFromQuery(window.location.search)
     }
     return _filters
   }
@@ -244,6 +240,11 @@ const Search = props => {
     const queryParams = new URLSearchParams(window.location.search)
     const value = queryParams.get('q') || ''
     const isMatch = queryParams.get('$match') === 'true'
+    // The API finds Matched Candidates for signed-in people only, so a visitor is asked to sign in
+    if(isMatch && !isLoggedIn()) {
+      setIsMatchOp(true)
+      return
+    }
     const isDiffFromPrevInput = value !== input
     const _page = parseInt(queryParams.get('page') || 1)
     const _pageSize = parseInt(queryParams.get('limit') || 25)
@@ -353,24 +354,6 @@ const Search = props => {
     if(params.onlyHierarchyRoot || !hasRetiredControl(_resource))
       return params
     return {...params, ...getRetiredRequestParams(_includeRetired === undefined ? includeRetired : _includeRetired, isCollectionSearchURL(props.url))}
-  }
-
-  const getAppliedFacetFromQueryParam = filters => {
-    const applied = {}
-    forEach(filters, (value, field) => {
-      applied[field] = {}
-      if(isBoolean(value)) {
-        applied[field][value.toString()] = true
-      } else {
-        let _value = value
-        if(typeof _value === 'string' && _value.startsWith('!')) {
-          applied[field][EXCLUDE_FILTER_KEY] = true
-          _value = _value.slice(1)
-        }
-        forEach(_value.split(','), val => applied[field][val] = true)
-      }
-    })
-    return applied
   }
 
   const getFacetQueryParam = filters => {
@@ -804,6 +787,13 @@ const Search = props => {
       setShowItem(false)
   }, [location.search])
 
+  if(isMatchOp && !isLoggedIn())
+    return (
+      <div className='col-xs-12 padding-0' style={props.resultContainerStyle}>
+        <Error401 />
+      </div>
+    )
+
   return (
     <div className='col-xs-12 padding-0'>
       <div className={!props.nested && showItem?.id ? 'col-xs-7 split' : 'col-xs-12 split'} style={{backgroundColor: searchBgColor, borderRadius: '10px', height: '100%', ...(props.containerStyle || {})}}>
@@ -918,6 +908,7 @@ const Search = props => {
         anchorEl={referenceActionsAnchor}
         open={Boolean(referenceActionsAnchor)}
         onClose={closeReferenceActions}
+        slotProps={{list: LOCKABLE_LIST}}
       >
         <LockableMenuItem
           as={MenuItem}
@@ -998,6 +989,7 @@ const Search = props => {
         open={Boolean(quotaError)}
         onClose={() => setQuotaError(null)}
         errorCode={quotaError?.errorCode}
+        limit={quotaError?.limit}
         meter={quotaError?.meter}
         notice={quotaError?.notice}
         surface='tbv3_match'
