@@ -44,43 +44,20 @@ const UserProperty = ({icon, value, label}) => {
     </ListItem>
   ) : null
 }
-const UserProfile = ({ user }) => {
+
+// What an optional package adds to their profile, and how to reach them
+const UserAbout = ({ user }) => {
   const { t } = useTranslation()
-  const params = useParams()
-  const [apiToken, setApiToken] = React.useState(undefined)
   const [ProfileExtension, setProfileExtension] = React.useState(null)
-  const { setAlert } = React.useContext(OperationsContext);
   const iconStyle = {fontSize: '20px', color: 'secondary.main'}
-  const userOrgs = sortOrgs(user?.subscribed_orgs || [])
-  const onCopyToken = () => {
-    copyToClipboard(apiToken)
-    setAlert({message: t('user.copy_token_success'), severity: 'success', duration: 2000})
-  }
-  const canEdit = canEditUser(params?.user)
-  const fetchAPIToken = () => {
-    if(canEdit && !apiToken)
-      APIService.users().appendToUrl('api-token/').get().then(response => setApiToken(response?.data?.token))
-  }
-  React.useEffect(() => {
-    fetchAPIToken()
-  }, [params.user])
   React.useEffect(() => {
     loadUserProfileExtension().then(component => component && setProfileExtension(() => component))
   }, [])
-  const currentUser = getCurrentUser()
-  const isCurrentUser = Boolean(currentUser?.username && currentUser?.username == params.user)
   return (
     <React.Fragment>
-      <UserIcon noTooltip user={user} color='primary' sx={{color: 'primary', fontSize: '100px'}} logoClassName='user-img-medium' />
-      <Typography component='h2' sx={{marginTop: '16px', color: 'surface.dark', fontWeight: 'bold', fontSize: '24px', letterSpacing: 'normal'}}>
-        {user?.name}
-      </Typography>
-      <Typography component='h3' sx={{color: 'surface.light', display: 'flex', alignItems: 'center'}}>
-        {user?.username}
-      </Typography>
       {
         ProfileExtension &&
-          <ProfileExtension user={user} currentUser={currentUser} APIService={APIService} ANALYTICS_URL={ANALYTICS_URL} t={t} />
+          <ProfileExtension user={user} currentUser={getCurrentUser()} APIService={APIService} ANALYTICS_URL={ANALYTICS_URL} t={t} />
       }
       <List sx={{color: 'secondary.main', marginTop: '8px'}}>
         <UserProperty icon={<LocationIcon sx={iconStyle} />} value={user?.location} />
@@ -88,12 +65,15 @@ const UserProfile = ({ user }) => {
         <UserProperty icon={<EmailIcon sx={iconStyle} />} value={user?.email} />
         <UserProperty icon={<LinkIcon sx={iconStyle} />} value={user?.website} label={formatWebsiteLink(user?.website, {color: 'inherit'})} />
       </List>
-      {
-        Boolean(currentUser?.username && !isCurrentUser && user?.name) &&
-          <div style={{marginTop: '8px', marginBottom: '16px'}}>
-            <FollowActionButton entity={user} />
-          </div>
-      }
+    </React.Fragment>
+  )
+}
+
+const UserMembership = ({ user }) => {
+  const { t } = useTranslation()
+  const userOrgs = sortOrgs(user?.subscribed_orgs || [])
+  return (
+    <React.Fragment>
       <Divider sx={{marginTop: '8px'}} />
       {
         userOrgs.length > 0 &&
@@ -114,27 +94,101 @@ const UserProfile = ({ user }) => {
       <Typography component='h1' sx={{color: 'surface.light', marginTop: '16px', fontSize: '12px'}}>
         Joined {formatDate(user?.date_joined)}
       </Typography>
+    </React.Fragment>
+  )
+}
+
+const UserActions = ({ user, inline }) => {
+  const { t } = useTranslation()
+  const params = useParams()
+  const [apiToken, setApiToken] = React.useState(undefined)
+  const { setAlert } = React.useContext(OperationsContext);
+  const canEdit = canEditUser(params?.user)
+  const onCopyToken = () => {
+    copyToClipboard(apiToken)
+    setAlert({message: t('user.copy_token_success'), severity: 'success', duration: 2000})
+  }
+  React.useEffect(() => {
+    if(canEdit && !apiToken)
+      APIService.users().appendToUrl('api-token/').get().then(response => setApiToken(response?.data?.token))
+  }, [params.user])
+  const linkStyle = {fontSize: '12px', fontWeight: 'bold'}
+  return canEdit ? (
+    <div style={inline ? {display: 'flex', flexWrap: 'wrap', gap: '4px 16px', marginTop: '8px'} : {paddingLeft: '12px'}}>
+      <Link
+        label={t('user.edit_my_profile')}
+        href={`${user.url}edit`}
+        sx={{...linkStyle, marginTop: inline ? 0 : '16px'}}
+        startIcon={<PersonOutlineOutlinedIcon fontSize='inherit' />}
+      />
+      {!inline && <br />}
       {
-        canEdit &&
-          <div style={{paddingLeft: '12px'}}>
-            <Link
-              label={t('user.edit_my_profile')}
-              href={`${user.url}edit`}
-              sx={{fontSize: '12px', fontWeight: 'bold', marginTop: '16px'}}
-              startIcon={<PersonOutlineOutlinedIcon fontSize='inherit' />}
-            />
-            <br />
-            {
-              apiToken &&
-                <Link
-                  label={t('user.copy_api_token')}
-                  onClick={onCopyToken}
-                  sx={{fontSize: '12px', fontWeight: 'bold', marginTop: '8px'}}
-                  startIcon={<CopyIcon fontSize='inherit' />}
-                />
-            }
+        apiToken &&
+          <Link
+            label={t('user.copy_api_token')}
+            onClick={onCopyToken}
+            sx={{...linkStyle, marginTop: inline ? 0 : '8px'}}
+            startIcon={<CopyIcon fontSize='inherit' />}
+          />
+      }
+    </div>
+  ) : null
+}
+
+const canFollow = (user, params) => {
+  const currentUser = getCurrentUser()
+  return Boolean(currentUser?.username && currentUser.username != params.user && user?.name)
+}
+
+// On a narrow page: whose profile it is and what they can do sit above the tabs, and the rest goes below them
+export const UserProfileHeader = ({ user }) => {
+  const params = useParams()
+  return (
+    <React.Fragment>
+      <div style={{display: 'flex', alignItems: 'center', gap: '12px'}}>
+        <UserIcon noTooltip user={user} color='primary' sx={{fontSize: '40px', width: '40px', height: '40px'}} logoClassName='user-img-small' />
+        <div style={{flex: 1, minWidth: 0}}>
+          <Typography component='h2' sx={{color: 'surface.dark', fontWeight: 'bold', fontSize: '18px', lineHeight: 1.25, letterSpacing: 'normal', overflowWrap: 'anywhere'}}>
+            {user?.name}
+          </Typography>
+          <Typography component='h3' sx={{color: 'surface.light', fontSize: '14px', overflowWrap: 'anywhere'}}>
+            {user?.username}
+          </Typography>
+        </div>
+        {canFollow(user, params) && <FollowActionButton iconButton entity={user} sx={{mr: 0}} />}
+      </div>
+      <UserActions inline user={user} />
+    </React.Fragment>
+  )
+}
+
+export const UserProfileDetails = ({ user }) => (
+  <React.Fragment>
+    <UserAbout user={user} />
+    <UserMembership user={user} />
+  </React.Fragment>
+)
+
+const UserProfile = ({ user }) => {
+  const params = useParams()
+  return (
+    <React.Fragment>
+      <UserIcon noTooltip user={user} color='primary' sx={{color: 'primary', fontSize: '100px'}} logoClassName='user-img-medium' />
+      <Typography component='h2' sx={{marginTop: '16px', color: 'surface.dark', fontWeight: 'bold', fontSize: '24px', letterSpacing: 'normal'}}>
+        {user?.name}
+      </Typography>
+      <Typography component='h3' sx={{color: 'surface.light', display: 'flex', alignItems: 'center'}}>
+        {user?.username}
+      </Typography>
+      <UserAbout user={user} />
+      {
+        canFollow(user, params) &&
+          <div style={{marginTop: '8px', marginBottom: '16px'}}>
+            <FollowActionButton entity={user} />
           </div>
       }
+      <UserMembership user={user} />
+      <UserActions user={user} />
     </React.Fragment>
   )
 }

@@ -6,10 +6,12 @@ import DashboardEvents, { DASHBOARD_COLUMN_STYLE, DASHBOARD_SIDE_COLUMN_STYLE } 
 import EventsButtonGroup from './EventsButtonGroup';
 import DashboardBanners from './DashboardBanners'
 import CommunityBlog from './CommunityBlog'
+import useStackedPage, { STACKED_PAGE_STYLE, STACKED_COLUMN_STYLE } from '../../hooks/useStackedPage'
 
 
 const GuestDashboard = () => {
   const { t } = useTranslation()
+  const isStacked = useStackedPage()
   const [allEvents, setAllEvents] = React.useState({events: [], headers: {}})
   const [loading, setLoading] = React.useState(true)
 
@@ -28,9 +30,10 @@ const GuestDashboard = () => {
   }, [])
 
   return (
-    <div className='col-xs-12 padding-0'>
-      <div className='col-xs-9' style={{maxWidth: 'calc(100% - 360px)', minWidth: '500px', ...DASHBOARD_COLUMN_STYLE}}>
-        <div className='col-xs-12 padding-0' style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0}}>
+    <div className='col-xs-12 padding-0' style={isStacked ? STACKED_PAGE_STYLE : {}}>
+      {isStacked && <div className='col-xs-12' style={{marginBottom: '8px'}}><DashboardBanners /></div>}
+      <div className='col-xs-9' style={{maxWidth: 'calc(100% - 360px)', minWidth: '500px', ...DASHBOARD_COLUMN_STYLE, ...(isStacked ? STACKED_COLUMN_STYLE : {})}}>
+        <div className='col-xs-12 padding-0' style={{display: 'flex', flexWrap: isStacked ? 'wrap' : 'nowrap', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0}}>
           <Typography sx={{fontSize: '22px', color: 'secondary.main'}}>
             {(t('dashboard.anonymous_heading'))}
           </Typography>
@@ -38,10 +41,13 @@ const GuestDashboard = () => {
         </div>
         <DashboardEvents events={allEvents.events} sx={{marginTop: '8px'}} highlight isLoading={loading} />
       </div>
-      <div className='col-xs-3 padding-0' style={DASHBOARD_SIDE_COLUMN_STYLE}>
-        <div className='col-xs-12 padding-0' style={{flexShrink: 0}}>
-          <DashboardBanners />
-        </div>
+      <div className='col-xs-3 padding-0' style={{...DASHBOARD_SIDE_COLUMN_STYLE, ...(isStacked ? STACKED_COLUMN_STYLE : {})}}>
+        {
+          !isStacked &&
+            <div className='col-xs-12 padding-0' style={{flexShrink: 0}}>
+              <DashboardBanners />
+            </div>
+        }
         <CommunityBlog sx={{marginTop: '8px'}} />
       </div>
     </div>

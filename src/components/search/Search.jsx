@@ -820,7 +820,7 @@ const Search = props => {
         }
         {emptyListState === 'empty' && props.emptyState}
         <div className='col-xs-12 padding-0' style={{height: '100%', display: emptyListState === 'empty' ? 'none' : undefined}}>
-          <div className='col-xs-12 padding-0' style={{height: '100%'}}>
+          <div className='col-xs-12 padding-0' style={{height: '100%', minWidth: props.minResultsWidth && showFilters ? `${FILTERS_WIDTH + props.minResultsWidth}px` : undefined}}>
             <div className='col-xs-3 split padding-0' style={{width: showFilters ? `${FILTERS_WIDTH}px` : 0, padding: showFilters ? '0 8px' : 0, ...(showFilters ? {borderRight: '0.3px solid', borderColor: COLORS.surface.n90} : {})}}>
               {
                 resource === 'references' ?

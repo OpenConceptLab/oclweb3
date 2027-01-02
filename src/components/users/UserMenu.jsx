@@ -18,12 +18,15 @@ import find from 'lodash/find';
 import { useLocation } from 'react-router-dom'
 import { getCurrentUser, logoutUser, isLoggedIn, getLoginURL, getRegisterURL, toTBv2URL } from '../../common/utils'
 import { LANGUAGES, COMMUNITY_SITE_URL } from '../../common/constants';
+import { COLORS } from '../../common/colors';
 import Button from '../common/Button';
 import Link from '../common/Link';
 import Drawer from '../common/Drawer';
 import UserProfileButton from './UserProfileButton';
 import CloseIconButton from '../common/CloseIconButton';
 import ClassicOCLLogo from '../common/ClassicOCLLogo';
+import AppVersions from '../app/AppVersions';
+import useStackedPage from '../../hooks/useStackedPage'
 
 const UserMenu = ({ isOpen, onClose }) => {
   const { t, i18n } = useTranslation()
@@ -32,6 +35,7 @@ const UserMenu = ({ isOpen, onClose }) => {
   const [languageOpen, setLanguageOpen] = React.useState(false)
   const selectedLanguage = find(LANGUAGES, {locale: i18n.language}) || {locale: i18n.language, name: i18n.language}
   const authenticated = isLoggedIn()
+  const isStacked = useStackedPage()
   const user = getCurrentUser()
   const onLanguageSelect = locale => {
     i18n.changeLanguage(locale)
@@ -144,6 +148,13 @@ const UserMenu = ({ isOpen, onClose }) => {
           authenticated &&
             <div className='col-xs-12 padding-0' style={{marginTop: '24px'}}>
               <Button label={t('auth.sign_out')} sx={{ bgcolor: 'primary.80', maxWidth: '100%' }} onClick={() => logoutUser()} />
+            </div>
+        }
+        {
+          // A narrow page's footer has no room for them
+          isStacked &&
+            <div className='col-xs-12 padding-0' style={{display: 'flex', gap: '8px', marginTop: '24px', fontSize: '12px', color: COLORS.secondary['40']}}>
+              <AppVersions />
             </div>
         }
       </div>

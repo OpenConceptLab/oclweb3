@@ -1,10 +1,16 @@
 import React from 'react';
 import Typography from '@mui/material/Typography'
+import useStackedPage from '../../hooks/useStackedPage'
 import OCLEmptyGraphic from './OCLEmptyGraphic'
+
+// A stacked page scrolls, so there it starts at the top and takes the height it needs
+// long names break rather than push the page sideways
+const STACKED_STYLE = {height: 'auto', padding: '24px 16px', overflowWrap: 'anywhere'}
 
 // A list or page with nothing in it. With a title and actions it says what goes there and how to start. With only a
 // label it's laid out by the page around it, as it always was.
 const EmptyOverview = ({ title, label, actions, sx }) => {
+  const isStacked = useStackedPage()
   if(!title && !actions && !sx)
     return (
       <>
@@ -15,7 +21,7 @@ const EmptyOverview = ({ title, label, actions, sx }) => {
       </>
     )
   return (
-    <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 16px', ...sx}}>
+    <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 16px', ...sx, ...(isStacked ? STACKED_STYLE : {})}}>
       <OCLEmptyGraphic />
       {
         title &&

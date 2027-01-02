@@ -22,7 +22,7 @@ const EventButton = ({ label, selected, terminal, onClick }) => {
     </Button>
   );
 }
-const EventsButtonGroup = ({ onClick, selected, community, communityOnly }) => {
+const EventsButtonGroup = ({ onClick, selected, community, communityOnly, wrap }) => {
   const { t } = useTranslation()
   if(communityOnly)
     return (
@@ -31,7 +31,7 @@ const EventsButtonGroup = ({ onClick, selected, community, communityOnly }) => {
       </ButtonGroup>
     )
   return (
-    <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+    <div style={{display: 'flex', flexWrap: wrap ? 'wrap' : 'nowrap', alignItems: 'center', gap: '8px'}}>
       {
         community &&
           <ButtonGroup size="small" aria-label="Community feed" color='secondary'>

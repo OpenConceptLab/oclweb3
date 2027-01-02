@@ -15,6 +15,7 @@ import isEmpty from 'lodash/isEmpty'
 
 import { WHITE } from '../../common/colors'
 import { getSiteTitle } from '../../common/utils'
+import useStackedPage from '../../hooks/useStackedPage'
 import EntityIcon from '../common/EntityIcon';
 import EntityChip from '../common/EntityChip';
 import Link from '../common/Link'
@@ -23,6 +24,7 @@ import EmptyOverview from '../common/EmptyOverview'
 const EventCard = ({ event, highlight }) => {
   const history = useHistory()
   const { t } = useTranslation()
+  const isStacked = useStackedPage()
   const getTitle = (event, object, includeSubtitle) => {
     let title = object?.id || object?.username || object?.name
     const eventType = event?.event_type?.toLowerCase()
@@ -33,13 +35,14 @@ const EventCard = ({ event, highlight }) => {
     else
       subTitle = getSiteTitle()
     return (
-      <span style={{display: 'flex', alignItems: 'center'}}>
-        <Typography component='span' sx={{fontWeight: 'bold'}}>
-          <Link label={title} href={object.url} sx={{color: 'secondary.main', fontSize: '16px', fontWeight: 'bold', minWidth: 'auto'}} />
+      // On a phone the name and what they did wrap, so the type the chip leaves out stays in view
+      <span style={{display: 'flex', alignItems: 'center', ...(isStacked ? {flexWrap: 'wrap', columnGap: '4px'} : {})}}>
+        <Typography component='span' sx={{fontWeight: 'bold', ...(isStacked ? {minWidth: 0} : {})}}>
+          <Link label={title} href={object.url} sx={{color: 'secondary.main', fontSize: '16px', fontWeight: 'bold', minWidth: 'auto', ...(isStacked ? {overflowWrap: 'anywhere', textAlign: 'left'} : {})}} />
         </Typography>
         {
           includeSubtitle &&
-            <Typography component='span' sx={{marginLeft: '4px'}}>
+            <Typography component='span' sx={{marginLeft: isStacked ? 0 : '4px'}}>
               {translatedEventType} {subTitle}
             </Typography>
         }
@@ -68,8 +71,9 @@ const EventCard = ({ event, highlight }) => {
       />
       {
         event?.referenced_object?.type &&
-          <CardContent sx={{backgroundColor: 'surface.main', margin: '0 16px 16px 16px', borderRadius: '10px', padding: '16px !important', display: 'flex', borderColor: 'surface.main'}}>
-            <EntityChip entity={event.referenced_object} sx={{color: WHITE, cursor: 'pointer'}} onClick={() => history.push(event.referenced_object?.version_url || event.referenced_object?.url)} />
+          <CardContent sx={{backgroundColor: 'surface.main', margin: '0 16px 16px 16px', borderRadius: '10px', padding: '16px !important', display: 'flex', borderColor: 'surface.main', ...(isStacked ? {'& > *': {minWidth: 0}} : {})}}>
+            {/* The title says its type, and a phone has no room for it twice */}
+            <EntityChip entity={event.referenced_object} hideType={isStacked} sx={{color: WHITE, cursor: 'pointer'}} onClick={() => history.push(event.referenced_object?.version_url || event.referenced_object?.url)} />
           </CardContent>
       }
     </Card>
@@ -110,6 +114,7 @@ export const DASHBOARD_SIDE_COLUMN_STYLE = {...DASHBOARD_COLUMN_STYLE, minWidth:
 
 const DashboardEvents = ({ events, highlight, sx, isLoading, empty }) => {
   const { t } = useTranslation()
+  const isStacked = useStackedPage()
   const containerStyle = {flex: 1, minHeight: 0, overflow: 'auto', ...sx}
   const loadingStyle = isLoading ? {display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '8px', overflow: 'hidden'} : {}
   return (
@@ -126,7 +131,7 @@ const DashboardEvents = ({ events, highlight, sx, isLoading, empty }) => {
             :
         (
           isEmpty(events) ?
-            <div className='col-xs-12 padding-0' style={{height: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column'}}>
+            <div className='col-xs-12 padding-0' style={{height: isStacked ? 'auto' : '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column'}}>
               {empty || <EmptyOverview label={t('dashboard.no_events')} />}
             </div> :
           (
