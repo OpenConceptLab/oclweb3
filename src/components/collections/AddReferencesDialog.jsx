@@ -16,7 +16,6 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 import Chip from '@mui/material/Chip'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import { DialogContent, DialogActions } from '@mui/material'
-import { toLower, includes } from 'lodash'
 import APIService from '../../services/APIService'
 import GAService from '../../services/GAService'
 import Dialog from '../common/Dialog'
@@ -30,6 +29,10 @@ import ReferenceOutcomes from '../common/ReferenceOutcomes'
 import { groupReferenceResults } from '../common/referenceResults'
 import { getAddOutcomes, formatAddSummary, getAddDetail } from '../common/referenceOutcomeUtils'
 import { showRefusalNotice } from '../common/LimitNotice'
+import { getErrorBodyDetail } from '../../common/utils'
+import ReferenceVersionHint from './ReferenceVersionHint'
+import { getReferenceBasePath, getExpressionToSeed, isPinnedToRelease } from './referenceExpression'
+import { filterSeedOptions } from './seedOptions'
 
 // ---- error formatting (same pattern as AddToCollectionDialog) ----
 
@@ -69,6 +72,9 @@ const formatErrorMessage = message => {
 
 const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   const { t } = useTranslation()
+  // CollectionVersionReferencesView (matched by /HEAD/references/) is read-only;
+  // strip any version segment so the request hits CollectionReferencesView which handles PUT.
+  const headUrl = collectionUrl.replace(/\/HEAD\//i, '/')
 
   // Seed (source or collection to pull from)
   const [seeds, setSeeds] = React.useState([])
@@ -78,8 +84,9 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
 
   // Version pin
   const [pinVersion, setPinVersion] = React.useState(false)
-  const [versions, setVersions] = React.useState([])
+  const [versions, setVersions] = React.useState([]) // null when they can't be read
   const [versionsLoading, setVersionsLoading] = React.useState(false)
+  const [versionsFor, setVersionsFor] = React.useState(null) // the pick the versions above were loaded for
   const [selectedVersion, setSelectedVersion] = React.useState('')
 
   // Reference configuration
@@ -115,6 +122,20 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
     }
   }, [open])
 
+  // The locks of the collection's default expansion decide what a reference without a version resolves to. They change
+  // with a rebuild, another reference or another default, so they're read each time the dialog opens
+  const [expansion, setExpansion] = React.useState() // undefined until it's read, null when it can't be
+  React.useEffect(() => {
+    if (!open) return
+    let isCurrent = true
+    const read = url => APIService.new().overrideURL(url).get().then(response => response?.data?.url ? response.data : null)
+    setExpansion(undefined)
+    read(headUrl)
+      .then(collection => collection?.expansion_url ? read(collection.expansion_url) : collection && {})
+      .then(data => { if (isCurrent) setExpansion(data && { ...data, default: true }) })
+    return () => { isCurrent = false }
+  }, [open, headUrl])
+
   const seedSearchTimer = React.useRef(null)
   const handleSeedInputChange = (_, value) => {
     setSeedInput(value || '')
@@ -132,31 +153,45 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
 
   // Fetch released versions when seed changes
   React.useEffect(() => {
-    if (!seed?.url) { setVersions([]); setSelectedVersion(''); return }
-    setVersionsLoading(true)
+    setVersions([])
+    setSelectedVersion('')
+    setVersionsLoading(Boolean(seed?.url))
+    if (!seed?.url) return
+    let isCurrent = true
     APIService.new().overrideURL(seed.url + 'versions/').get(null, null, { released: true, limit: 20 })
       .then(response => {
+        if (!isCurrent) return
         const vList = (Array.isArray(response?.data) ? response.data : [])
           .filter(v => v.version !== 'HEAD')
           .map(v => v.version || v.id)
-        setVersions(vList)
+        setVersions(Array.isArray(response?.data) ? vList : null)
+        setVersionsFor(seed)
         setVersionsLoading(false)
-        if (vList.length) setSelectedVersion(vList[0])
+        setSelectedVersion(vList[0] || '')
       })
+    return () => { isCurrent = false }
   }, [seed])
 
-  // Seed the expression field when relevant inputs change in Expression mode
-  React.useEffect(() => {
-    if (mode !== 'expression') return
-    setExpression(buildBasePath())
-  }, [seed, pinVersion, selectedVersion, resourceType, mode])
+  // False until this pick's versions have arrived
+  const versionsCurrent = Boolean(seed) && versionsFor === seed
 
-  const buildBasePath = () => {
-    if (!seed?.url) return ''
-    const base = seed.url.replace(/\/$/, '') + '/'
-    const version = pinVersion && selectedVersion ? selectedVersion + '/' : ''
-    return base + version + resourceType + '/'
-  }
+  const buildBasePath = () => getReferenceBasePath({
+    seedUrl: seed?.url, pinVersion, version: versionsCurrent ? selectedVersion : '', resourceType
+  })
+
+  // Seed the expression field in Expression mode when the path it starts from changes. A source's versions arriving
+  // while no version is pinned leave the path as it is, so what was typed meanwhile stays
+  const seededPathRef = React.useRef(null)
+  React.useEffect(() => {
+    if (mode !== 'expression') {
+      seededPathRef.current = null
+      return
+    }
+    const path = getExpressionToSeed(seededPathRef.current, buildBasePath())
+    if (path === null) return
+    seededPathRef.current = path
+    setExpression(path)
+  }, [seed, pinVersion, selectedVersion, resourceType, mode])
 
   const clearResultsOnEdit = () => { if (results !== null) { setResults(null); setError(null) } }
 
@@ -169,17 +204,6 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
 
   const expressionList = buildExpressions()
 
-  const filterSeedOptions = (options, { inputValue }) => {
-    if (!inputValue) return options
-    const q = toLower(inputValue)
-    return options.filter(o =>
-      includes(toLower(o.name), q) ||
-      includes(toLower(o.id), q) ||
-      includes(toLower(o.short_code), q) ||
-      includes(toLower(o.owner), q)
-    )
-  }
-
   const handleSubmit = () => {
     if (!expressionList.length) return
     GAService.recordActionEvent('Collection References', 'add_references', collectionUrl, {
@@ -191,10 +215,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
     setError(null)
     setResults(null)
     setResultsExclude(includeExclude === 'exclude')
-    // CollectionVersionReferencesView (matched by /HEAD/references/) is read-only;
-    // strip any version segment so the request hits CollectionReferencesView which handles PUT.
-    const refsUrl = collectionUrl.replace(/\/HEAD\//i, '/') + 'references/'
-    APIService.new().overrideURL(refsUrl)
+    APIService.new().overrideURL(headUrl + 'references/')
       .put(
         { data: { expressions: expressionList, ...(includeExclude === 'exclude' && { exclude: true }) }, cascade: cascadeRequest.cascade },
         null,
@@ -210,7 +231,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
           setResults('pending')
           if (onSuccess) onSuccess()
         } else if (!showRefusalNotice(response)) {
-          setError((response?.detail || response?.error) || t('common.something_went_wrong'))
+          setError(getErrorBodyDetail(response) || t('common.something_went_wrong'))
         }
       })
       .catch(() => {
@@ -228,12 +249,8 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
   // Lock the form only when nothing failed (unresolved references are saved too) or async-accepted.
   // Failures keep the form editable so the user can fix the expression and resubmit.
   const formLocked = isPending || (hasResults && addedCount + unresolvedCount > 0 && failedCount === 0)
-  const canSubmit = !submitting && !formLocked && expressionList.length > 0
-  const resolvedVersionLabel = seed
-    ? (pinVersion && selectedVersion
-      ? selectedVersion
-      : versionsLoading ? '…' : versions.length > 0 ? versions[0] : t('reference.latest_released'))
-    : ''
+  const isVersionMissing = mode === 'ids' && pinVersion && !selectedVersion
+  const canSubmit = !submitting && !formLocked && !isVersionMissing && expressionList.length > 0
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
@@ -307,14 +324,16 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
 
         {/* Resolve hint: visible when seed is selected */}
         {seed && (
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-              mt: -1
-            }}>
-            {t('reference.resolves_to', { version: resolvedVersionLabel })}
-          </Typography>
+          <ReferenceVersionHint
+            repo={seed}
+            pinned={pinVersion && versionsCurrent && selectedVersion}
+            expressions={expressionList}
+            releases={versions}
+            releasesFor={versionsCurrent ? seed.url : null}
+            loading={versionsLoading}
+            pinning={pinVersion}
+            expansion={expansion}
+          />
         )}
 
         {/* Version pin row: checkbox + inline dropdown, visible when seed is selected */}
@@ -343,7 +362,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
                 >
                   {versionsLoading
                     ? <MenuItem disabled><CircularProgress size={14} sx={{ mr: 1 }} /> {t('common.loading')}</MenuItem>
-                    : versions.map(v => <MenuItem key={v} value={v}>{v}</MenuItem>)
+                    : versions?.map(v => <MenuItem key={v} value={v}>{v}</MenuItem>)
                   }
                 </Select>
               </FormControl>
@@ -436,6 +455,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
         <CascadeSelector
           onChange={setCascadeRequest}
           collectionUrl={collectionUrl}
+          pinned={expressionList.some(isPinnedToRelease)}
         />
 
         {/* Submitting */}
@@ -448,7 +468,7 @@ const AddReferencesDialog = ({ open, onClose, collectionUrl, onSuccess }) => {
           </Box>
         )}
         {/* Request error */}
-        {error && <Alert severity="error">{error}</Alert>}
+        {error && <Alert severity="error" sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{error}</Alert>}
         {/* Results */}
         {hasResults && (
           <Box>

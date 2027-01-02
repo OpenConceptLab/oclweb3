@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import APIService from '../../services/APIService'
 import { getCurrentUserUsername, isLoggedIn } from '../../common/utils'
-import { createRequestGuard, createResourceNoticeLookup, getNotices, readNoticeLookup } from './limitNoticePayload'
+import {
+  createRequestGuard, createResourceNoticeLookup, getNotices, isCacheFresh, readNoticeLookup, watchReturns
+} from './limitNoticePayload'
 import { NOTICES_CHANGED_EVENT, refreshNotices } from './LimitNotice'
 import { watchTask } from '../repos/taskState'
 
@@ -30,10 +32,10 @@ const safely = fn => {
 
 const readCache = (username, lang) => safely(() => {
   const cached = JSON.parse(window.sessionStorage.getItem(CACHE_KEY))
-  return (cached?.username === username && cached?.lang === lang && Array.isArray(cached.notices)) ? cached.notices : null
+  return (cached?.username === username && cached?.lang === lang && isCacheFresh(cached, Date.now())) ? cached.notices : null
 })
 const clearCache = () => safely(() => window.sessionStorage.removeItem(CACHE_KEY))
-const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices})))
+const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices, at: Date.now()})))
 
 // A write the API queued (a repository's deletion, say) changes the notices only once its task has ended, so they're
 // fetched again then. The watch outlives the page that started it: the account strips are on every page.
@@ -58,46 +60,58 @@ const useRequestGuard = () => {
   return guard
 }
 
-// The signed-in person's account notices: asked once a session, and again whenever they may have changed
+// The signed-in person's account notices: asked at each page load and each return to the page (at most once an hour while
+// there are none), and whenever they may have changed. A notice's link can send the person to another tab or site, where
+// they may change what it says, and it can change with time.
 export const useAccountNotices = () => {
   const { i18n } = useTranslation()
   const lang = i18n.language
   const username = isLoggedIn() ? getCurrentUserUsername() : null
-  const [notices, setNotices] = React.useState(() => (username && readCache(username, lang)) || [])
+  // the notices shown, and whose they are: no one else's show
+  const [shown, setShown] = React.useState(() => ({username, notices: (username && readCache(username, lang)) || []}))
   const guard = useRequestGuard()
 
   const load = React.useCallback(() => {
     const isLatest = guard.start()
-    if(!username) {
-      setNotices([])
+    if(!username)
       return
-    }
     fetchNotices({lang}).then(({ status, notices }) => {
-      if(!isLatest())
+      // another tab may have signed in as someone else, whose answer this would be
+      if(!isLatest() || getCurrentUserUsername() !== username)
         return
-      // an answer, or a server with no such route, holds for the session; after a failed request nothing is kept, so
-      // the next page load asks again
-      if([200, 404].includes(status))
+      // an answer, or a server with no such route, is kept; a failed request changes nothing, so what's shown stays, and
+      // the next page load or return asks again
+      if([200, 404].includes(status)) {
         writeCache(username, lang, notices)
-      else
-        clearCache()
-      setNotices(notices)
+        setShown({username, notices})
+      }
     })
   }, [username, lang, guard])
 
-  // On a change of user or language, the cache answers if it can; either way a request still in flight is stale
+  // At a page load, a change of user or language, and each return to the page, the cache answers if it can (isCacheFresh).
+  // Until a new language's answer arrives, the notices stay in the last one.
   React.useEffect(() => {
+    const askUnlessNone = cached => {
+      if(!cached || cached.length)
+        load()
+    }
     const cached = username && readCache(username, lang)
-    if(cached) {
-      guard.invalidate()
-      setNotices(cached)
-    } else
-      load()
+    // a request still in flight is stale
+    guard.invalidate()
+    if(cached)
+      setShown({username, notices: cached})
+    askUnlessNone(cached)
+    return watchReturns(window, document, () => askUnlessNone(username && readCache(username, lang)))
   }, [load, guard])
 
-  useRefetchOnChange(load)
+  // A stored "none" may no longer hold, so it goes even if asking now fails
+  useRefetchOnChange(React.useCallback(() => {
+    if(!readCache(username, lang)?.length)
+      clearCache()
+    load()
+  }, [load]))
 
-  return notices
+  return shown.username === username ? shown.notices : []
 }
 
 // The notices for one repository, version or map project (its relative URL), with the locks they carry, and whether

@@ -9,6 +9,7 @@ import Tab from '@mui/material/Tab'
 import Typography from '@mui/material/Typography'
 import ListItemText from '@mui/material/ListItemText'
 import TextField from '@mui/material/TextField'
+import CircularProgress from '@mui/material/CircularProgress'
 
 import orderBy from 'lodash/orderBy'
 import map from 'lodash/map'
@@ -34,7 +35,9 @@ import RTEditor from '../common/RTEditor'
 import CustomAttributesForm from '../common/CustomAttributesForm'
 import { jsonToString, stringToJSON, isValidJSONString } from '../common/JSONTextField'
 import { OperationsContext } from '../app/LayoutContext';
-import { refreshNotices, takeRefusalNotice } from '../common/LimitNotice'
+import LimitNotice, { refreshNotices, takeRefusalNotice } from '../common/LimitNotice'
+import { getNoticesLocking } from '../common/limitNoticePayload'
+import { useResourceNoticeLookup } from '../common/useNotices'
 
 import RepoCreateFormHeader from './RepoCreateFormHeader'
 import RepoCreateNameDescription from './RepoCreateNameDescription'
@@ -44,7 +47,7 @@ import RepoCreatePublisher from './RepoCreatePublisher'
 import RepoCreateHierarchy from './RepoCreateHierarchy'
 import RepoCreateDisplay from './RepoCreateDisplay'
 import RepoCreateIDAutoAssignment from './RepoCreateIDAutoAssignment'
-import { parseRepoURL } from './utils'
+import { isRepoSaved, parseRepoURL } from './utils'
 
 const TabPanel = props => {
   const { children, value, index, ...other } = props;
@@ -88,6 +91,7 @@ const RepoCreate = () => {
   const [ownerURL, setOwnerURL] = React.useState(params?.ownerType ? `/${params.ownerType}/${params.owner}/` : undefined)
   const [model, setModel] = React.useState({...baseModel})
   const [repo, setRepo] = React.useState(null)
+  const [repoLoadError, setRepoLoadError] = React.useState(null)
   const [isCreatingFromOCLURL, setIsCreatingFromOCLURL] = React.useState(false)
   const [fromOCLURL, setFromOCLURL] = React.useState('')
   const [fromOCLURLError, setFromOCLURLError] = React.useState(false)
@@ -105,6 +109,8 @@ const RepoCreate = () => {
   const canonicalURLEdited = React.useRef(false)
 
   const { setAlert } = React.useContext(OperationsContext);
+  const { notices } = useResourceNoticeLookup(isEdit && repo?.url ? repo.url : null)
+  const formNotices = getNoticesLocking(notices, 'editRepo')
 
   const TABS = [
     {
@@ -284,10 +290,10 @@ const RepoCreate = () => {
     let service = getService()
     service = isEdit ? service.put(payload) : service.post(payload)
     service.then(response => {
-      if([200, 201].includes(response.status)) {
-        // a new repository, or a change of visibility, can change which content is read-only
-        if(!isEdit || response.data?.public_access !== repo?.public_access)
-          refreshNotices()
+      if(isRepoSaved(response)) {
+        // a new repository, or a change of visibility, can change which content is read-only. Any save can be one: what the
+        // form was filled with may have changed elsewhere since.
+        refreshNotices()
         setAlert({duration: 2000, message: isEdit ? t('repo.success_update') : t('repo.success_create'), severity: 'success'})
         history.push(response.data.url)
       }
@@ -319,6 +325,10 @@ const RepoCreate = () => {
   const fetchRepo = () => {
     if(params.repo && ownerURL)
       getService().get().then(response => {
+        if(response?.status !== 200 || !response.data) {
+          setRepoLoadError(response?.detail || t('common.generic_error'))
+          return
+        }
         onStepChange(1)
         setRepo(response.data)
         setModelForEdit(response.data)
@@ -550,8 +560,28 @@ const RepoCreate = () => {
           </Box>
       }
       {
-        step === 1 &&
+        step === 1 && isEdit && !repo &&
+          <FormSection sx={{alignItems: 'center'}}>
+            {
+              repoLoadError ?
+                <Typography color='error'>{repoLoadError}</Typography> :
+                <>
+                  <CircularProgress size={28} />
+                  <Typography sx={{marginTop: '8px'}}>{t('common.loading')}</Typography>
+                </>
+            }
+          </FormSection>
+      }
+      {
+        step === 1 && (!isEdit || repo) &&
           <>
+            {
+              formNotices.map((notice, index) => (
+                <Box key={index} sx={{clear: 'both', width: 900, margin: '0 auto 16px'}}>
+                  <LimitNotice size='inline' notice={notice} />
+                </Box>
+              ))
+            }
             <FormSection>
               <RepoCreateNameDescription isEdit={isEdit} url={getRepoURL()} ownerURL={ownerURL} onOwnerChange={onOwnerChange} onChange={onChange} onCanonicalURLChange={onCanonicalURLChange} validationErrors={validationErrors} config={selectedTab.content} {...model} />
             </FormSection>

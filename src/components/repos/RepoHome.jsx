@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation, useHistory } from 'react-router-dom';
 import { useTranslation } from 'react-i18next'
 import Paper from '@mui/material/Paper'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import orderBy from 'lodash/orderBy'
 import find from 'lodash/find'
 import compact from 'lodash/compact'
@@ -14,14 +15,17 @@ import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import ProcessingBanner from './ProcessingBanner';
 import { useProcessingVersions } from '../../hooks/useProcessingState';
+import useDefaultExpansionProcessing from '../../hooks/useDefaultExpansionProcessing';
 import { PROCESSING_QUERY_PARAMS, isVersionProcessing } from './processingStages';
-import { dropVersion, toOwnerURI, currentUserHasAccess } from '../../common/utils';
+import { dropVersion, currentUserHasAccess } from '../../common/utils';
 import { getStoredId } from '../../common/uri';
-import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepo, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, RESOURCE_TABS } from '../../common/repoRoute';
+import { isOwnRepo, getOwnRepoWriteURL } from '../../common/ownAnswer';
+import { parseRepoPath, buildRepoPath, buildRepoApiUrl, isSameRepoScope, hasResourcePanel, getSourceURI, withSourceURI, toHistoryPath, toScopedItemPath, RESOURCE_TABS } from '../../common/repoRoute';
 import { WHITE } from '../../common/colors';
 
 import { OperationsContext } from '../app/LayoutContext';
 import CommonTabs from '../common/CommonTabs';
+import useTabsFit from '../common/useTabsFit';
 import Search from '../search/Search';
 import useDefaultFiltersOpen from '../../hooks/useDefaultFiltersOpen';
 import DeleteEntityDialog from '../common/DeleteEntityDialog'
@@ -31,6 +35,7 @@ import ConceptForm from '../concepts/ConceptForm';
 import MappingForm from '../mappings/MappingForm';
 import Error40X from '../errors/Error40X';
 import RepoSummary from './RepoSummary'
+import { hasCountedNewItem } from './summaryCounts'
 import RepoAbout from './RepoAbout'
 import { hasAboutContent } from './aboutSections'
 import { getFallbackTab } from './tabFallback'
@@ -40,16 +45,22 @@ import RepoHeader from './RepoHeader';
 import CollectionVersionsTab from './CollectionVersionsTab';
 import SourceVersionsTab from './SourceVersionsTab';
 import { getVersionChange } from './versionChange';
+import { versionCacheKey, dropCachedHead } from './versionCache';
+import { createRequestGuard } from '../common/limitNoticePayload';
 import { isPanelReady } from './panelReady';
+import { getRouteLoad, createRouteLoads } from './routeLoad';
+import { fetchOwner, isVersionMissing } from './utils';
 import ReferenceHome from '../references/ReferenceHome'
 import AddReferencesDialog from '../collections/AddReferencesDialog'
 import ExpansionDropDown from './ExpansionDropDown';
+import { getReleaseError, getReleaseWait } from './defaultExpansion';
 import LimitNotice, { refreshNotices, showRefusalNotice } from '../common/LimitNotice';
 import { NoticeLocksProvider, LockTooltip, useNoticeLocks } from '../common/NoticeLocks';
 import { refreshNoticesWhenTaskEnds, useResourceNotices } from '../common/useNotices';
 import usePublishedHeight from '../common/usePublishedHeight';
 
 const DEFAULT_VERSIONS_PAGE_SIZE = 10
+const SUMMARY_RECOUNT_DELAYS = [1000, 2000, 4000, 8000]
 
 const AddReferencesButton = ({ onClick }) => {
   const { t } = useTranslation()
@@ -118,7 +129,12 @@ const RepoHome = () => {
   const [deleteTarget, setDeleteTarget] = React.useState(false)
   const [deletingRepo, setDeletingRepo] = React.useState(false)
   const [releaseTarget, setReleaseTarget] = React.useState(false)
-  const [showSummary, setShowSummary] = React.useState(true)
+  // On a narrow screen the summary would leave the tab too little room, so it starts closed there
+  const isWide = useMediaQuery(theme => theme.breakpoints.up('md'), {noSsr: true}) // eslint-disable-line spellcheck/spell-checker
+  // when the tabs can't share the strip's width without cutting off a label or a tab, the strip scrolls instead.
+  // From sm up, MUI shows its scroll arrows while a tab is out of view, so a mouse can reach it; on a phone it hides them
+  const [tabStripRef, tabsFit] = useTabsFit(tabs)
+  const [showSummary, setShowSummary] = React.useState(isWide)
   const [addReferencesOpen, setAddReferencesOpen] = React.useState(false)
   const [searchReloadKey, setSearchReloadKey] = React.useState(0)
   const [defaultFiltersOpen, onFiltersOpenChange] = useDefaultFiltersOpen()
@@ -127,12 +143,16 @@ const RepoHome = () => {
   const [selectedExpansion, setSelectedExpansion] = React.useState(false)
   const [versionPending, setVersionPending] = React.useState(!route.version)
   const prevRouteRef = React.useRef(null)
+  const routeLoads = React.useRef(createRouteLoads()).current
+  const repoReadGuard = React.useRef(createRequestGuard()).current
   const versionCacheRef = React.useRef({})
   const summaryRequestRef = React.useRef(0)
+  const headReadGuard = React.useRef(createRequestGuard()).current
   // False once this page is gone (e.g. moved to another repository): its late responses must not navigate or set the context repo
   const aliveRef = React.useRef(true)
-  // True in a response that comes back after the page moved to another version: prevRouteRef is the route it's on by then
-  const hasLeftVersion = () => !isSameRepoScope(prevRouteRef.current, route)
+  // True in a response that comes back after the page moved to another version, or to an address it refuses: prevRouteRef
+  // is the route it's on by then
+  const hasLeftVersion = () => !getRouteLoad(route, prevRouteRef.current).kept
 
   const [tab, setTab] = React.useState(route.tab || 'concepts')
   const { setAlert, setContextRepo } = React.useContext(OperationsContext);
@@ -199,30 +219,43 @@ const RepoHome = () => {
     })
   }, [getURL, isCollection, repo])
 
-  const versionCacheKey = version => version || 'HEAD'
-
   const toVersionObject = obj => (!obj || (obj.type || '').includes('Version')) ? obj : {...obj, id: obj.version || 'HEAD'}
 
+  const isOwnVersion = (_repo, version) => isOwnRepo({...route, version}, _repo)
+
   const cacheVersion = _repo => {
-    if(_repo?.url)
+    if(isOwnVersion(_repo, _repo?.version || ''))
       versionCacheRef.current[versionCacheKey(_repo.version)] = _repo
   }
 
-  const applyRepoData = (_repo, newStatus, sameRepoAsBefore, hasReleasedVersion) => {
-    if(!aliveRef.current || hasLeftVersion())
-      return
-    if(route.version && (newStatus !== 200 || !_repo?.url)) {
-      history.replace(buildRepoPath(route, {version: '', expansion: '', tab: '', resource: ''}))
+  // Without the page's own repository nothing of an answer is kept, and nothing that acts on one stays open
+  const showError = errorStatus => {
+    routeLoads.drop()
+    repoReadGuard.invalidate()
+    setStatus(errorStatus)
+    setLoading(false)
+    setVersionPending(false)
+    setRepoState({repo: false, repoRoute: null})
+    setExpansions([])
+    setExpansionsLoading(false)
+    setSelectedExpansion(false)
+    ;[setConceptForm, setMappingForm, setVersionForm, setDeleteTarget, setReleaseTarget, setAddReferencesOpen].forEach(close => close(false))
+    if(!isCollection)
+      setContextRepo(false)
+  }
+
+  const applyRepoData = (_repo, newStatus, sameRepoAsBefore, hasReleasedVersion, isLatestRead) => {
+    if(newStatus !== 200 || !isOwnRepo(route, _repo)) {
+      showError(newStatus === 200 ? 404 : newStatus)
       return
     }
-
     setStatus(newStatus)
     setLoading(false)
     setRepoState({repo: _repo, repoRoute: route})
     if(!isCollection)
       setContextRepo(_repo)
-    if(!sameRepoAsBefore)
-      fetchOwner()
+    if((!sameRepoAsBefore || !owner) && _repo?.owner_url)
+      fetchOwner(_repo).then(setOwner)
     const resolvingLatestVersion = !route.version && !route.resource
     if(!resolvingLatestVersion)
       fetchRepoSummary()
@@ -243,7 +276,7 @@ const RepoHome = () => {
       if(route.resource)
         setVersionPending(false)
       else
-        resolveLatestVersion(_repo, hasReleasedVersion)
+        resolveLatestVersion(_repo, hasReleasedVersion, isLatestRead)
     }
   }
 
@@ -253,10 +286,18 @@ const RepoHome = () => {
   }
 
   const fetchRepo = (sameRepoAsBefore = false, { forceRefresh = false } = {}) => {
+    const cacheKey = versionCacheKey(route.version)
+    if(forceRefresh)
+      delete versionCacheRef.current[cacheKey]
+    // A change can finish after the page left the version it was made to: that one is read when the page is back on it
+    if(!aliveRef.current || hasLeftVersion())
+      return
+    // An earlier read's answer does nothing once this one starts
+    const isLatestRead = repoReadGuard.start()
     const hasReleasedVersion = (route.version || route.resource) ? null : fetchHasReleasedVersion()
-    const cached = !forceRefresh && versionCacheRef.current[versionCacheKey(route.version)]
+    const cached = versionCacheRef.current[cacheKey]
     if(cached) {
-      applyRepoData(cached, 200, sameRepoAsBefore, hasReleasedVersion)
+      applyRepoData(cached, 200, sameRepoAsBefore, hasReleasedVersion, isLatestRead)
       return
     }
     setLoading(true)
@@ -264,11 +305,16 @@ const RepoHome = () => {
     setExpansions([])
     setSelectedExpansion(false)
     APIService.new().overrideURL(getRepoFetchURL()).get(null, null, {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}, true).then(response => {
+      if(!aliveRef.current || hasLeftVersion() || !isLatestRead())
+        return
+      if(isVersionMissing(route, response)) {
+        history.replace(buildRepoPath(route, {version: '', expansion: '', tab: '', resource: ''}))
+        return
+      }
       const newStatus = response?.status || response?.response?.status
-      const _repo = response?.data || response?.response?.data || {}
-      if(newStatus === 200)
-        cacheVersion(_repo)
-      applyRepoData(_repo, newStatus, sameRepoAsBefore, hasReleasedVersion)
+      const _repo = newStatus === 200 ? response.data : false
+      cacheVersion(_repo)
+      applyRepoData(_repo, newStatus, sameRepoAsBefore, hasReleasedVersion, isLatestRead)
     })
   }
 
@@ -279,7 +325,7 @@ const RepoHome = () => {
     return !(status === 200 && Array.isArray(response?.data) && !response.data.length)
   })
 
-  const resolveLatestVersion = (_repo, hasReleasedVersion) => {
+  const resolveLatestVersion = (_repo, hasReleasedVersion, isLatestRead) => {
     // HEAD's summary counts every version, HEAD included
     const versionsCount = _repo?.summary?.versions
     if(!_repo?.url || (isNumber(versionsCount) && versionsCount <= 1)) {
@@ -288,22 +334,22 @@ const RepoHome = () => {
     }
     const releaseCheck = hasReleasedVersion || fetchHasReleasedVersion()
     releaseCheck.then(hasRelease => {
-      if(!aliveRef.current)
+      if(!aliveRef.current || hasLeftVersion() || !isLatestRead())
         return
       if(hasRelease)
-        fetchLatestVersion(_repo)
+        fetchLatestVersion(_repo, isLatestRead)
       else
         stayOnHEAD()
     })
   }
 
-  const fetchLatestVersion = _repo => {
+  const fetchLatestVersion = (_repo, isLatestRead) => {
     APIService.new().overrideURL(dropVersion(getURL())).appendToUrl('latest/').get(null, null, {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}, true).then(response => {
-      if(!aliveRef.current)
+      if(!aliveRef.current || hasLeftVersion() || !isLatestRead())
         return
       const latestStatus = response?.status || response?.response?.status
       const _latest = response?.data || response?.response?.data
-      if(latestStatus === 200 && _latest?.url) {
+      if(latestStatus === 200 && isOwnVersion(_latest, 'latest')) {
         setLatestVersion(_latest)
         cacheVersion(_latest)
         const isSameAsCurrent = (_latest.version_url || _latest.url) === (_repo.version_url || _repo.url)
@@ -320,19 +366,16 @@ const RepoHome = () => {
       setHeadVersion(toVersionObject(cachedHead))
       return
     }
+    const isStillHead = headReadGuard.start()
     APIService.new().overrideURL(dropVersion(getURL())).appendToUrl('HEAD/').get(null, null, {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}, true).then(response => {
+      if(!isStillHead())
+        return
       const headStatus = response?.status || response?.response?.status
       const _head = response?.data || response?.response?.data
-      if(headStatus === 200 && _head?.url) {
+      if(headStatus === 200 && isOwnVersion(_head, 'HEAD')) {
         setHeadVersion(_head)
         cacheVersion(_head)
       }
-    })
-  }
-
-  const fetchOwner = () => {
-    APIService.new().overrideURL(toOwnerURI(getURL())).get().then(response => {
-      setOwner(response?.data || {})
     })
   }
 
@@ -363,13 +406,14 @@ const RepoHome = () => {
   const hasMoreVersions = Boolean(versionsHeaders?.next)
 
   React.useEffect(() => {
-    const prevRoute = prevRouteRef.current
     prevRouteRef.current = route
     setTab(route.tab || 'concepts')
-    if(prevRoute && isSameRepoScope(prevRoute, route))
+    const { refused, kept, sameRepo: sameRepoAsBefore } = routeLoads.go(route)
+    if(refused)
+      showError(404)
+    if(refused || kept)
       return
     setVersionPending(!route.version)
-    const sameRepoAsBefore = isSameRepo(prevRoute, route)
     if(!sameRepoAsBefore) {
       versionCacheRef.current = {}
       setHeadVersion(false)
@@ -501,6 +545,40 @@ const RepoHome = () => {
     }
   }
 
+  const refreshSummaryAfterSave = resource => {
+    const before = repoSummary
+    let shown = repoSummary
+    const request = ++summaryRequestRef.current
+    const attempt = retry => {
+      if(!aliveRef.current || request !== summaryRequestRef.current)
+        return
+      APIService.new().overrideURL(getURL()).appendToUrl('summary/').get(null, null, {verbose: true}, true).then(response => {
+        if(!aliveRef.current || hasLeftVersion() || request !== summaryRequestRef.current)
+          return
+        const summary = response?.data
+        if(summary) {
+          shown = summary
+          setRepoSummary(summary)
+          setRepoSummaryFailed(false)
+        } else if(!shown)
+          setRepoSummaryFailed(true)
+        if(retry < SUMMARY_RECOUNT_DELAYS.length && !hasCountedNewItem(before, summary, resource))
+          setTimeout(() => attempt(retry + 1), SUMMARY_RECOUNT_DELAYS[retry])
+      })
+    }
+    attempt(0)
+  }
+
+  const getSavedItemPath = saved => toScopedItemPath(saved?.url, route)
+
+  const onResourceFormClose = (setForm, resource, saved) => {
+    setForm(false)
+    if(saved?.url) {
+      setSearchReloadKey(key => key + 1)
+      refreshSummaryAfterSave(resource)
+    }
+  }
+
   const onCreateVersionClick = () => {
     closeItem()
     setConceptForm(false)
@@ -523,9 +601,12 @@ const RepoHome = () => {
   const onDeleteRepo = () => {
     const target = getTargetVersion(deleteTarget)
     const deletingVersion = isVersionObject(target)
-    const url = deletingVersion ? target.version_url : target.url
-    if(!url)
+    const url = getOwnRepoWriteURL(route, target)
+    if(!url) {
+      setDeleteTarget(false)
+      setAlert({severity: 'error', message: t('common.generic_error')})
       return
+    }
     GAService.recordActionEvent(deletingVersion ? 'Repo Version' : 'Repo', deletingVersion ? 'delete_repo_version' : 'delete_repo', target.short_code || target.id, {
       url
     })
@@ -539,7 +620,7 @@ const RepoHome = () => {
         setAlert({severity: 'success', message: deletingVersion ? t('repo.success_delete_version') : t('repo.success_delete')})
         if(deletingVersion)
           setVersionsRefreshKey(key => key + 1)
-        history.push(deletingVersion ? target.url : (owner?.url || repo.owner_url))
+        history.push(deletingVersion ? routeRepoURL : (owner?.url || repo.owner_url))
       }
       else if(response?.status === 202 || response?.detail === 'Already Queued') {
         // a queued deletion changes the notices once its task has ended
@@ -558,10 +639,16 @@ const RepoHome = () => {
 
   const onReleaseVersion = () => {
     const target = getTargetVersion(releaseTarget)
+    const url = isVersionObject(target) && getOwnRepoWriteURL(route, target)
+    if(!url) {
+      setReleaseTarget(false)
+      setAlert({severity: 'error', message: t('common.generic_error')})
+      return
+    }
     GAService.recordActionEvent('Repo Version', target.released ? 'unrelease_version' : 'release_version', target.short_code || target.id, {
-      version: target.version_url || target.url
+      version: url
     })
-    APIService.new().overrideURL(target.version_url).put({released: !target.released}).then(response => {
+    APIService.new().overrideURL(url).put({released: !target.released}).then(response => {
       setReleaseTarget(false)
       if(response?.status === 200) {
         fetchVersions()
@@ -572,17 +659,18 @@ const RepoHome = () => {
       else if(response?.status === 202 || response?.detail === 'Already Queued' || response?.__all__ === 'Already Queued') {
         setAlert({severity: 'warning', message: t('errors.already_queued')})
       } else if(!showRefusalNotice(response)) {
-        setAlert({severity: 'error', message: response?.data?.detail || t('common.generic_error')})
+        setAlert({severity: 'error', message: getReleaseError(t, response)})
       }
     })
   }
 
   const onSaveAsDefaultFilters = appliedFilters => {
-    if(!currentUserHasAccess())
+    const url = getOwnRepoWriteURL(route, repo)
+    if(!currentUserHasAccess() || !url)
       return
     let meta = {...repo?.meta, display: {...repo?.meta?.display, default_filter: appliedFilters}}
     // the saved defaults change here only once the API has saved them
-    APIService.new().overrideURL(repo.version_url || repo.url).patch({meta: meta}).then(response => {
+    APIService.new().overrideURL(url).patch({meta: meta}).then(response => {
       if(response?.status === 200) {
         setRepoState(prev => prev.repo?.version_url === repo.version_url ? {...prev, repo: {...prev.repo, meta: meta}} : prev)
         setAlert({severity: 'success', message: t('common.success_update')})
@@ -595,6 +683,25 @@ const RepoHome = () => {
   const processingTargets = React.useMemo(() => (repo?.url || repo?.version_url) ? [repo] : [], [repo])
   const { versions: [liveRepo] = [] } = useProcessingVersions(processingTargets)
   const currentRepo = liveRepo || repo
+  // Release waits for the version's default expansion to be built (getReleaseWait): on the page's menu, and in the
+  // edit form, for the version it edits, which a Versions row may open for another version
+  const canRelease = isCollection && isVersion && currentUserHasAccess()
+  // a released version is never waited on (getReleaseWait), so its default expansion isn't read
+  const readsDefault = version => (version && !version.released ? version : null)
+  const { processing: defaultProcessing, buildFailed: defaultBuildFailed, refresh: refreshDefaultProcessing } = useDefaultExpansionProcessing(canRelease ? readsDefault(currentRepo) : null)
+  const releaseWait = canRelease ? getReleaseWait(t, currentRepo, defaultProcessing, defaultBuildFailed) : null
+  // the versions an open edit form and release confirmation act on (a Versions row may open either for another
+  // version, and both can be open), each read when it opens
+  const toLiveVersion = target => (isCollection && target) ?
+    (target.version_url === currentRepo?.version_url ? currentRepo : target) : null
+  const ownFormURL = versionForm ? getOwnRepoWriteURL(route, versionForm.version) : null
+  const versionFormWriteURL = ownFormURL && !versionForm.edit ? routeRepoURL : ownFormURL // a new version is posted to its repository
+  const formVersion = toLiveVersion(versionForm?.edit ? versionForm.version : null)
+  const { processing: formDefaultProcessing, buildFailed: formDefaultBuildFailed } = useDefaultExpansionProcessing(readsDefault(formVersion))
+  const formReleaseWait = formVersion ? getReleaseWait(t, formVersion, formDefaultProcessing, formDefaultBuildFailed) : null
+  const confirmVersion = toLiveVersion(releaseTarget || null)
+  const { processing: confirmDefaultProcessing, buildFailed: confirmDefaultBuildFailed } = useDefaultExpansionProcessing(readsDefault(confirmVersion))
+  const confirmReleaseWait = confirmVersion ? getReleaseWait(t, confirmVersion, confirmDefaultProcessing, confirmDefaultBuildFailed) : null
   // The repository's notices (OpenConceptLab/ocl_online#702), HEAD's and, on a version's page, that version's: a strip
   // at the top of the panel for the version shown while a state lasts, and locks on the edit actions they name
   // (NoticeLocks). The panel's contents are sized from --app-height, so inside it that is the page's height less the
@@ -662,9 +769,11 @@ const RepoHome = () => {
                 onDeleteRepoClick={() => setDeleteTarget(repo)}
                 onVersionEditClick={() => onVersionEditClick()}
                 onReleaseVersionClick={() => onReleaseVersionClick()}
+                releaseWait={releaseWait}
+                onActionsOpen={refreshDefaultProcessing}
               />
-              <div className='padding-0 col-xs-12' style={{width: isSplitView ? '100%' : (showSummary ? 'calc(100% - 272px)' : 'calc(100% - 12px)')}}>
-                <CommonTabs TABS={tabs} value={tab} onChange={onTabChange} />
+              <div ref={tabStripRef} className='padding-0 col-xs-12' style={{width: isSplitView ? '100%' : (showSummary ? 'calc(100% - 272px)' : 'calc(100% - 12px)')}}>
+                <CommonTabs TABS={tabs} value={tab} onChange={onTabChange} {...(!tabsFit && {variant: 'scrollable'})} />
                 {
                   repo?.id && requiresExpansionSelection && !canRenderSearch &&
                     <div style={{padding: '12px 16px', borderBottom: '1px solid rgba(224, 224, 224, 1)', minHeight: '56px', display: 'flex', alignItems: 'center'}}>
@@ -683,7 +792,8 @@ const RepoHome = () => {
                 {
                   _canRenderSearch &&
                     <Search
-                      key={`${getSearchURL()}-${searchReloadKey}`}
+                      key={getSearchURL()}
+                      refreshKey={searchReloadKey}
                       loading={loading}
                       summary={repoSummary || repo?.summary}
                       resource={tab}
@@ -724,6 +834,7 @@ const RepoHome = () => {
                   tab === 'versions' && isCollection && isRepoForRoute &&
                     <CollectionVersionsTab
                       repo={repo}
+                      route={route}
                       loading={loading}
                       refreshKey={versionsRefreshKey}
                       onVersionChange={onExploreVersion}
@@ -731,6 +842,10 @@ const RepoHome = () => {
                       onReleaseVersion={version => setReleaseTarget(version)}
                       onDeleteVersion={version => setDeleteTarget(version)}
                       onDataChange={() => {
+                        // HEAD too, when the route is on another version
+                        headReadGuard.invalidate()
+                        dropCachedHead(versionCacheRef.current)
+                        setHeadVersion(false)
                         fetchRepo(true, {forceRefresh: true})
                         fetchVersions()
                         setVersionsRefreshKey(key => key + 1)
@@ -741,6 +856,7 @@ const RepoHome = () => {
                   tab === 'versions' && !isCollection && isRepoForRoute &&
                     <SourceVersionsTab
                       repo={repo}
+                      route={route}
                       loading={loading}
                       refreshKey={versionsRefreshKey}
                       onVersionChange={onExploreVersion}
@@ -778,7 +894,7 @@ const RepoHome = () => {
                   } : {
                     width: '12px !important'
                   }]}>
-                    <RepoSummary repo={repo} summary={repoSummary} failed={repoSummaryFailed} show={showSummary} onShow={() => setShowSummary(!showSummary)} />
+                    <RepoSummary repo={repo} writeURL={getOwnRepoWriteURL(route, repo)} summary={repoSummary} failed={repoSummaryFailed} show={showSummary} onShow={() => setShowSummary(!showSummary)} />
                   </Paper>
               }
             </React.Fragment>
@@ -802,11 +918,11 @@ const RepoHome = () => {
         }
         {
           conceptForm &&
-            <ConceptForm t={t} repoSummary={repoSummary} copyFrom={conceptForm?.copyFrom} source={repo} repo={repo} onClose={() => setConceptForm(false)} />
+            <ConceptForm t={t} repoSummary={repoSummary} copyFrom={conceptForm?.copyFrom} source={repo} repo={repo} onClose={saved => onResourceFormClose(setConceptForm, 'concepts', saved)} getSavedItemPath={getSavedItemPath} />
         }
         {
           mappingForm &&
-            <MappingForm t={t} repoSummary={repoSummary} copyFrom={mappingForm?.copyFrom} selectedConcepts={mappingForm?.selectedConcepts} source={repo} repo={repo} onClose={() => setMappingForm(false)} />
+            <MappingForm t={t} repoSummary={repoSummary} copyFrom={mappingForm?.copyFrom} selectedConcepts={mappingForm?.selectedConcepts} source={repo} repo={repo} onClose={saved => onResourceFormClose(setMappingForm, 'mappings', saved)} getSavedItemPath={getSavedItemPath} />
         }
         {
           versionForm &&
@@ -815,7 +931,9 @@ const RepoHome = () => {
               resource={isCollection ? 'collection' : 'source'}
               resourceType={isCollection ? 'collection' : 'source'}
               version={versionForm?.version || repo}
+              writeURL={versionFormWriteURL}
               expansions={versionForm?.expansions || []}
+              releaseWait={formReleaseWait}
               onClose={(postUpsert) => onVersionFormClose(postUpsert)}
             />
         }
@@ -844,7 +962,7 @@ const RepoHome = () => {
         }
         {
           Boolean(releaseTarget) &&
-            <ReleaseVersion open={releaseTarget} onClose={() => setReleaseTarget(false)} repo={getTargetVersion(releaseTarget)} onSubmit={onReleaseVersion} />
+            <ReleaseVersion open={releaseTarget} onClose={() => setReleaseTarget(false)} repo={getTargetVersion(releaseTarget)} onSubmit={onReleaseVersion} releaseWait={confirmReleaseWait} />
         }
       </div>
     </div>

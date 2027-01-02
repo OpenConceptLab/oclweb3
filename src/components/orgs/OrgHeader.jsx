@@ -17,6 +17,7 @@ import CompanyIcon from '@mui/icons-material/Business';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import LeaveIcon from '@mui/icons-material/Logout';
+import SettingsIcon from '@mui/icons-material/SettingsOutlined';
 
 import { formatWebsiteLink, isAdminUser, isLoggedIn } from '../../common/utils'
 import Link from '../common/Link'
@@ -26,6 +27,7 @@ import RepoIcon from '../repos/RepoIcon'
 import UserIcon from '../users/UserIcon';
 import OrgIcon from './OrgIcon';
 import EditMembers from './EditMembers'
+import useOrgSettings from '../../hooks/useOrgSettings'
 
 
 const Property = ({icon, value, label}) => {
@@ -48,6 +50,7 @@ const OrgHeader = ({ org, members, onDeleteClick, onLeaveClick, canAdminister, c
   const [viewAll, setViewAll] = React.useState(false)
   const [anchorEl, setAnchorEl] = React.useState(null);
   const [editMembers, setEditMembers] = React.useState(false)
+  const settings = useOrgSettings(org)
 
   // Edit Members and the Manage menu close when the requester stops being an admin, whoever made the change
   React.useEffect(() => {
@@ -140,6 +143,15 @@ const OrgHeader = ({ org, members, onDeleteClick, onLeaveClick, canAdminister, c
                 <EditIcon />
               </ListItemIcon>
               <ListItemText>{t('common.edit')}</ListItemText>
+            </MenuItem>
+        }
+        {
+          settings?.length > 0 &&
+            <MenuItem sx={{padding: '8px 12px'}} href={`${org.url}settings`} onClick={() => history.push(`${org.url}settings`)}>
+              <ListItemIcon>
+                <SettingsIcon />
+              </ListItemIcon>
+              <ListItemText>{t('common.settings')}</ListItemText>
             </MenuItem>
         }
         {

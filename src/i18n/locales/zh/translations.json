@@ -50,6 +50,7 @@
     "view_all_attributes": "查看全部属性",
     "view_attributes": "查看属性",
     "all": "全部",
+    "any": "任意",
     "actions": "操作",
     "selected": "已选择",
     "eligible": "可处理",
@@ -75,6 +76,8 @@
     "upload": "上传",
     "custom_attributes": "自定义属性",
     "logo": "徽标",
+    "banner": "横幅",
+    "remove": "移除",
     "about_page": "关于页面",
     "public": "公开",
     "private": "私有",
@@ -144,7 +147,8 @@
     "unretire": "重新激活",
     "checking_auth": "正在验证身份...",
     "view_resource_version": "查看资源版本",
-    "error": "错误"
+    "error": "错误",
+    "loading": "加载中..."
   },
   "errors": {
     "network_error": "网络错误",
@@ -390,13 +394,14 @@
     "default_filters_none": "无",
     "default_filters_help": "在“概念”选项卡的筛选面板中，使用“另存为默认筛选条件”进行设置。层级视图始终显示完整的树形结构。",
     "repos": "存储库",
-    "public_repos_count_other": "{{count, number}} 个公开存储库",
     "repo": "存储库",
+    "public_repos_count_other": "{{count, number}} 个公开存储库",
     "repo_type": "存储库类型",
     "filters": "筛选条件",
     "source_type": "来源类型",
     "collection_type": "集合类型",
     "edit_version": "编辑版本",
+    "switch_to_head_to_edit": "切换到 HEAD 进行编辑",
     "repo_id": "存储库 ID",
     "add_concept": "添加概念",
     "source": "来源",
@@ -467,15 +472,14 @@
     "export_collection_version_title": "Export Collection Version: {{repo}} / {{version}}",
     "could_not_check_export": "Could not check export.",
     "could_not_queue_export": "Could not queue export.",
-    "export_already_exists": "An export already exists for this version.",
-    "export_request_queued": "Export request queued.",
     "checking_export_status": "Checking export status...",
     "downloaded_cached_export": "Downloaded cached export.",
-    "cached_export_generating": "A cached export is being generated. Check again later.",
-    "export_request_queued_check_later": "Export request queued. Check again later.",
-    "export_already_exists_try_again": "An export already exists. Try downloading again.",
     "no_cached_export": "There is no cached export for this source version.",
     "queue_export": "Queue Export",
+    "export_being_made": "正在生成导出文件。文件准备好后，只要此窗口保持打开，就会在这里下载。",
+    "make_new_export": "重新生成导出",
+    "make_new_export_tooltip": "根据此版本的当前内容重新生成导出文件",
+    "new_export_failed": "无法生成新的导出文件。之前的导出文件仍然可用。",
     "could_not_download_external_export": "Could not download external export.",
     "external_export_required": "External export name and file are required.",
     "external_export_uploaded": "External export uploaded.",
@@ -506,13 +510,14 @@
     "repo_versions": "仓库版本",
     "repo_version_explicit_tooltip": "显式：有引用指定了此版本",
     "repo_version_evaluated_tooltip": "已评估：为未指定版本的引用解析得到",
-    "repo_version_locked_tooltip": "已锁定：未指定版本的新增引用会解析为此版本，直到重新构建",
-    "repo_version_lock_kept_tooltip": "已锁定：重建会保留此版本",
+    "repo_version_locked_tooltip": "未指定版本的新增引用会解析为此版本，直到重新构建",
+    "repo_version_lock_kept_tooltip": "重建会保留此版本",
     "unresolved_repo_versions": "未解析仓库版本",
     "select_expansions_to_compare": "请为两个版本选择一个扩展以比较内容。",
     "select_different_version_or_expansion": "两侧的版本和扩展相同。请选择不同的扩展或版本以查看比较结果。",
     "select_different_version": "两侧的版本相同。请选择不同的版本以查看比较结果。",
     "no_content_differences": "未发现这两个版本之间存在差异。",
+    "mapping_listed_under_concept": "也列在“概念”选项卡的概念 {{concept}} 下",
     "version_changelog_request_accepted": "版本比较请求已接受，请稍后再回来查看。",
     "delete_repo_version": "Delete Repo Version",
     "repo_version_summary": "存储库版本摘要",
@@ -520,9 +525,6 @@
     "no_overview": "所有者尚未为该存储库创建概述页面",
     "create_similar": "创建相似项",
     "rebuild": "重建",
-    "rebuild_expansion": "重建扩展",
-    "rebuild_expansion_message": "这将重新评估此集合版本中的所有引用。此操作无法撤销。",
-    "rebuild_expansion_compare_message": "如果想并排比较结果，也可以先创建一个相似的扩展。",
     "expansion_rebuild_accepted": "扩展重建请求已接受。",
     "unable_rebuild_expansion": "无法重建扩展。",
     "expansion_rebuild_in_progress": "此扩展的重建已在进行中。",
@@ -569,6 +571,8 @@
     "view_processing_details": "查看详情",
     "action_disabled_while_processing": "版本处理期间不可用",
     "action_disabled_until_seeded": "概念和映射填充完成后可用",
+    "release_waits_for_expansion": "此版本的扩展构建完成后可用",
+    "release_waits_for_rebuild": "此版本的扩展构建失败。请先重建，然后发布该版本。",
     "action_disabled_until_changelog_ready": "变更日志计算完成后可用",
     "clear_processing": "清除处理状态",
     "clear_processing_title": "{{resourceType}}：{{resourceId}}",
@@ -581,22 +585,16 @@
     "export_not_ready_tooltip": "此版本的导出仍在生成中",
     "expansion_processing_tooltip": "此扩展仍在构建中",
     "resolved_repo_updates_available": "此扩展使用的部分存储库有更新的版本可用",
+    "resolved_repo_updates_available_without_marks": "此扩展中的部分已解析仓库版本有新发布版本可用：",
     "version_url": "版本 URL",
     "previous_version_url": "上一版本 URL",
     "collection": "集合",
     "version": {
       "form": {
         "new_title": "新建{{resourceType}}版本：{{version}}",
-        "edit_title": "编辑{{resourceType}}版本：{{version}}"
-      },
-      "expansion_dialog": {
-        "title": "此版本的扩展",
-        "lock": "复制 HEAD 的参数",
-        "lock_help": "使用 HEAD 的扩展参数，包括 HEAD 扩展所用的版本，使此版本的成员与 HEAD 一致。未指定版本引用的值集保留 HEAD 扩展所用的版本，重建时也是如此。",
-        "latest": "从头评估",
-        "latest_help": "重新评估每个引用。没有版本的引用使用每个存储库最新发布的版本；如果没有发布版本，则使用其 HEAD。",
-        "none": "不扩展",
-        "none_help": "创建不带扩展的版本。之后可以再添加。"
+        "edit_title": "编辑{{resourceType}}版本：{{version}}",
+        "create_expansion": "创建扩展",
+        "parameters_from_refused": "OCL 无法使用 HEAD 的参数：{{reason}}"
       }
     },
     "repo_version": "仓库版本",
@@ -670,7 +668,9 @@
           "title": "独立检查",
           "line": "从保存的版本重新运行，然后经过审核和批准"
         }
-      }
+      },
+      "verified_repos_one": "{{count}} 个已验证的存储库",
+      "verified_repos_other": "{{count}} 个已验证的存储库"
     },
     "seeded_from": "创建来源",
     "seeded_from_import": "导入",
@@ -682,8 +682,8 @@
       "chip_no_members": "无成员",
       "chip_inconsistent_resolution_other": "源的版本混杂（{{count}}）",
       "chip_duplicate_repo_versions_other": "源被重复记录（{{count}}）",
-      "chip_locked_version_deleted_other": "锁定版本已删除（{{count}}）",
-      "chip_resource_versioned_references_other": "概念版本引用（{{count}}）",
+      "chip_locked_version_deleted_other": "资源库版本已删除（{{count}}）",
+      "chip_resource_versioned_references_other": "资源版本引用（{{count}}）",
       "chip_unresolved_references_other": "引用未解析（{{count}}）",
       "chip_filter_not_applied_other": "不支持的筛选条件（{{count}}）",
       "chip_value_set_without_expansion_other": "值集没有扩展（{{count}}）",
@@ -716,7 +716,7 @@
       "member_unattributed": "没有对应的引用",
       "reason_inconsistent_resolution_other": "{{count}} 个存储库解析到的版本没有共同版本",
       "reason_duplicate_repo_versions_other": "{{count}} 个存储库记录了多个版本",
-      "reason_locked_version_deleted_other": "{{count}} 个已锁定的存储库版本已被删除",
+      "reason_locked_version_deleted_other": "此扩展使用的 {{count}} 个资源库版本已被删除",
       "reason_resource_versioned_references_other": "{{count}} 个引用指定了具体的概念或映射版本",
       "reason_unresolved_references_other": "{{count}} 个引用无法解析",
       "reason_filter_not_applied_other": "{{count}} 个引用使用了 OCL 无法应用的筛选条件，因此未解析到任何内容",
@@ -730,30 +730,213 @@
       "reason_unknown": "{{code}}：{{count}}",
       "head_objects": "包括 HEAD 概念：{{concepts}}，HEAD 映射：{{mappings}}",
       "hidden_versions_other": "另有 {{count}} 个属于其他所有者的私有版本",
-      "description_unknown": "OCL 返回了此页面尚不能描述的健康状态。"
-    },
-    "release_updates": {
-      "case_head": "使用 HEAD，且现已有发布版本：",
-      "compare_first": "请先创建一个相似的扩展，比较两者后再重建。",
-      "released_nudge": "此集合版本已发布。重建可能会改变其成员。如需保持不变，请改为重建 HEAD 的扩展，然后使用“复制 HEAD 的参数”从 HEAD 创建新版本。",
-      "locks_recalculated": "重建会重新计算此扩展的锁定。未指定版本的引用可能会改用更新的发布版本。",
-      "locks_kept": "由其参数固定的版本不会改变。",
-      "compare_with": "与 {{mnemonic}} 比较",
-      "newer_available": "{{repo}} 有更新的版本可用：",
-      "compare_with_version": "与 {{version}} 比较",
-      "not_released": "使用 {{version}}，该版本未发布",
-      "from_naming_references": "来自指定了版本的引用：",
-      "retired_since_built": "{{repo}} {{version}} 在此扩展构建后已退役"
+      "description_unknown": "OCL 返回了此页面尚不能描述的健康状态。",
+      "chip_resource_versioned_references_one": "资源版本引用"
     },
     "create_a_repo": "创建存储库",
     "no_repos_yet": "还没有存储库",
-    "no_repos_yet_hint": "为您自己的概念和映射创建来源，或用其他存储库中的概念创建集合。"
+    "no_repos_yet_hint": "为您自己的概念和映射创建来源，或用其他存储库中的概念创建集合。",
+    "version_and_expansions": "版本及其扩展",
+    "no_expansion": "没有扩展。",
+    "no_expansion_editor": "没有扩展。“新建扩展…”在 ⋮ 菜单中。",
+    "expansions_not_loaded": "无法加载其扩展。",
+    "expansion_named": "扩展 {{mnemonic}}",
+    "open_references": "打开引用",
+    "no_repo_versions": "没有仓库版本",
+    "more_repo_versions_other": "另外 {{count}} 个",
+    "repo_version_kind": {
+      "explicit_statement": "一个带版本的引用固定了 {{repo}} {{version}}。",
+      "explicit_line": "{{repo}} 的新发布不会改变它。",
+      "evaluated_statement": "无版本引用解析到 {{repo}} {{version}}。",
+      "evaluated_line": "新扩展会针对 {{repo}} 的最新发布版本重新评估它们。",
+      "both_statement": "一个带版本的引用固定了 {{repo}} {{version}}。",
+      "both_line": "指向 {{repo}} 的无版本引用也解析到它。",
+      "open": "打开 {{repo}} {{version}}",
+      "evaluated_named_line": "扩展的参数指定了它，因此使用相同参数的新扩展会再次使用它。"
+    },
+    "release_expansion": {
+      "waits_for_notices": "请稍候：OCL 正在确认 HEAD 可以更改。",
+      "waits_for_build": "请稍候：另一个新扩展仍在构建中。",
+      "news": "{{repo}} 有新的发布版本可用。",
+      "news_resolved_to": "此扩展使用 {{version}}。最新发布版本是 {{release}}。",
+      "news_being_built": "正在构建使用它的新扩展。",
+      "news_made": "{{mnemonic}} 使用了它：可从其 ⋮ 菜单比较，或设为默认。",
+      "comparing": "正在比较",
+      "comparing_statement": "OCL 正在构建此扩展，之后会将其与默认扩展比较。",
+      "comparing_line": "需要一两分钟。",
+      "waits_for_default_rebuild": "默认扩展重建后才会比较：它上次构建失败。",
+      "failed": "未完成",
+      "failed_statement": "此扩展未完成。",
+      "failed_line": "其他内容没有变化。删除它，或在默认扩展的 ⋮ 菜单中用“新建扩展…”重新开始。",
+      "build_failed_line": "上一次构建在完成前中断。重新构建即可再试一次。",
+      "outcome_none": "无变化",
+      "outcome_minor": "代码相同，细微变化",
+      "outcome_meaningful": "代码相同，重要变化",
+      "outcome_different": "代码不同",
+      "compared_none": "与默认扩展相比：无变化。",
+      "compared_minor": "与默认扩展相比：代码相同，细微变化。",
+      "compared_meaningful": "与默认扩展相比：代码相同，重要变化。",
+      "compared_different": "与默认扩展相比：代码不同。",
+      "changes": "{{release}}：{{changes}}。",
+      "changes_unnamed": "{{changes}}。",
+      "no_changes": "{{release}} 不会改变此扩展中的任何概念或映射。",
+      "no_changes_unnamed": "其成员与默认扩展相同。",
+      "concepts_added_other": "新增 {{count}} 个概念",
+      "concepts_removed_other": "移除 {{count}} 个概念",
+      "concepts_retired_other": "退役 {{count}} 个概念",
+      "concepts_changed_other": "更改 {{count}} 个概念",
+      "mappings_added_other": "新增 {{count}} 个映射",
+      "mappings_removed_other": "移除 {{count}} 个映射",
+      "mappings_retired_other": "退役 {{count}} 个映射",
+      "mappings_changed_other": "更改 {{count}} 个映射",
+      "not_made": "OCL 无法创建新扩展。没有任何更改。",
+      "refused_unconfirmed": "OCL 无法确认没有任何变化。请重试。",
+      "refused_changed": "此扩展创建后有内容发生了变化。在默认扩展的 ⋮ 菜单中用“新建扩展…”重新开始。",
+      "compare_with_default": "与默认扩展比较",
+      "set_default_waits": "与默认扩展比较后可用"
+    },
+    "expansion_marks": {
+      "concepts_other": "{{count}} 个概念",
+      "mappings_other": "{{count}} 个映射",
+      "correct_or_remove": "请更正或移除它们。",
+      "see_newest": "查看最新发布版本会带来哪些变化。",
+      "see_lined_up": "查看将它们对齐会带来哪些变化。",
+      "see_one_release": "查看只使用一个发布版本会带来哪些变化。",
+      "see_left_out": "查看排除它们会带来哪些变化。",
+      "nothing_to_fix": "无需修复。",
+      "released_line": "其版本已发布，因此保持不变。请在创建下一个版本前修复 HEAD。",
+      "fix_head_line": "请在创建下一个版本前修复 HEAD。",
+      "unresolved_references": {
+        "statement_other": "{{count}} 个引用没有带来任何内容。"
+      },
+      "filter_not_applied": {
+        "statement_other": "{{count}} 个引用使用了 OCL 无法应用的筛选条件。",
+        "line_other": "它们没有带来任何内容。"
+      },
+      "value_set_without_expansion": {
+        "statement_other": "{{count}} 个引用指向没有扩展的值集。",
+        "line": "在该值集有扩展之前，OCL 无法使用它。",
+        "line_named": "在 {{valueSet}} 有扩展之前，OCL 无法使用它。"
+      },
+      "system_version_unresolved": {
+        "statement": "OCL 找不到此扩展要求的某个版本。",
+        "line": "它在扩展的参数中指定。"
+      },
+      "unattributed_members": {
+        "statement_other": "{{members}}不来自任何引用。"
+      },
+      "inconsistent_resolution": {
+        "statement_other": "此扩展使用了 {{repo}} 的 {{count}} 个版本。",
+        "statement_several": "此扩展使用了 {{repos}} 的多个版本。"
+      },
+      "locked_version_deleted": {
+        "statement": "此扩展依赖 {{repos}} 的一个已删除版本。",
+        "statement_unnamed": "此扩展依赖一个已删除的资源库版本。",
+        "line": "新扩展可以改用最新发布版本。"
+      },
+      "version_mismatches": {
+        "statement_other": "{{members}}来自其源的另一个版本。"
+      },
+      "ambiguous_members": {
+        "statement_other": "{{members}}来自使用不同版本的引用。"
+      },
+      "interim_resource_versions": {
+        "statement_other": "{{members}}是在任何发布之前就被替换的版本。"
+      },
+      "unreleased_versions": {
+        "statement_other": "{{members}}来自未发布的版本。",
+        "line_named": "有引用指定了 {{versions}}。请发布它，或更改该引用。"
+      },
+      "head_resolved": {
+        "statement": "此扩展从 HEAD 而不是发布版本获取 {{repos}}。"
+      },
+      "resource_versioned_references": {
+        "statement_other": "{{count}} 个资源版本引用已弃用。",
+        "statement_one": "{{count}} 个资源版本引用已弃用。",
+        "line_one": "它仍然有效。我们强烈建议改为无版本引用（多数情况）或资源库版本引用（某些情况）。",
+        "line_other": "它们仍然有效。我们强烈建议改为无版本引用（多数情况）或资源库版本引用（某些情况）。"
+      },
+      "no_members": {
+        "statement": "此扩展没有成员。"
+      },
+      "checking": {
+        "statement": "OCL 正在检查此扩展。",
+        "line": "结果将显示在这里。"
+      },
+      "unknown": {
+        "statement": "OCL 发现了此页面尚无法描述的情况。"
+      }
+    },
+    "expansion_details": {
+      "not_default": "OCL 只为版本的默认扩展保留标记。",
+      "not_checked": "OCL 尚未检查此扩展。",
+      "nothing_to_fix": "无需修复。",
+      "nothing_to_fix_line": "OCL 已检查每个概念和映射的来源。"
+    },
+    "rebuild_dialog": {
+      "statement": "重建会重新评估此扩展的引用。",
+      "line": "未指定版本的引用可能会解析为更新的发布版本。",
+      "line_some": "未指定版本的引用可能会解析为更新的发布版本；其参数指定的版本保持不变。",
+      "line_members": "其成员可能会变化。如需先比较，请改为创建相似的扩展。",
+      "released_statement": "其版本已发布：重建可能会改变人们已在使用的内容。",
+      "released_line": "如需保持不变，请创建相似的扩展并比较两者。"
+    },
+    "new_expansion": "新建扩展…",
+    "expansion_columns": {
+      "expansion": "扩展",
+      "contains": "包含",
+      "repo_versions": "解析的资源库版本",
+      "status": "状态"
+    },
+    "new_expansion_screen": {
+      "title": "新建扩展",
+      "line": "用于此集合的版本 {{version}}。",
+      "line_new_version": "随新版本 {{version}} 一起构建。",
+      "base": "集合版本 · 扩展",
+      "base_default": "{{expansion}}（默认）",
+      "presets": {
+        "none": {
+          "label": "无（默认）",
+          "label_after_head": "无",
+          "line": "每个无版本引用都解析到其资源库的最新发布版本。"
+        },
+        "copy": {
+          "label": "从现有扩展复制"
+        },
+        "custom": {
+          "label": "自定义"
+        },
+        "head": {
+          "label": "与 HEAD 相同",
+          "line": "HEAD 的默认扩展（{{expansion}}），及其使用的资源库版本。"
+        }
+      },
+      "parameters_title": "扩展参数",
+      "checking": "请稍候：OCL 正在检查此版本是否可以更改。",
+      "create": "创建扩展",
+      "id_label": "ID",
+      "id_required": "ID 为必填项",
+      "created": "扩展已创建。",
+      "date_invalid": "请使用 YYYY、YYYY-MM 或 YYYY-MM-DD。",
+      "id_invalid": "只能使用字母、数字和 - . _ @。",
+      "checking_releases": "请稍候：OCL 正在检查更新的发布版本。",
+      "parameters_info": "关于 FHIR $expand 操作的参数（在新标签页打开）",
+      "number_invalid": "请输入 0 或更大的整数。",
+      "head_expansions_not_loaded": "无法加载 HEAD 的扩展，因此暂时无法选择此版本的扩展。"
+    },
+    "rebuild_expansion": "重建扩展",
+    "rebuild_expansion_message": "这将重新评估此集合版本中的所有引用。此操作无法撤销。",
+    "rebuild_expansion_compare_message": "如果想并排比较结果，也可以先创建一个相似的扩展。",
+    "create_version": "创建版本"
   },
   "org": {
     "my": "我的组织机构",
     "orgs": "组织机构",
     "org": "组织机构",
     "about_the_org": "关于该组织机构",
+    "banner_hint": "建议尺寸：2400×400。",
+    "upload_banner": "上传横幅",
+    "upload_logo": "上传徽标",
     "members": "成员",
     "member_of_orgs_count_other": "{{count, number}} 个组织机构的成员",
     "members_count_other": "{{count, number}} 名成员",
@@ -860,7 +1043,15 @@
     "unsupported_transform": "不支持",
     "cascade": "级联",
     "source_mappings": "源映射",
-    "all_source_concepts_and_mappings": "所有源概念和映射",
+    "concepts_with_answers_and_set_members": "概念及其答案和集合成员",
+    "concepts_with_answers_and_set_members_help": "还涵盖每个概念的映射、答案、集合成员和子概念，包括所有层级。与 OpenMRS 兼容级联一样会勾选“转换”，因此每一项都作为独立引用添加，再次添加概念时只会加入新增的内容。",
+    "concepts_with_answers_and_set_members_pinned_help": "还涵盖每个概念的映射、答案、集合成员和子概念，包括所有层级。由于已固定某个发布版本，“转换”保持未勾选：转换后的引用会跟随 HEAD，而不是该发布版本。",
+    "method": "方法",
+    "mappings_and_target_concepts": "映射和目标概念",
+    "map_types": "映射类型",
+    "exclude_map_types": "排除的映射类型",
+    "cascade_levels": "层级",
+    "return_map_types": "返回的映射类型",
     "advanced": "高级",
     "hide_advanced": "隐藏高级",
     "transform_tooltip": "将引用转换为外延引用。已解析概念或映射的引用将作为单独的外延引用存储，而不是作为内涵引用存储。",
@@ -1002,7 +1193,9 @@
     "select_all_orgs": "选择所有组织机构",
     "select_all_users": "选择所有用户",
     "release_search_tooltip": "全局搜索仅显示每个来源最新发布版本中的结果。<0>了解更多</0>",
-    "release_search_tooltip_label": "全局搜索的工作原理"
+    "release_search_tooltip_label": "全局搜索的工作原理",
+    "verification": "验证",
+    "verified_version": "已验证 · {{version}}"
   },
   "url_registry": {
     "url_registry": "规范型 URL 注册库",
@@ -1068,6 +1261,9 @@
     "title": "添加到集合",
     "adding_single": "正在添加：来自 {{source}} 的 {{name}}",
     "adding_multiple": "正在添加 {{count}} 个概念",
+    "adding_multiple_mappings": "正在添加 {{count}} 个映射",
+    "include_from_concept": "同时添加每个映射的源概念",
+    "include_to_concept": "同时添加每个映射的目标概念",
     "target_collection": "目标集合",
     "no_editable_collections": "未找到可编辑的集合",
     "adding_reference": "正在添加引用…",
@@ -1123,8 +1319,11 @@
     "looked_in": "查找范围：{{versions}}",
     "separator": "，",
     "add_summary": "{{count}} 个引用：{{parts}}",
-    "saved_count": "{{count}} 个已保存",
+    "added_count": "{{count}} 个已添加",
+    "already_in_collection_count": "{{count}} 个已在集合中",
     "not_saved_count": "{{count}} 个未保存",
+    "all_already_in_collection": "全部 {{count}} 个都已在此集合中，没有需要新增的内容。",
+    "all_already_in_named_collection": "全部 {{count}} 个都已在 {{collection}} 中，没有需要新增的内容。",
     "transformed_count": "{{count}} 个已转换",
     "unchanged_count": "{{count}} 个未更改",
     "incomplete_count": "{{count}} 个未完成",

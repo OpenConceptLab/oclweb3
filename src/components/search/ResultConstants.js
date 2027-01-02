@@ -9,9 +9,12 @@ import {
 } from '../../common/utils';
 import Retired from '../common/Retired';
 import OwnerIcon from '../common/OwnerIcon';
+import PrivateLock from '../common/PrivateLock';
 import RepoVersionButton from '../repos/RepoVersionButton';
 import RepoChip from '../repos/RepoChip';
 import RepoContentSummary from '../repos/RepoContentSummary';
+import VerifiedVersionLabel, { VerifiedMark } from './VerifiedVersionLabel';
+import { getVerifiedVersion, isVerifiedConceptVersion } from './verifiedResults';
 import FromAndTargetSource from '../mappings/FromAndTargetSource'
 import ConceptCell from '../mappings/ConceptCell'
 import ReferenceChip from '../common/ReferenceChip';
@@ -61,7 +64,7 @@ export const ALL_COLUMNS = {
     {id: 'concept_class', labelKey: 'concept.concept_class', value: 'concept_class', sortOn: 'concept_class', className: 'searchable', sx: {whiteSpace: 'pre'}, property: true},
     {id: 'datatype', labelKey: 'concept.datatype', value: 'datatype', sortOn: 'datatype', className: 'searchable', property: true},
     {id: 'owner', labelKey: 'common.owner', value: 'owner', sortOn: 'owner', nested: false, renderer: item => (<span style={{display: 'flex', whiteSpace: 'nowrap'}}><OwnerIcon noTooltip ownerType={item.owner_type} fontSize='small' sx={{marginRight: '4px'}}/>{item.owner}</span>)},
-    {id: 'parent', labelKey: 'repo.repo', value: 'source', sortOn: 'source', nested: false, renderer: item => <RepoVersionButton repoType='Source' repo={item.source} version={sourceVersionOf(item)} vertical />},
+    {id: 'parent', labelKey: 'repo.repo', value: 'source', sortOn: 'source', nested: false, renderer: item => <RepoVersionButton repoType='Source' repo={item.source} version={isVerifiedConceptVersion(item) ? <VerifiedVersionLabel version={sourceVersionOf(item)} /> : sourceVersionOf(item)} vertical />},
   ],
   mappings: [
     {id: 'fromAndTargetSource', labelKey: 'mapping.fromAndTargetSource', sortable: false, className: 'searchable', sx: {width: '28%'}, renderer: item => <FromAndTargetSource mapping={item} />},
@@ -87,8 +90,10 @@ export const ALL_COLUMNS = {
     {id: 'summary', labelKey: 'common.results', value: 'summary', sortable: false, renderer: reference => reference.last_resolved_at ? getReferenceSummary(reference) : '-'},
   ],
   repos: [
-    {id: 'id', labelKey: 'common.id', value: 'id', sortOn: 'id', className: 'searchable'},
-    {id: 'name', labelKey: 'common.name', value: 'name', sortOn: 'name', className: 'searchable'},
+    {id: 'id', labelKey: 'common.id', value: 'id', sortOn: 'id', className: 'searchable', renderer: item => (<span style={{display: 'flex', alignItems: 'center'}}>{item.id}<PrivateLock public_access={item.public_access} /></span>)},
+    {id: 'name', labelKey: 'common.name', value: 'name', sortOn: 'name', className: 'searchable', renderer: item => (
+      getVerifiedVersion(item) ? <span style={{display: 'inline-flex', alignItems: 'center', gap: '8px'}}>{item.name}<VerifiedMark version={getVerifiedVersion(item)} /></span> : item.name
+    )},
     {id: 'type', labelKey: 'repo.repo_type', value: 'repo_type', sortable: false},
     {id: 'owner', labelKey: 'common.owner', value: 'owner', sortOn: 'owner', renderer: item => (<span style={{display: 'flex', alignItems: 'center'}}><OwnerIcon noTooltip ownerType={item.owner_type} fontSize='small' sx={{marginRight: '4px'}}/>{item.owner}</span>)},
     {id: 'latest_released_version', labelKey: 'repo.latest_version', value: 'latest_released_version', sortable: false},

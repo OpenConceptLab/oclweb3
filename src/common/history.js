@@ -1,3 +1,5 @@
+import { toHistoryPath } from './repoRoute.js'
+
 let appHistory = null
 
 export const setAppHistory = history => {
@@ -92,6 +94,8 @@ export const handleLinkClick = event => {
   if(!route)
     return
   event.preventDefault()
-  if(route !== currentRoute())
-    navigate(route)
+  if(route !== currentRoute()) {
+    const [path] = route.split(/[?#]/)
+    navigate(toHistoryPath(path) + route.slice(path.length)) // the router decodes the path, and only the path
+  }
 }

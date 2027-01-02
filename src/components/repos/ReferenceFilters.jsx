@@ -13,11 +13,12 @@ import {
   Badge
 } from "@mui/material";
 import pickBy from 'lodash/pickBy'
+import { CASCADE_METHODS, getCascadeMethodLabel } from '../common/cascadeRequest'
 
 const DEFAULT_FILTERS = {
   versioning: "", // unversioned | repository | resource
   repo_version: "", // version
-  cascade: "", // any | none | source_to_concepts | source_mappings
+  cascade: "", // any | none | sourcetoconcepts | sourcemappings
   definition_type: "", // intensional | extensional
   inclusion_type: "", // include | exclude
 };
@@ -51,6 +52,12 @@ const ReferenceFilters = ({ onChange, heightToSubtract }) => {
     if (filters.inclusion_type) c += 1;
     return c;
   }, [filters]);
+
+  const cascadeOptions = [
+    ["any", t("common.any")],
+    ["none", t("common.none")],
+    ...CASCADE_METHODS.map(method => [method, getCascadeMethodLabel(method, t)]),
+  ];
 
   return (
     <Box
@@ -226,54 +233,21 @@ const ReferenceFilters = ({ onChange, heightToSubtract }) => {
                   lineHeight: "32px"
                 }}
               >
-                Cascade
+                {t("reference.cascade")}
               </ListSubheader>
 
-              {/* None => cascade=false */}
-              <ListItemButton sx={{ padding: 0 }} onClick={() => toggleGroupValue("cascade", "any")}>
-                <ListItemIcon sx={{ minWidth: "auto" }}>
-                  <Checkbox
-                    sx={{ padding: "0 8px" }}
-                    size="small"
-                    checked={filters.cascade === "any"}
-                  />
-                </ListItemIcon>
-                <ListItemText primary="Any" />
-              </ListItemButton>
-              <ListItemButton sx={{ padding: 0 }} onClick={() => toggleGroupValue("cascade", "none")}>
-                <ListItemIcon sx={{ minWidth: "auto" }}>
-                  <Checkbox
-                    sx={{ padding: "0 8px" }}
-                    size="small"
-                    checked={filters.cascade === "none"}
-                  />
-                </ListItemIcon>
-                <ListItemText primary="None" />
-              </ListItemButton>
-
-              {/* SourceToConcepts => cascade=source_to_concepts */}
-              <ListItemButton sx={{ padding: 0 }} onClick={() => toggleGroupValue("cascade", "sourcetoconcepts")}>
-                <ListItemIcon sx={{ minWidth: "auto" }}>
-                  <Checkbox
-                    sx={{ padding: "0 8px" }}
-                    size="small"
-                    checked={filters.cascade === "sourcetoconcepts"}
-                  />
-                </ListItemIcon>
-                <ListItemText primary="Source to Concepts" />
-              </ListItemButton>
-
-              {/* SourceMappings => cascade=source_mappings */}
-              <ListItemButton sx={{ padding: 0 }} onClick={() => toggleGroupValue("cascade", "sourcemappings")}>
-                <ListItemIcon sx={{ minWidth: "auto" }}>
-                  <Checkbox
-                    sx={{ padding: "0 8px" }}
-                    size="small"
-                    checked={filters.cascade === "sourcemappings"}
-                  />
-                </ListItemIcon>
-                <ListItemText primary="Source Mappings" />
-              </ListItemButton>
+              {cascadeOptions.map(([value, label]) => (
+                <ListItemButton key={value} sx={{ padding: 0 }} onClick={() => toggleGroupValue("cascade", value)}>
+                  <ListItemIcon sx={{ minWidth: "auto" }}>
+                    <Checkbox
+                      sx={{ padding: "0 8px" }}
+                      size="small"
+                      checked={filters.cascade === value}
+                    />
+                  </ListItemIcon>
+                  <ListItemText primary={label} />
+                </ListItemButton>
+              ))}
             </ul>
           </li>
 

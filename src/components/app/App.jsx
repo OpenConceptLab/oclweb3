@@ -34,6 +34,7 @@ import URLRegistry from '../url-registry/URLRegistry'
 import SigninRedirect from './SigninRedirect'
 import SignupRedirect from './SignupRedirect'
 import OrgCreate from '../orgs/OrgCreate'
+import OrgSettings from '../orgs/OrgSettings'
 import ImportHome from '../imports/ImportHome'
 import ConceptsComparison from '../concepts/ConceptsComparison'
 import MappingsComparison from '../mappings/MappingsComparison'
@@ -47,6 +48,8 @@ import UserTooltip from '../users/UserTooltip'
 // Keyed by person, as OrgHome is by organization, so moving to another profile starts fresh: no answer about the
 // profile left behind lands on the next one
 const UserHomeByUser = ({ match }) => <UserHome key={match.params.user} />
+// and an organization's settings start over for another organization
+const OrgSettingsByOrg = ({ match }) => <OrgSettings key={match.params.org} />
 
 const AuthenticationRequiredRoute = ({component: Component, ...rest}) => (
   <Route
@@ -94,7 +97,7 @@ const SelfOrStaffRoute = ({component: Component, componentProps={}, ...rest}) =>
 
 const App = props => {
   const [networkError, setNetworkError] = React.useState(false)
-  const { alert, setAlert, setToggles } = React.useContext(OperationsContext);
+  const { alert, setAlert, setToggles, setTogglesLoaded } = React.useContext(OperationsContext);
   const [authVersion, setAuthVersion] = React.useState(0)
   const silentCheckRunning = React.useRef(false)
   const setupHotJar = () => {
@@ -113,22 +116,32 @@ const App = props => {
         if(response === 'Network Error')
           setNetworkError(true)
         else {
-          setToggles(response.data)
+          setToggles(response?.data || {})
           resolve();
         }
-      });
+      }).finally(() => setTogglesLoaded(true));
     });
   }
 
-  const addLogoutListenerForAllTabs = () => window.addEventListener(
+  const isSignInPage = () => /^\/(oidc\/login|signin|signup)(\/|$)/i.test(window.location.pathname)
+
+  const loadAgainSignedIn = () => {
+    const loadAgain = () => setAuthVersion(version => version + 1)
+    refreshCurrentUserCache(loadAgain, loadAgain)
+  }
+
+  const addSignInAndLogoutListenerForAllTabs = () => window.addEventListener(
     "storage",
     event => {
-      if(event.key === 'token' && !event.newValue) {
+      if(event.key !== 'token')
+        return
+      if(!event.newValue) {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         if(!localStorage?.server)
           window.location = '/';
-      }
+      } else if(!event.oldValue && !isSignInPage())
+        loadAgainSignedIn() // this page loaded as a visitor's
     });
 
   const forceLoginUser = () => {
@@ -150,7 +163,7 @@ const App = props => {
   const trySilentSignIn = () => {
     if(silentCheckRunning.current || isLoggedIn() || !isSSOSessionEnabled())
       return
-    if(/^\/(oidc\/login|signin|signup)(\/|$)/i.test(window.location.pathname))
+    if(isSignInPage())
       return
     silentCheckRunning.current = true
     silentSignIn(body => APIService.users().appendToUrl('oidc/code-exchange/').post(body).then(res => res.data)).then(tokens => {
@@ -160,7 +173,7 @@ const App = props => {
       localStorage.setItem('token', tokens.access_token)
       localStorage.setItem('id_token', tokens.id_token)
       settleForcedSignOut()
-      refreshCurrentUserCache(() => setAuthVersion(version => version + 1))
+      loadAgainSignedIn()
     }).finally(() => { silentCheckRunning.current = false })
   }
 
@@ -177,7 +190,7 @@ const App = props => {
   React.useEffect(() => {
     forceLoginUser()
     fetchToggles()
-    addLogoutListenerForAllTabs()
+    addSignInAndLogoutListenerForAllTabs()
     GAService.recordPageView()
     setupHotJar()
   }, [])
@@ -212,7 +225,7 @@ const App = props => {
               <Route path="/signup" component={SignupRedirect} />
               <Route exact path="/search" component={Search} />
               <Route exact path="/" component={Dashboard} />
-              <Route exact path="/imports" component={ImportHome} />
+              <AuthenticationRequiredRoute exact path="/imports" component={ImportHome} />
               {
                 UsageDashboard &&
                   <StaffUserRoute
@@ -275,6 +288,7 @@ const App = props => {
               <AuthenticationRequiredRoute path={`/users/:user/:tab(${orgTabsStr})?`} component={UserHomeByUser} />
               <AuthenticationRequiredRoute exact path='/orgs/new' component={OrgCreate} />
               <AuthenticationRequiredRoute exact path='/orgs/:org/edit' component={OrgCreate} />
+              <AuthenticationRequiredRoute exact path='/orgs/:org/settings/:section?' component={OrgSettingsByOrg} />
               <Route path={`/orgs/:org/:tab(${orgTabsStr})?`} render={({ match }) => <OrgHome key={match.params.org} />} />
               <Route exact path='/403' component={Error403} />
               <Route component={Error404} />

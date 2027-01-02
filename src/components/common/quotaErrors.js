@@ -25,7 +25,7 @@ export const getQuotaError = value => {
   const notice = getNotice(value)
   if(!config && !notice)
     return null
-  return {...config, errorCode: data?.error_code, notice}
+  return {...config, errorCode: data?.error_code, limit: data?.limit, notice}
 }
 
 export const isQuotaError = value => Boolean(getQuotaError(value))

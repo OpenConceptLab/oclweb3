@@ -1,11 +1,14 @@
 import React from 'react';
 import { useTranslation, Trans } from 'react-i18next'
 import DialogContent from '@mui/material/DialogContent'
+import DialogActions from '@mui/material/DialogActions'
 import Button from '../common/Button';
 import Dialog from '../common/Dialog'
 import DialogTitle from '../common/DialogTitle'
+import { LockTooltip } from '../common/NoticeLocks'
 
-const ReleaseVersion = ({ onSubmit, onClose, open, repo }) => {
+// releaseWait: why releasing waits on the version (getReleaseWait), or null
+const ReleaseVersion = ({ onSubmit, onClose, open, repo, releaseWait }) => {
   const { t } = useTranslation()
   const repoType = repo.type
   const repoId = `${repo.short_code} [${repo.version}]`
@@ -30,13 +33,18 @@ const ReleaseVersion = ({ onSubmit, onClose, open, repo }) => {
             }}
           />
         </p>
-        <Button
-          sx={{marginTop: '24px'}}
-          color='primary'
-          label={t('common.submit')}
-          onClick={onSubmit}
-        />
-    </DialogContent>
+      </DialogContent>
+      <DialogActions sx={{padding: '24px 0 0 0'}}>
+        <Button color='default' label={t('common.cancel')} onClick={onClose} />
+        <LockTooltip title={releaseWait} placement='top-start' display='inline-block'>
+          <Button
+            color='primary'
+            label={t('common.submit')}
+            onClick={onSubmit}
+            disabled={Boolean(releaseWait)}
+          />
+        </LockTooltip>
+      </DialogActions>
     </Dialog>
   )
 }

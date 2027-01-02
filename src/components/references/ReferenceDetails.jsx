@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography'
 import { startCase, isString, isPlainObject, map } from 'lodash'
 import { formatDateTime } from '../../common/utils'
 import Link from '../common/Link'
+import { getCascadeLabel, getCascadeParamLabel, isCascadeWildcard } from '../common/cascadeRequest'
 
 
 const borderColor = 'rgba(0, 0, 0, 0.12)'
@@ -51,10 +52,14 @@ const ReferenceDetails = ({ reference, style }) => {
         {
           map(getCascadeDetails(), (value, key) => {
             let val = isPlainObject(value) ? <span style={{whiteSpace: 'pre'}}>{JSON.stringify(value, undefined, 2)}</span> : value
+            if(key === 'method')
+              val = getCascadeLabel(reference.cascade, t)
+            else if(isCascadeWildcard(key, value))
+              val = t('common.all')
             return (
               <TableRow key={key}>
               <TableCell style={{fontSize: '0.875rem', width: '150px'}}>
-                {`Cascade ${startCase(key)}`}
+                {getCascadeParamLabel(key, t) || startCase(key)}
               </TableCell>
               <TableCell style={{fontSize: '0.875rem'}}>
                 {val}

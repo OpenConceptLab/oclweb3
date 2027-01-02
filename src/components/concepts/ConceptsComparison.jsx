@@ -267,7 +267,7 @@ const ConceptsComparison = () => {
       return APIService
         .new()
         .overrideURL(encodeURI(uri))
-        .get(null, null, {includeInverseMappings: true, includeHierarchyPath: true, includeParentConceptURLs: true, includeChildConceptURLs: true})
+        .get(null, null, {includeInverseMappings: true, includeHierarchyPath: true, includeParentConceptURLs: true, includeChildConceptURLs: true}, true)
         .then(response => {
           if(get(response, 'status') === 200) {
             const newState = {...state}
@@ -284,7 +284,7 @@ const ConceptsComparison = () => {
             return newState
           }
           if(onNotFound)
-            onNotFound()
+            onNotFound(get(response, 'response.status'))
         })
     }
   }

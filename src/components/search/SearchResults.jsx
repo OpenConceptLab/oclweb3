@@ -287,7 +287,7 @@ const SearchResults = props => {
 
   const selectedRows = allRows.filter(row => selected.includes(row.version_url || row.url || row.id))
 
-  const addToCollectionBulkAction = props.resource === 'concepts' && isLoggedIn() && selected.length > 0
+  const addToCollectionBulkAction = ['concepts', 'mappings'].includes(props.resource) && isLoggedIn() && selected.length > 0
     ? (
       <Button
         key='add-to-collection'
@@ -490,7 +490,7 @@ const SearchResults = props => {
       <AddToCollectionDialog
         open={addToCollectionOpen}
         onClose={() => setAddToCollectionOpen(false)}
-        concepts={selectedRows}
+        {...(props.resource === 'mappings' ? {mappings: selectedRows} : {concepts: selectedRows})}
       />
       <CloneToSourceDialog
         open={cloneToSourceOpen}

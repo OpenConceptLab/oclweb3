@@ -7,10 +7,10 @@ import { useTranslation } from 'react-i18next';
 
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
-import { toParentURI, toOwnerURI } from '../../common/utils';
+import { toParentURI } from '../../common/utils';
 import APIService from '../../services/APIService';
 import LoaderDialog from '../common/LoaderDialog';
-import Error404 from '../errors/Error404'
+import Error40X from '../errors/Error40X'
 import RepoHeader from './RepoHeader';
 import CompareToolbar from './CompareToolbar';
 import VersionStats from './VersionStats'
@@ -18,12 +18,16 @@ import VersionMeta from './VersionMeta'
 import VersionResourcesComparison from './VersionResourcesComparison'
 import { getVersionURL, isSameVersion } from './versionsTab.styles'
 import { pickExpansion } from './releaseUpdates'
+import { EXPANSIONS_QUERY } from './expansionReads'
+import { fetchOwner } from './utils'
 
 const VERSIONS_PAGE_SIZE = 10
 
 // null when there's no such version, or the address isn't one of the API's
-export const fetchVersion = url =>
+export const fetchVersion = (url, onNeedsAccount) =>
   APIService.new().overrideURL(url).get(null, null, {includeSummary: true, verbose: true}, true).then(response => {
+    if(response?.response?.status === 401)
+      onNeedsAccount?.()
     const data = response?.data || response?.response?.data
     return data?.id ? data : null
   })
@@ -66,7 +70,7 @@ const CompareVersions = () => {
     return moment(a?.created_on).isAfter(b?.created_on)
   }
 
-  const fetchMissingVersion = url => fetchVersion(url).then(data => {
+  const fetchMissingVersion = url => fetchVersion(url, () => setStatus(401)).then(data => {
     if(data && isHeadVersion(data) && data.id !== 'HEAD')
       data = {...data, id: 'HEAD', version_url: data.url || data.version_url}
     if(data)
@@ -116,14 +120,9 @@ const CompareVersions = () => {
       setLoading(false)
       const repoData = response?.data || response?.response?.data || {}
       setRepo(repoData)
-      fetchOwner()
+      if(repoData.owner_url)
+        fetchOwner(repoData).then(setOwner)
       fetchVersions(repoData)
-    })
-  }
-
-  const fetchOwner = () => {
-    APIService.new().overrideURL(toOwnerURI(getURL())).get().then(response => {
-      setOwner(response.data || {})
     })
   }
 
@@ -224,7 +223,8 @@ const CompareVersions = () => {
       return
     }
     setExpansionsLoading(true)
-    APIService.new().overrideURL(getVersionURL(version)).appendToUrl('expansions/').get(null, null, {includeSummary: true, verbose: true}).then(response => {
+    // as the versions tab reads them, so an expansion a link names is among them
+    APIService.new().overrideURL(getVersionURL(version)).appendToUrl('expansions/').get(null, null, EXPANSIONS_QUERY).then(response => {
       const list = Array.isArray(response?.data) ? response.data : []
       setExpansions(list)
       setExpansion(pickExpansion(list, getPreferredExpansionURLs(side), version?.expansion_url))
@@ -249,6 +249,9 @@ const CompareVersions = () => {
   const identicalSelection = isSameVersion(version1, version2) &&
     (!isCollection || Boolean(expansion1?.url && expansion2?.url && expansion1.url === expansion2.url))
 
+  if(!loading && [401, 403, 404].includes(status))
+    return <Error40X status={status} />
+
   return (
     <div className='col-xs-12 padding-0' style={{borderRadius: '8px'}}>
       <LoaderDialog open={loading} />
@@ -258,10 +261,6 @@ const CompareVersions = () => {
             <React.Fragment>
               <RepoHeader repo={repo} owner={owner} versions={versions} hideActions />
             </React.Fragment>
-        }
-        {
-          !loading && status === 404 &&
-            <Error404 />
         }
         <CompareToolbar
           version1={version1}

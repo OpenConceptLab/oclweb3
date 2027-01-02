@@ -117,7 +117,6 @@ const ActionButton = ({ action, size }) => {
         ...(variant === 'outlined' ? {backgroundColor: 'rgba(255, 255, 255, 0.7)'} : {}),
         '.MuiButton-endIcon': {ml: 0.75, '& > *:nth-of-type(1)': {fontSize: '16px'}},
         '&, &:hover, &:focus, &:active': {color, textDecoration: 'none'},
-        '&:focus:not(:focus-visible)': {outline: 'none'},
       }}
     >
       {action.label}

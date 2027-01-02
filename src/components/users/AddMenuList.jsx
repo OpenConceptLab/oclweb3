@@ -1,9 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next'
-import { Menu, ListItemButton, ListItemText, ListItemIcon, Divider} from '@mui/material'
+import { Menu, ListItemText, ListItemIcon, Divider} from '@mui/material'
 import ImportIcon from '@mui/icons-material/Publish';
 import { getCurrentUser, hasMapper, toMapperURL } from '../../common/utils';
 import { createItems } from '../../common/navigation';
+import ActionMenuItem from '../common/ActionMenuItem'
 import OrgIcon from '../orgs/OrgIcon'
 import RepoIcon from '../repos/RepoIcon'
 
@@ -16,7 +17,7 @@ const CREATE_ITEM_ICONS = {
   import: <ImportIcon />
 }
 
-const ITEM_SX = {padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {outline: 'none', textDecoration: 'none', color: 'inherit'}}
+const ITEM_SX = {padding: '8px 12px', '&:hover': {color: 'inherit'}, '&:focus': {textDecoration: 'none', color: 'inherit'}}
 
 const AddMenuList = ({ anchorEl, open, onClose }) => {
   const { t } = useTranslation()
@@ -32,12 +33,12 @@ const AddMenuList = ({ anchorEl, open, onClose }) => {
       {
         createItems(user, hasMapper()).flatMap(item => [
           item.divider && <Divider key={`${item.key}-divider`} />,
-          <ListItemButton key={item.key} id={CREATE_ITEM_IDS[item.key]} href={item.app === 'mapper' ? toMapperURL(item.path) : item.path} sx={ITEM_SX} onClick={onClose}>
+          <ActionMenuItem key={item.key} id={CREATE_ITEM_IDS[item.key]} href={item.app === 'mapper' ? toMapperURL(item.path) : item.path} sx={ITEM_SX} onClick={onClose}>
             <ListItemIcon sx={{minWidth: 'auto', marginRight: '12px'}}>
               {CREATE_ITEM_ICONS[item.key]}
             </ListItemIcon>
             <ListItemText primary={t(CREATE_ITEM_LABELS[item.key])} />
-          </ListItemButton>
+          </ActionMenuItem>
         ])
       }
     </Menu>

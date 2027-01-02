@@ -58,3 +58,14 @@ test('an empty editor stays empty', () => {
   renderToStaticMarkup(createElement(RTEditor, {}))
   assert.equal(given, '')
 })
+
+test('only what is edited is a change, not the HTML as the editor writes it', () => {
+  const changes = []
+  const editor = new RTEditor({defaultValue: '<h2 id="contact">Contact</h2>', onChange: value => changes.push(value)})
+  editor.setState = (state, done) => { Object.assign(editor.state, state); done() }
+  editor.onChange('<h2>Contact</h2>', {}, 'api')
+  assert.deepEqual(changes, [])
+  editor.onChange('<h2>Contact us</h2>', {}, 'user')
+  assert.deepEqual(changes, ['<h2>Contact us</h2>'])
+  assert.equal(editor.state.value, '<h2>Contact us</h2>')
+})

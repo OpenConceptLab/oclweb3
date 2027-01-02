@@ -22,6 +22,7 @@ import {
 } from '../../common/colors';
 import ComparisonAttributes from './ComparisonAttributes';
 import ExtrasDiff from '../common/ExtrasDiff';
+import Error401 from '../errors/Error401';
 import Error404 from '../errors/Error404';
 
 
@@ -114,7 +115,7 @@ class Comparison extends React.Component {
     // An answer for a link that's been left changes nothing, even when the same link is open again
     const load = this.load = {}
     const forThisLoad = callback => (...args) => this.load === load && callback(...args)
-    const onNotFound = forThisLoad(() => this.setState({notFound: true}))
+    const onNotFound = forThisLoad(status => this.setState({notFound: status || true}))
     if(!queryParams.get('lhs') || !queryParams.get('rhs')) {
       onNotFound()
       return
@@ -360,6 +361,8 @@ class Comparison extends React.Component {
 
   render() {
     const { lhs, rhs, isLoadingLHS, isLoadingRHS, notFound, attributes, drawer } = this.state;
+    if(notFound === 401)
+      return <Error401 />
     if(notFound)
       return <Error404 message={this.props.notFoundMessage} />
     const isLoading = isLoadingLHS || isLoadingRHS;

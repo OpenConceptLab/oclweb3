@@ -11,6 +11,8 @@ import GroupItems from '../common/GroupItems';
 
 const SITE_TITLE = 'OCL'
 
+export const LOCALE_INPUT_PATTERNS = {single: '[a-zA-Z\\-]+', multiple: '[a-zA-Z\\-, ]+'}
+
 const CUSTOM_MODEL_CONFIG = {
   multiple: {
     title: 'Add custom language code(s)',
@@ -45,7 +47,7 @@ const CustomLocaleDialog = ({ open, onClose, onSave, isMultiple }) => {
       setError(Boolean(!values || (!isMultiple && values.length > 1)))
     }
   }
-  const pattern = isMultiple ? "[a-zA-Z-, ]+" : "[a-zA-Z-]+"
+  const pattern = isMultiple ? LOCALE_INPUT_PATTERNS.multiple : LOCALE_INPUT_PATTERNS.single
   return (
     <Dialog open={open}>
       <DialogTitle>{config.title}</DialogTitle>
