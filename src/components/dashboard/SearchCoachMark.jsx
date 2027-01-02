@@ -12,9 +12,10 @@ import FirstStepButton from '../common/FirstStepButton'
 // The header's search box
 const getSearchBox = () => document.getElementById('search-input')?.closest('.MuiTextField-root') || null
 
-// react-joyride draws the arrow; the rest is the app's rich tooltip
-const CoachMarkTooltip = ({ step, closeProps, tooltipProps }) => (
-  <Box {...tooltipProps} aria-modal={false} aria-labelledby='search-coach-mark-title' sx={{...HTML_TOOLTIP_STYLE, position: 'relative', width: '285px', maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box', paddingRight: '40px'}}>
+// react-joyride draws the arrow; the rest is the app's rich tooltip. It's a hint, so it's a labeled region, not
+// react-joyride's alert dialog.
+const CoachMarkTooltip = ({ step, closeProps }) => (
+  <Box role='region' aria-labelledby='search-coach-mark-title' sx={{...HTML_TOOLTIP_STYLE, position: 'relative', width: '285px', maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box', paddingRight: '40px'}}>
     <CloseIconButton {...closeProps} size='small' sx={{position: 'absolute', top: '6px', right: '6px', fontSize: '18px'}} />
     <Typography id='search-coach-mark-title' component='h2' sx={{fontSize: '16px', fontWeight: 'bold', color: 'surface.dark'}}>{step.title}</Typography>
     <Typography sx={{fontSize: '14px', color: 'default.light', margin: '4px 0 12px'}}>{step.content}</Typography>
@@ -29,8 +30,8 @@ const SearchCoachMark = ({ account }) => {
   const { t } = useTranslation()
   const [closed, setClosed] = React.useState(false)
   const close = () => {
-    closeSearchCoachMark(localStorage, account.username)
     setClosed(true)
+    closeSearchCoachMark(localStorage, account.username)
   }
   if(closed || !showsSearchCoachMark(localStorage, account))
     return null

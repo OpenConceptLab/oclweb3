@@ -71,3 +71,9 @@ test('the search coach mark is for a new account only', () => {
   assert.equal(showsSearchCoachMark(storage, {...newAccount, sources: 1}), false)
   assert.equal(showsSearchCoachMark(storage, null), false)
 })
+
+test('storage that fails leaves the search coach mark working', () => {
+  const broken = {getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('full') }}
+  assert.equal(showsSearchCoachMark(broken, newAccount), true)
+  assert.doesNotThrow(() => closeSearchCoachMark(broken, newAccount.username))
+})
