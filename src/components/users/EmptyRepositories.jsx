@@ -12,7 +12,8 @@ const EmptyRepositories = ({ user, isCurrentUser, height }) => {
       label={t('repo.no_repos_yet_hint')}
       actions={<FirstStepButton step='create_repository' place='profile_repositories' href={`${user.url}repos/new`}>{t('repo.create_a_repo')}</FirstStepButton>}
     /> :
-    <EmptyOverview sx={{height}} label={`${user.name} ${t('user.user_has_not_created_public_repos_suffix')}`} />
+    // an account may have no display name
+    <EmptyOverview sx={{height}} label={`${user.name || user.username} ${t('user.user_has_not_created_public_repos_suffix')}`} />
 }
 
 export default EmptyRepositories
