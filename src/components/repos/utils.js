@@ -145,12 +145,3 @@ export const fetchOwner = repo => {
     return Promise.resolve(owner)
   return APIService.new().overrideURL(repo.owner_url).get().then(response => response?.data || owner)
 }
-
-// True when the API gives no such version, so the repository's plain address is shown instead (whether an answer it gives
-// is the page's own is for the page to check). An address that needs an account stays as it is, for signing in to come
-// back to: for a visitor that's a 401, and while a token that was turned down is being renewed there's no answer at all.
-export const isVersionMissing = (route, response) => {
-  if(!route.version || !response || response.response?.status === 401)
-    return false
-  return response.status !== 200
-}

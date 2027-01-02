@@ -48,8 +48,10 @@ import { getVersionChange } from './versionChange';
 import { versionCacheKey, dropCachedHead } from './versionCache';
 import { createRequestGuard } from '../common/limitNoticePayload';
 import { isPanelReady } from './panelReady';
+import { asksForVersion, getAskedVersion, getLoadProblem, getVersionNotShown, FAILED } from './loadProblem';
+import RepoNotShown from './RepoNotShown';
 import { getRouteLoad, createRouteLoads } from './routeLoad';
-import { fetchOwner, isVersionMissing } from './utils';
+import { fetchOwner } from './utils';
 import ReferenceHome from '../references/ReferenceHome'
 import AddReferencesDialog from '../collections/AddReferencesDialog'
 import ExpansionDropDown from './ExpansionDropDown';
@@ -119,6 +121,10 @@ const RepoHome = () => {
   const versionsPageSize = DEFAULT_VERSIONS_PAGE_SIZE
   const [versionsRefreshKey, setVersionsRefreshKey] = React.useState(0)
   const [loading, setLoading] = React.useState(true)
+  // Set while the repository, or the version the address names, can't be shown: {problem, repo (its HEAD)}
+  const [notShown, setNotShown] = React.useState(false)
+  // A version that can't be shown is being told apart from a repository that can't: no header meanwhile, as a refusal has none
+  const [lookingUp, setLookingUp] = React.useState(false)
 
   const routeRepoURL = buildRepoApiUrl({...route, version: ''})
   const isRepoForRoute = Boolean(repo?.url) && repo.url.toLowerCase() === routeRepoURL.toLowerCase()
@@ -144,10 +150,15 @@ const RepoHome = () => {
   const [selectedExpansion, setSelectedExpansion] = React.useState(false)
   const [versionPending, setVersionPending] = React.useState(!route.version)
   const prevRouteRef = React.useRef(null)
+  // The tab the person asked for, for when the latest release opens: the page may have stepped off it while HEAD had no such tab
+  const wantedTabRef = React.useRef(route.tab)
+  const fallbackTabRef = React.useRef(null)
   const routeLoads = React.useRef(createRouteLoads()).current
   const repoReadGuard = React.useRef(createRequestGuard()).current
   const versionCacheRef = React.useRef({})
   const summaryRequestRef = React.useRef(0)
+  const versionsRequestRef = React.useRef(0)
+  const expansionsRequestRef = React.useRef(0)
   const headReadGuard = React.useRef(createRequestGuard()).current
   // False once this page is gone (e.g. moved to another repository): its late responses must not navigate or set the context repo
   const aliveRef = React.useRef(true)
@@ -194,6 +205,7 @@ const RepoHome = () => {
     false
 
   const fetchExpansions = React.useCallback((url, version = repo) => {
+    const request = ++expansionsRequestRef.current
     setExpansions([])
     setSelectedExpansion(false)
 
@@ -204,7 +216,7 @@ const RepoHome = () => {
 
     setExpansionsLoading(true)
     return APIService.new().overrideURL(url).get(null, null, {includeSummary: true, verbose: true}, true).then(response => {
-      if(hasLeftVersion())
+      if(hasLeftVersion() || request !== expansionsRequestRef.current)
         return []
       let versionExpansions = Array.isArray(response?.data) ? response.data : []
       versionExpansions = orderBy(versionExpansions, ['created_on', 'id'], ['desc', 'desc']).map(expansion => ({...expansion, default: expansion.url === version?.expansion_url}))
@@ -213,6 +225,8 @@ const RepoHome = () => {
       setExpansionsLoading(false)
       return versionExpansions
     }).catch(() => {
+      if(request !== expansionsRequestRef.current)
+        return []
       setExpansions([])
       setExpansionsLoading(false)
       setSelectedExpansion(false)
@@ -230,10 +244,15 @@ const RepoHome = () => {
   }
 
   // Without the page's own repository nothing of an answer is kept, and nothing that acts on one stays open
-  const showError = errorStatus => {
+  const dropRepo = (errorStatus, shown = false) => {
     routeLoads.drop()
-    repoReadGuard.invalidate()
+    setLookingUp(false)
+    headReadGuard.invalidate()
+    summaryRequestRef.current++
+    setRepoSummary(false)
+    setRepoSummaryFailed(false)
     setStatus(errorStatus)
+    setNotShown(shown)
     setLoading(false)
     setVersionPending(false)
     setRepoState({repo: false, repoRoute: null})
@@ -245,9 +264,25 @@ const RepoHome = () => {
       setContextRepo(false)
   }
 
+  const showError = (errorStatus, shown = false) => {
+    repoReadGuard.invalidate()
+    dropRepo(errorStatus, shown)
+  }
+
   const applyRepoData = (_repo, newStatus, sameRepoAsBefore, hasReleasedVersion, isLatestRead) => {
     if(newStatus !== 200 || !isOwnRepo(route, _repo)) {
-      showError(newStatus === 200 ? 404 : newStatus)
+      const problem = getLoadProblem(newStatus === 200 ? 404 : newStatus)
+      if(asksForVersion(route)) {
+        // what the page held of another version is gone now, while the repository itself is asked for
+        dropRepo(false)
+        setLoading(true)
+        setLookingUp(true)
+        showVersionNotShown(problem, sameRepoAsBefore, isLatestRead)
+      }
+      else if(problem === FAILED)
+        showError(false, {problem})
+      else
+        showError(newStatus === 200 ? 404 : newStatus)
       return
     }
     setStatus(newStatus)
@@ -281,6 +316,34 @@ const RepoHome = () => {
     }
   }
 
+  // The address stays as it is. The repository itself is asked for too: for the header, and to know whether it opens for this
+  // person at all. Only the page's own repository counts as one.
+  const showVersionNotShown = (problem, sameRepoAsBefore, isLatestRead) => {
+    APIService.new().overrideURL(routeRepoURL).get(null, null, {verbose: true}, true).then(response => {
+      if(!aliveRef.current || hasLeftVersion() || !isLatestRead())
+        return
+      // no answer at all: the page is on its way to sign in
+      if(response === undefined) {
+        showError(false)
+        return
+      }
+      const repoStatus = response?.status || response?.response?.status
+      const isOwn = repoStatus === 200 && isOwnRepo({...route, version: ''}, response.data)
+      const value = getVersionNotShown({problem, repoResponse: isOwn ? response : {status: repoStatus === 200 ? 404 : repoStatus}})
+      if(value.repo && !sameRepoAsBefore)
+        fetchOwner(value.repo).then(setOwner)
+      showError(false, value)
+    })
+  }
+
+  const onRetry = () => {
+    routeLoads.go(route)
+    setVersionPending(!route.version)
+    fetchRepo(false, {forceRefresh: true})
+    if(!versions?.length)
+      fetchVersions()
+  }
+
   const stayOnHEAD = () => {
     setVersionPending(false)
     fetchRepoSummary()
@@ -293,6 +356,8 @@ const RepoHome = () => {
     // A change can finish after the page left the version it was made to: that one is read when the page is back on it
     if(!aliveRef.current || hasLeftVersion())
       return
+    setNotShown(false)
+    setLookingUp(false)
     // An earlier read's answer does nothing once this one starts
     const isLatestRead = repoReadGuard.start()
     const hasReleasedVersion = (route.version || route.resource) ? null : fetchHasReleasedVersion()
@@ -305,11 +370,13 @@ const RepoHome = () => {
     setStatus(false)
     setExpansions([])
     setSelectedExpansion(false)
-    APIService.new().overrideURL(getRepoFetchURL()).get(null, null, {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}, true).then(response => {
+    const query = {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}
+    APIService.new().overrideURL(getRepoFetchURL()).get(null, null, query, true).then(response => {
       if(!aliveRef.current || hasLeftVersion() || !isLatestRead())
         return
-      if(isVersionMissing(route, response)) {
-        history.replace(buildRepoPath(route, {version: '', expansion: '', tab: '', resource: ''}))
+      // no answer at all: the page is on its way to sign in
+      if(response === undefined) {
+        showError(false)
         return
       }
       const newStatus = response?.status || response?.response?.status
@@ -344,17 +411,24 @@ const RepoHome = () => {
     })
   }
 
+  // A repository anyone can see may have a latest release that not everyone can: they stay on HEAD, visitors included
   const fetchLatestVersion = (_repo, isLatestRead) => {
     APIService.new().overrideURL(dropVersion(getURL())).appendToUrl('latest/').get(null, null, {includeSummary: true, verbose: true, ...PROCESSING_QUERY_PARAMS}, true).then(response => {
       if(!aliveRef.current || hasLeftVersion() || !isLatestRead())
         return
       const latestStatus = response?.status || response?.response?.status
       const _latest = response?.data || response?.response?.data
+      // undefined is a 401 for someone signed in, whose token is being renewed
+      if(response !== undefined && getLoadProblem(latestStatus) === FAILED) {
+        showError(false, {problem: FAILED, repo: _repo})
+        return
+      }
       if(latestStatus === 200 && isOwnVersion(_latest, 'latest')) {
         setLatestVersion(_latest)
         cacheVersion(_latest)
         const isSameAsCurrent = (_latest.version_url || _latest.url) === (_repo.version_url || _repo.url)
-        if(!isSameAsCurrent && onVersionChange(_latest, false))
+        // the tab may have changed while this was on its way
+        if(!isSameAsCurrent && onVersionChange(_latest, false, wantedTabRef.current))
           return
       }
       stayOnHEAD()
@@ -393,8 +467,12 @@ const RepoHome = () => {
   }
 
   const fetchVersions = (page=1, limit=versionsPageSize, append=false) => {
+    const request = ++versionsRequestRef.current
     setVersionsLoading(true)
     APIService.new().overrideURL(dropVersion(getURL())).appendToUrl('versions/').get(null, null, {verbose:true, includeSummary: true, limit, page, ...PROCESSING_QUERY_PARAMS}).then(response => {
+      // a list asked for after this one is the one that counts
+      if(request !== versionsRequestRef.current)
+        return
       const _versions = Array.isArray(response?.data) ? response.data : []
       setVersions(prevVersions => append ? [...(prevVersions || []), ..._versions] : _versions)
       setVersionsHeaders(response?.headers || {})
@@ -408,6 +486,9 @@ const RepoHome = () => {
 
   React.useEffect(() => {
     prevRouteRef.current = route
+    if(!fallbackTabRef.current || route.tab !== fallbackTabRef.current)
+      wantedTabRef.current = route.tab
+    fallbackTabRef.current = null
     setTab(route.tab || 'concepts')
     const { refused, kept, sameRepo: sameRepoAsBefore } = routeLoads.go(route)
     if(refused)
@@ -463,7 +544,9 @@ const RepoHome = () => {
     }
     if(next.tab !== tab)
       setTab(next.tab)
-    history.push(nextPath + withSourceURI(location.search, '') + (location.hash || ''))
+    // without `reload` the page moves on by itself, from an address without a version: Back must not return there to move on again
+    const move = reload ? history.push : history.replace
+    move(nextPath + withSourceURI(location.search, '') + (location.hash || ''))
     return true
   }
 
@@ -486,8 +569,10 @@ const RepoHome = () => {
     if(!fallbackTab)
       return
     setTab(fallbackTab)
-    if(RESOURCE_TABS.includes(route.tab) || route.tab === 'about')
+    if(RESOURCE_TABS.includes(route.tab) || route.tab === 'about') {
+      fallbackTabRef.current = fallbackTab
       replacePath({tab: fallbackTab, expansion: '', resource: ''})
+    }
   }, [tabs, tab, repoRoute, pathname])
 
   const onTabChange = (event, newTab) => {
@@ -750,7 +835,7 @@ const RepoHome = () => {
             </div>
         }
         {
-          (repo?.id || loading) &&
+          (repo?.id || loading) && !lookingUp &&
             <React.Fragment>
               <RepoHeader
                 squareTop={resourceNotices.length > 0}
@@ -898,6 +983,29 @@ const RepoHome = () => {
                     <RepoSummary repo={repo} writeURL={getOwnRepoWriteURL(route, repo)} summary={repoSummary} failed={repoSummaryFailed} show={showSummary} onShow={() => setShowSummary(!showSummary)} />
                   </Paper>
               }
+            </React.Fragment>
+        }
+        {
+          !loading && notShown &&
+            <React.Fragment>
+              {
+                notShown.repo &&
+                  <RepoHeader
+                    owner={owner}
+                    repo={notShown.repo}
+                    version={{url: notShown.repo.url, version: getAskedVersion(route), version_url: getURL()}}
+                    repoHref={buildRepoPath(route, {version: 'HEAD', expansion: '', tab: '', resource: ''})}
+                    versions={versions}
+                    versionsLoading={versionsLoading}
+                    hasMoreVersions={hasMoreVersions}
+                    onLoadMoreVersions={fetchMoreVersions}
+                    onVersionChange={getAskedVersion(route) ? onVersionChange : undefined}
+                    hideActions
+                  />
+              }
+              <div className='col-xs-12 padding-0' style={{height: `calc(var(--app-height) - ${notShown.repo ? 220 : 102}px)`, overflow: 'auto'}}>
+                <RepoNotShown {...notShown} route={route} onRetry={onRetry} />
+              </div>
             </React.Fragment>
         }
         {
