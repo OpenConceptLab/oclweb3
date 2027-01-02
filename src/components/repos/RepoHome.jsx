@@ -246,6 +246,10 @@ const RepoHome = () => {
   const dropRepo = (errorStatus, shown = false) => {
     routeLoads.drop()
     setLookingUp(false)
+    headReadGuard.invalidate()
+    summaryRequestRef.current++
+    setRepoSummary(false)
+    setRepoSummaryFailed(false)
     setStatus(errorStatus)
     setNotShown(shown)
     setLoading(false)
