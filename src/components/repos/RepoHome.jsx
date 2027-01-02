@@ -279,7 +279,7 @@ const RepoHome = () => {
         showVersionNotShown(problem, sameRepoAsBefore, isLatestRead)
       }
       else if(problem === FAILED)
-        showNotShown({problem})
+        showError(false, {problem})
       else
         showError(newStatus === 200 ? 404 : newStatus)
       return
@@ -315,8 +315,6 @@ const RepoHome = () => {
     }
   }
 
-  const showNotShown = value => showError(false, value)
-
   // The address stays as it is. The repository itself is asked for too: for the header, and to know whether it opens for this
   // person at all. Only the page's own repository counts as one.
   const showVersionNotShown = (problem, sameRepoAsBefore, isLatestRead) => {
@@ -333,7 +331,7 @@ const RepoHome = () => {
       const value = getVersionNotShown({problem, repoResponse: isOwn ? response : {status: repoStatus === 200 ? 404 : repoStatus}})
       if(value.repo && !sameRepoAsBefore)
         fetchOwner(value.repo).then(setOwner)
-      showNotShown(value)
+      showError(false, value)
     })
   }
 
@@ -421,7 +419,7 @@ const RepoHome = () => {
       const _latest = response?.data || response?.response?.data
       // undefined is a 401 for someone signed in, whose token is being renewed
       if(response !== undefined && getLoadProblem(latestStatus) === FAILED) {
-        showNotShown({problem: FAILED, repo: _repo})
+        showError(false, {problem: FAILED, repo: _repo})
         return
       }
       if(latestStatus === 200 && isOwnVersion(_latest, 'latest')) {
