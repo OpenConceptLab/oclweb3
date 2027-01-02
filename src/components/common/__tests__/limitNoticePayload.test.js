@@ -130,10 +130,10 @@ test('a closed notice stays closed while it says the same', () => {
 })
 
 test('what storage keeps of a closed notice says none of its words', () => {
-  const notice = normalizeNotice({...NOTICE, title: 'Your private repository “Lab Orders” becomes read-only', dismissible: true})
+  const notice = normalizeNotice({...NOTICE, title: 'Example notice A', dismissible: true})
   const fingerprint = getNoticeFingerprint(notice)
   assert.match(fingerprint, /^[0-9a-z]{1,11}$/)
-  assert.notEqual(getNoticeFingerprint({...notice, title: 'Your private repository “Lab Order” becomes read-only'}), fingerprint)
+  assert.notEqual(getNoticeFingerprint({...notice, title: 'Example notice B'}), fingerprint)
 })
 
 test('locks keep only oclapi2 write actions, once each', () => {

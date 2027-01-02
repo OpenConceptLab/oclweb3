@@ -22,8 +22,8 @@ globalThis.window = Object.assign(new EventTarget(), {
 })
 
 // The notices route answers with two notices that can be closed
-const notice = title => ({kind: 'read_only_soon', tone: 'info', scope_type: 'account', title, reset: 'To keep editing, make it public.', dismissible: true})
-const ANSWER = {status: 200, data: {notices: [notice('Your private repository “Lab Orders” becomes read-only on Jan 5'), notice('Your map project “Drugs” becomes read-only on Jan 5')]}}
+const notice = title => ({kind: 'cap', tone: 'info', scope_type: 'account', title, reset: 'Example reset', dismissible: true})
+const ANSWER = {status: 200, data: {notices: [notice('Example notice A'), notice('Example notice B')]}}
 const require = createRequire(import.meta.url)
 const API = require.resolve('../../../services/APIService')
 require.cache[API] = {id: API, filename: API, loaded: true, exports: {
@@ -37,7 +37,7 @@ const { createRoot } = await import('react-dom/client')
 globalThis.document = Object.assign(new EventTarget(), {visibilityState: 'visible', hasFocus: () => true})
 
 const CLOSED = 'limitNoticesClosed:owner'
-const titles = notices => notices.map(each => each.title.split('”')[0].split('“')[1])
+const titles = notices => notices.map(each => each.title)
 
 test('closing a notice hides it in every tab until the next day, and keeps none of its words', async t => {
   t.mock.timers.enable({apis: ['Date', 'setTimeout'], now: new Date(2027, 0, 2, 22, 0)}) // eslint-disable-line spellcheck/spell-checker
@@ -49,33 +49,33 @@ test('closing a notice hides it in every tab until the next day, and keeps none 
   }
   const root = createRoot(Object.assign(new EventTarget(), {nodeType: 1, tagName: 'DIV', ownerDocument: globalThis.document}))
   await act(async () => root.render(createElement(Probe)))
-  assert.deepEqual(titles(shown.notices), ['Lab Orders', 'Drugs'])
+  assert.deepEqual(titles(shown.notices), ['Example notice A', 'Example notice B'])
 
   // closed here: hidden, and stored as a fingerprint under the person's own key
-  const [labOrders, drugs] = shown.notices
-  await act(async () => shown.close(labOrders))
-  assert.deepEqual(titles(shown.notices), ['Drugs'])
-  assert.deepEqual(JSON.parse(storage.getItem(CLOSED)), {day: new Date().toDateString(), keys: [getNoticeFingerprint(labOrders)]})
-  assert.ok(!storage.getItem(CLOSED).includes('Lab Orders'))
+  const [first, second] = shown.notices
+  await act(async () => shown.close(first))
+  assert.deepEqual(titles(shown.notices), ['Example notice B'])
+  assert.deepEqual(JSON.parse(storage.getItem(CLOSED)), {day: new Date().toDateString(), keys: [getNoticeFingerprint(first)]})
+  assert.ok(!storage.getItem(CLOSED).includes('Example notice A'))
 
   // closed in another tab: hidden here at once
-  storage.setItem(CLOSED, JSON.stringify({day: new Date().toDateString(), keys: [getNoticeFingerprint(labOrders), getNoticeFingerprint(drugs)]}))
+  storage.setItem(CLOSED, JSON.stringify({day: new Date().toDateString(), keys: [getNoticeFingerprint(first), getNoticeFingerprint(second)]}))
   await act(async () => window.dispatchEvent(Object.assign(new Event('storage'), {key: CLOSED})))
   assert.deepEqual(shown.notices, [])
 
   // at midnight both show again, and the day's record goes
   await act(async () => t.mock.timers.tick(2 * 60 * 60 * 1000))
-  assert.deepEqual(titles(shown.notices), ['Lab Orders', 'Drugs'])
+  assert.deepEqual(titles(shown.notices), ['Example notice A', 'Example notice B'])
   assert.equal(storage.getItem(CLOSED), null)
 
   // storage that can't keep it: the tab remembers what it closed, until the next day
   const setItem = mock.method(storage, 'setItem', () => { throw new Error('QuotaExceededError') })
-  await act(async () => shown.close(drugs))
-  assert.deepEqual(titles(shown.notices), ['Lab Orders'])
+  await act(async () => shown.close(second))
+  assert.deepEqual(titles(shown.notices), ['Example notice A'])
   assert.equal(storage.getItem(CLOSED), null)
   setItem.mock.restore()
   await act(async () => t.mock.timers.tick(24 * 60 * 60 * 1000))
-  assert.deepEqual(titles(shown.notices), ['Lab Orders', 'Drugs'])
+  assert.deepEqual(titles(shown.notices), ['Example notice A', 'Example notice B'])
 
   await act(async () => root.unmount())
 })
