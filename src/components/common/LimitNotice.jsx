@@ -7,6 +7,7 @@ import DialogContent from '@mui/material/DialogContent'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import Link from '@mui/material/Link'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import CheckCircleIcon from '@mui/icons-material/CheckCircleOutlineOutlined'
 import CloseIcon from '@mui/icons-material/Close'
@@ -25,7 +26,7 @@ import WarningIcon from '@mui/icons-material/WarningAmberOutlined'
 import { COLORS } from '../../common/colors'
 import Dialog from './Dialog'
 import DialogTitle from './DialogTitle'
-import { getNotice, getNoticeIcon, getNoticeTone, orderActions } from './limitNoticePayload'
+import { getNotice, getNoticeIcon, getNoticeTone, orderActions, getStripParts } from './limitNoticePayload'
 
 // LimitNotice is the one slot a connected service fills with a finished notice (limitNoticePayload.js): a dialog at the
 // point of a refusal, a strip while a state lasts, or an inline notice inside a form. It renders each field only if
@@ -81,18 +82,18 @@ const isExternal = url => {
   }
 }
 
-const Meter = ({ meter, tone, width, height = 8 }) => typeof meter?.fraction === 'number' ?
+const Meter = ({ meter, tone }) => typeof meter?.fraction === 'number' ?
   <LinearProgress
     variant='determinate'
     value={meter.fraction * 100}
     aria-label={meter.label}
     sx={{
-      width: width || '100%',
-      height,
-      borderRadius: height / 2,
+      width: '100%',
+      height: 8,
+      borderRadius: 4,
       backgroundColor: TONES[meter.tone || tone].track,
       flexShrink: 0,
-      '.MuiLinearProgress-bar': {borderRadius: height / 2, backgroundColor: TONES[meter.tone || tone].main},
+      '.MuiLinearProgress-bar': {borderRadius: 4, backgroundColor: TONES[meter.tone || tone].main},
     }}
   /> :
   null
@@ -111,7 +112,8 @@ const ActionButton = ({ action, size }) => {
         textTransform: 'none',
         borderRadius: '100px',
         flexShrink: 0,
-        whiteSpace: 'nowrap',
+        // on a strip, a label too long for a narrow panel wraps within the button
+        whiteSpace: size === 'strip' ? 'normal' : 'nowrap',
         boxShadow: 'none',
         ...(size === 'dialog' ? {px: 2.5, fontSize: '14px'} : {px: 1.5, py: size === 'strip' ? '1px' : '3px', fontSize: '13px'}),
         ...(variant === 'outlined' ? {backgroundColor: 'rgba(255, 255, 255, 0.7)'} : {}),
@@ -128,7 +130,7 @@ const HelpLink = ({ help, size }) => (
   <Link
     href={help.url}
     {...(isExternal(help.url) ? {target: '_blank', rel: 'noopener noreferrer'} : {})}
-    sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: size === 'strip' ? '13px' : '13.5px', fontWeight: 500, color: 'primary.main', textDecoration: 'none', '&:hover, &:focus': {color: 'primary.main'}}}
+    sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, minWidth: 0, fontSize: size === 'strip' ? '13px' : '13.5px', fontWeight: 500, color: 'primary.main', textDecoration: 'none', '&:hover, &:focus': {color: 'primary.main'}}}
   >
     {size !== 'strip' && <HelpIcon sx={{fontSize: '17px'}} />}
     {help.label}
@@ -148,7 +150,7 @@ const Actions = ({ notice, size }) => {
       </DialogActions>
     )
   return (
-    <Box sx={{display: 'flex', alignItems: 'center', gap: size === 'strip' ? 0.75 : 1, flexWrap: 'wrap', mt: size === 'strip' ? '3px' : 0}}>
+    <Box sx={{display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap'}}>
       {buttons}
       {help && <Box sx={{ml: 0.5}}>{help}</Box>}
     </Box>
@@ -255,43 +257,46 @@ const NoticeDialog = ({ open, onClose, ...props }) => {
   )
 }
 
-const NoticeStrip = ({ notice, detail, sx }) => {
+// A strip says one thing, offers one way out, and links to the rest (getStripParts)
+const NoticeStrip = ({ notice, detail, onDismiss, sx }) => {
+  const { t } = useTranslation()
   const tone = getNoticeTone(notice)
   const colors = TONES[tone]
-  const texts = notice ? [notice.restricted, notice.still_works, notice.managed_by].filter(Boolean) : []
-  const hasActions = Boolean(notice?.actions || notice?.help)
-  const compact = !texts.length && !hasActions
+  const { line, action, help } = notice ? getStripParts(notice) : {line: detail}
   return (
     <Box
       role='status'
       sx={{
-        display: 'flex', gap: 1.5, alignItems: compact ? 'center' : 'flex-start',
+        display: 'flex', gap: 1.5, alignItems: 'flex-start',
         backgroundColor: colors.bg, borderBottom: `1px solid ${colors.border}`,
-        pt: compact ? 0.75 : 1, pb: compact ? 0.75 : '9px', pl: {xs: 1.5, sm: 2}, pr: {xs: 1.25, sm: 2},
+        py: 1, pl: {xs: 1.5, sm: 2}, pr: {xs: 1.25, sm: 2},
         overflowWrap: 'anywhere', ...sx,
       }}
     >
       <NoticeIcon notice={notice} tone={tone} size='21px' />
-      <Box sx={{flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px'}}>
+      {/* the links go under the text when the strip itself is too narrow for both, whatever the window's width */}
+      <Box sx={{flex: '1 1 auto', minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.75}}>
+        <Box sx={{flex: '1 1 320px', minWidth: 0}}>
+          {notice && <Typography sx={{fontWeight: 600, fontSize: '14px', lineHeight: 1.45, color: 'surface.dark'}}>{notice.title}</Typography>}
+          {line && <Typography sx={{fontSize: '13px', lineHeight: 1.5, color: 'surface.contrastText'}}>{line}</Typography>}
+        </Box>
         {
-          notice ?
-            <Box sx={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.75}}>
-              <Typography component='span' sx={{fontWeight: 600, fontSize: '14px', color: 'surface.dark'}}>{notice.title}</Typography>
-              {notice.scope && <Typography component='span' sx={{fontSize: '12.5px', color: 'secondary.main'}}>{notice.scope}</Typography>}
-              {
-                notice.meter &&
-                  <Box component='span' sx={{display: 'inline-flex', alignItems: 'center', gap: 1}}>
-                    <Meter meter={notice.meter} tone={tone} width={{xs: 90, sm: 120}} height={6} />
-                    {notice.meter.label && <Typography component='span' sx={{fontSize: '12.5px', fontWeight: 500, color: 'surface.dark', fontVariantNumeric: 'tabular-nums'}}>{notice.meter.label}</Typography>}
-                  </Box>
-              }
-              {notice.reset && <Typography component='span' sx={{fontSize: '12.5px', color: 'surface.contrastText'}}>{notice.reset}</Typography>}
-            </Box> :
-            <Typography sx={{fontSize: '13.5px', color: 'surface.contrastText'}}>{detail}</Typography>
+          Boolean(action || help) &&
+            // the link stays beside the button while there's room, and goes under it in a narrow panel
+            <Box sx={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.75, maxWidth: '100%', '& > *': {maxWidth: '100%'}}}>
+              {action && <ActionButton action={action} size='strip' />}
+              {help && <HelpLink help={help} size='strip' />}
+            </Box>
         }
-        {texts.length > 0 && <Typography sx={{fontSize: '13.5px', color: 'surface.contrastText', lineHeight: 1.45}}>{texts.join(' ')}</Typography>}
-        {hasActions && <Actions notice={notice} size='strip' />}
       </Box>
+      {
+        notice?.dismissible && onDismiss &&
+          <Tooltip title={t('notice.hide_until_tomorrow')}>
+            <IconButton size='small' onClick={onDismiss} sx={{mt: -0.25, flexShrink: 0}}>
+              <CloseIcon fontSize='small' />
+            </IconButton>
+          </Tooltip>
+      }
     </Box>
   )
 }

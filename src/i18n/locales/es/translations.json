@@ -1289,6 +1289,11 @@
     "add_to_collection": "Añadir a colección"
   },
   "notice": {
+    "hide_until_tomorrow": "Ocultar hasta mañana",
+    "hidden_until_tomorrow": "Volveremos a mostrar este aviso mañana.",
+    "more_one": "1 aviso más",
+    "more_many": "{{count}} avisos más",
+    "more_other": "{{count}} avisos más",
     "request_not_completed": "Solicitud no completada",
     "read_only": "Solo lectura",
     "restricted": "Restringido",

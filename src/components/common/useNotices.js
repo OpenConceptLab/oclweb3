@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import APIService from '../../services/APIService'
 import { getCurrentUserUsername, isLoggedIn } from '../../common/utils'
 import {
-  createRequestGuard, createResourceNoticeLookup, getNotices, isCacheFresh, readNoticeLookup, watchReturns
+  createRequestGuard, createResourceNoticeLookup, getClosedKeys, getNoticeFingerprint, getNotices, getTimeUntilTomorrow, isCacheFresh, withClosedInTab,
+  readNoticeLookup, watchReturns, withoutClosed
 } from './limitNoticePayload'
 import { NOTICES_CHANGED_EVENT, refreshNotices } from './LimitNotice'
 import { watchTask } from '../repos/taskState'
@@ -13,6 +14,7 @@ import { watchTask } from '../repos/taskState'
 // isn't (a self-hosted OCL: 404), or the request fails, there are no notices and nothing is said.
 const NOTICES_URL = '/capabilities/notices/'
 const CACHE_KEY = 'limitNotices'
+const CLOSED_KEY = 'limitNoticesClosed'
 
 // APIService.request, not get: its errors come back as they are, so a 401 here can't sign the person out
 const fetchNotices = query => APIService.new()
@@ -36,6 +38,74 @@ const readCache = (username, lang) => safely(() => {
 })
 const clearCache = () => safely(() => window.sessionStorage.removeItem(CACHE_KEY))
 const writeCache = (username, lang, notices) => safely(() => window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({username, lang, notices, at: Date.now()})))
+
+// The notices a person closed today, in every tab, each person's apart. With storage unavailable, a tab remembers what
+// it closed until the next page load.
+const getClosedKey = username => `${CLOSED_KEY}:${username}`
+// a day's record, anyone's, goes once the day is over
+const forgetPastDays = now => safely(() => Object.keys(window.localStorage)
+  .filter(key => key.startsWith(`${CLOSED_KEY}:`))
+  .forEach(key => {
+    if(safely(() => JSON.parse(window.localStorage.getItem(key))?.day) !== now.toDateString())
+      window.localStorage.removeItem(key)
+  }))
+const readClosed = (username, now = new Date()) => {
+  forgetPastDays(now)
+  return (username &&
+    safely(() => getClosedKeys(JSON.parse(window.localStorage.getItem(getClosedKey(username))), now))) || []
+}
+const writeClosed = (username, keys, now) => safely(() => window.localStorage.setItem(
+  getClosedKey(username), JSON.stringify({day: now.toDateString(), keys})
+))
+
+// What `username` closed today, and a way to close another: in step with their other tabs and windows at once, and
+// shown again when the next day starts, in a tab that stays open or is returned to (its clock may have moved)
+const useClosedNotices = username => {
+  const inTab = React.useRef(null)
+  const [closed, setClosed] = React.useState(() => readClosed(username))
+  React.useEffect(() => {
+    inTab.current = null
+    const reread = () => {
+      const now = new Date()
+      // what this tab closed on another day stays put away, even if a clock or time zone goes back to it
+      if(inTab.current?.day !== now.toDateString())
+        inTab.current = null
+      setClosed(withClosedInTab(readClosed(username, now), inTab.current, now.toDateString()))
+    }
+    reread()
+    let timer
+    const untilTomorrow = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        reread()
+        untilTomorrow()
+      }, getTimeUntilTomorrow(new Date()))
+    }
+    untilTomorrow()
+    // another tab closed one (null: its storage was cleared)
+    const onStorage = event => [null, getClosedKey(username)].includes(event.key) && reread()
+    window.addEventListener('storage', onStorage)
+    // a return may come with another time zone, so tomorrow is worked out again
+    const stopWatching = watchReturns(window, document, () => {
+      reread()
+      untilTomorrow()
+    })
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('storage', onStorage)
+      stopWatching()
+    }
+  }, [username])
+  const close = notice => {
+    // one day for reading, remembering and writing, in case midnight falls in between
+    const now = new Date()
+    const keys = [...withClosedInTab(readClosed(username, now), inTab.current, now.toDateString()), getNoticeFingerprint(notice)]
+    inTab.current = {day: now.toDateString(), keys}
+    writeClosed(username, keys, now)
+    setClosed(keys)
+  }
+  return [closed, close]
+}
 
 // A write the API queued (a repository's deletion, say) changes the notices only once its task has ended, so they're
 // fetched again then. The watch outlives the page that started it: the account strips are on every page.
@@ -62,14 +132,16 @@ const useRequestGuard = () => {
 
 // The signed-in person's account notices: asked at each page load and each return to the page (at most once an hour while
 // there are none), and whenever they may have changed. A notice's link can send the person to another tab or site, where
-// they may change what it says, and it can change with time.
+// they may change what it says, and it can change with time. One that can be closed comes back the next day.
 export const useAccountNotices = () => {
   const { i18n } = useTranslation()
   const lang = i18n.language
   const username = isLoggedIn() ? getCurrentUserUsername() : null
   // the notices shown, and whose they are: no one else's show
   const [shown, setShown] = React.useState(() => ({username, notices: (username && readCache(username, lang)) || []}))
+  const [closed, close] = useClosedNotices(username)
   const guard = useRequestGuard()
+  const [, render] = React.useReducer(count => count + 1, 0)
 
   const load = React.useCallback(() => {
     const isLatest = guard.start()
@@ -101,7 +173,12 @@ export const useAccountNotices = () => {
     if(cached)
       setShown({username, notices: cached})
     askUnlessNone(cached)
-    return watchReturns(window, document, () => askUnlessNone(username && readCache(username, lang)))
+    return watchReturns(window, document, () => {
+      // signed in or out in another tab meanwhile: render again, as whoever it is now, and ask for theirs
+      if((isLoggedIn() ? getCurrentUserUsername() : null) !== username)
+        return render()
+      askUnlessNone(username && readCache(username, lang))
+    })
   }, [load, guard])
 
   // A stored "none" may no longer hold, so it goes even if asking now fails
@@ -111,7 +188,7 @@ export const useAccountNotices = () => {
     load()
   }, [load]))
 
-  return shown.username === username ? shown.notices : []
+  return {notices: withoutClosed(shown.username === username ? shown.notices : [], closed), close}
 }
 
 // The notices for one repository, version or map project (its relative URL), with the locks they carry, and whether

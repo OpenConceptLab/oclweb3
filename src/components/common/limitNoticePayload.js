@@ -76,6 +76,8 @@ export const normalizeNotice = payload => {
   notice.actions = actions.length ? actions : null
   const locks = Array.isArray(payload.locks) ? [...new Set(payload.locks.filter(action => WRITE_ACTIONS.includes(action)))] : []
   notice.locks = locks.length ? locks : null
+  // A read-only notice stays up for as long as the content is read-only
+  notice.dismissible = payload.dismissible === true && notice.kind !== 'read_only' ? true : null
   return compactObject(notice)
 }
 
@@ -105,11 +107,46 @@ const NO_NOTICES_HOLD = 60 * 60 * 1000
 export const isCacheFresh = (cached, now) =>
   Array.isArray(cached?.notices) && (cached.notices.length > 0 || now - cached.at < NO_NOTICES_HOLD)
 
+// A closed notice is remembered by all it says, so one that says something new shows again
+export const getNoticeKey = notice => JSON.stringify(notice)
+// What storage keeps of a closed notice: a fingerprint of all it says (cyrb53), so none of its words, such as a private
+// repository's name, stay in the browser
+export const getNoticeFingerprint = notice => {
+  const key = getNoticeKey(notice)
+  let h1 = 0xdeadbeef
+  let h2 = 0x41c6ce57
+  for(let index = 0; index < key.length; index++) {
+    const code = key.charCodeAt(index)
+    h1 = Math.imul(h1 ^ code, 2654435761)
+    h2 = Math.imul(h2 ^ code, 1597334677)
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)
+}
+// Closing puts a notice away until the next day: what it says still holds then
+export const getClosedKeys = (stored, now) =>
+  (stored?.day === now.toDateString() && Array.isArray(stored.keys)) ? stored.keys : []
+// How long until the next local day starts, when what was closed today shows again
+export const getTimeUntilTomorrow = now => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now
+// What storage keeps, with what this tab closed today in case storage couldn't keep it
+export const withClosedInTab = (stored, inTab, today) =>
+  inTab?.day === today ? [...new Set([...stored, ...inTab.keys])] : stored
+export const withoutClosed = (notices, closedKeys) =>
+  notices.filter(notice => !closedKeys.includes(getNoticeFingerprint(notice)))
+
 // The way out (a primary action) leads: first in a strip or an inline notice, rightmost in a dialog
 export const orderActions = (actions, size) => {
   const all = actions || []
   const wayFirst = [...all.filter(action => action.kind === 'primary'), ...all.filter(action => action.kind !== 'primary')]
   return size === 'dialog' ? wayFirst.reverse() : wayFirst
+}
+
+// A strip says its title, one line, the leading action and the help link. The line is when it resets, else what's
+// restricted; for someone with no way out, it's who has one. Everything else is for a dialog, or behind the help link.
+export const getStripParts = notice => {
+  const [action = null] = orderActions(notice.actions, 'strip')
+  return {line: text((!action && notice.managed_by) || notice.reset || notice.restricted), action, help: notice.help || null}
 }
 
 // The color comes from the payload's tone (or its meter's), never from the numbers

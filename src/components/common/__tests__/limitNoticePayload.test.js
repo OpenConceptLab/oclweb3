@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 const {
   normalizeNotice, getNotice, getNoticeDetail, getNotices, orderActions, getNoticeTone, getNoticeIcon, getLocks,
   getLockTooltip, isEntryPointLocked, safeURL, writesShownVersion, createRequestGuard, readNoticeLookup, forgetOtherAnswer,
-  watchReturns, createResourceNoticeLookup, isCacheFresh, getNoticesLocking,
+  watchReturns, createResourceNoticeLookup, getNoticeFingerprint, withoutClosed, getClosedKeys, getTimeUntilTomorrow, withClosedInTab, getStripParts,
+  isCacheFresh, getNoticesLocking,
   ENTRY_POINT_ACTIONS, WRITE_ACTIONS,
 } = await import('../limitNoticePayload.js')
 
@@ -86,6 +87,55 @@ test('unknown kinds, tones and scope types are dropped', () => {
   assert.equal(notice.scope_type, undefined)
 })
 
+test('a notice can be closed only when the payload says so, and never a read-only one', () => {
+  assert.equal(normalizeNotice({...NOTICE, dismissible: true}).dismissible, true)
+  assert.equal(normalizeNotice({...NOTICE, dismissible: 'yes'}).dismissible, undefined)
+  assert.equal(normalizeNotice(NOTICE).dismissible, undefined)
+  assert.equal(normalizeNotice({...NOTICE, kind: 'read_only', dismissible: true}).dismissible, undefined)
+})
+
+test('closed notices come back the next day', () => {
+  const closedAt = new Date(2026, 11, 16, 23, 50)
+  const stored = {day: closedAt.toDateString(), keys: ['a']}
+  assert.deepEqual(getClosedKeys(stored, closedAt), ['a'])
+  assert.deepEqual(getClosedKeys(stored, new Date(2026, 11, 16, 8, 0)), ['a'])
+  assert.deepEqual(getClosedKeys(stored, new Date(2026, 11, 17, 0, 1)), [])
+  assert.deepEqual(getClosedKeys(null, closedAt), [])
+  assert.deepEqual(getClosedKeys({...stored, keys: 'a'}, closedAt), [])
+})
+
+test("what a tab closed counts with what storage keeps, but only on the day it was closed", () => {
+  const today = new Date(2026, 11, 16).toDateString()
+  const yesterday = new Date(2026, 11, 15).toDateString()
+  assert.deepEqual(withClosedInTab(['a'], {day: today, keys: ['a', 'b']}, today), ['a', 'b'])
+  assert.deepEqual(withClosedInTab(['a'], {day: yesterday, keys: ['b']}, today), ['a'])
+  assert.deepEqual(withClosedInTab([], null, today), [])
+})
+
+test('what was closed shows again when the next local day starts', () => {
+  assert.equal(getTimeUntilTomorrow(new Date(2026, 11, 16, 23, 50)), 10 * 60 * 1000)
+  assert.equal(getTimeUntilTomorrow(new Date(2026, 11, 31, 23, 59, 59)), 1000)
+  assert.equal(getTimeUntilTomorrow(new Date(2026, 11, 16, 0, 0)), 24 * 60 * 60 * 1000)
+})
+
+test('a closed notice stays closed while it says the same', () => {
+  const temporary = normalizeNotice({...NOTICE, dismissible: true})
+  const other = normalizeNotice({...NOTICE, title: 'Another example', dismissible: true})
+  assert.deepEqual(withoutClosed([temporary, other], []), [temporary, other])
+  assert.deepEqual(withoutClosed([temporary, other], [getNoticeFingerprint(temporary)]), [other])
+  // the same answer, read back from the session's cache
+  assert.deepEqual(withoutClosed(JSON.parse(JSON.stringify([temporary])), [getNoticeFingerprint(temporary)]), [])
+  const changed = normalizeNotice({...NOTICE, meter: {label: 'More'}, dismissible: true})
+  assert.deepEqual(withoutClosed([changed], [getNoticeFingerprint(temporary)]), [changed])
+})
+
+test('what storage keeps of a closed notice says none of its words', () => {
+  const notice = normalizeNotice({...NOTICE, title: 'Example notice A', dismissible: true})
+  const fingerprint = getNoticeFingerprint(notice)
+  assert.match(fingerprint, /^[0-9a-z]{1,11}$/)
+  assert.notEqual(getNoticeFingerprint({...notice, title: 'Example notice B'}), fingerprint)
+})
+
 test('locks keep only oclapi2 write actions, once each', () => {
   assert.deepEqual(WRITE_ACTIONS, ['edit', 'publish', 'delete', 'make_private', 'set_banner'])
   assert.deepEqual(normalizeNotice({...NOTICE, locks: ['edit', 'edit', 'export', 'delete']}).locks, ['edit', 'delete'])
@@ -115,16 +165,6 @@ test('the notices route answer keeps usable notices only', () => {
   assert.deepEqual(getNotices(undefined), [])
 })
 
-test('a stored answer with notices is shown at once; one with none saves asking for an hour', () => {
-  const now = Date.parse('2030-01-01T12:00:00Z')
-  const minutes = count => now - count * 60 * 1000
-  assert.equal(isCacheFresh({notices: [NOTICE], at: minutes(600)}, now), true)
-  assert.equal(isCacheFresh({notices: [], at: minutes(59)}, now), true)
-  assert.equal(isCacheFresh({notices: [], at: minutes(61)}, now), false)
-  assert.equal(isCacheFresh({notices: []}, now), false)
-  assert.equal(isCacheFresh(null, now), false)
-})
-
 test('the way out leads: first in a strip or an inline notice, rightmost in a dialog', () => {
   const [details, wayOut] = NOTICE.actions
   assert.deepEqual(orderActions(NOTICE.actions, 'strip'), [wayOut, details])
@@ -132,6 +172,28 @@ test('the way out leads: first in a strip or an inline notice, rightmost in a di
   assert.deepEqual(orderActions(NOTICE.actions, 'dialog'), [details, wayOut])
   assert.deepEqual(orderActions(undefined, 'dialog'), [])
   assert.deepEqual(NOTICE.actions, [details, wayOut])
+})
+
+test('an answer with notices is kept to show at once; one with none holds for an hour', () => {
+  const now = Date.parse('2030-01-01T12:00:00Z')
+  const minutes = count => now - count * 60 * 1000
+  assert.equal(isCacheFresh({notices: [NOTICE], at: minutes(600)}, now), true)
+  assert.equal(isCacheFresh({notices: [], at: minutes(59)}, now), true)
+  assert.equal(isCacheFresh({notices: [], at: minutes(61)}, now), false)
+  assert.equal(isCacheFresh({notices: []}, now), false)
+  assert.equal(isCacheFresh({}, now), false)
+})
+
+test('a strip says one line, with the way out and the help link', () => {
+  assert.deepEqual(getStripParts(NOTICE), {line: 'Example reset', action: NOTICE.actions[1], help: NOTICE.help})
+  // with no reset, what's restricted
+  assert.equal(getStripParts({...NOTICE, reset: undefined, restricted: 'One.'}).line, 'One.')
+  assert.deepEqual(getStripParts({title: 'Example notice'}), {line: null, action: null, help: null})
+})
+
+test('a strip with no way out for this person says who has one', () => {
+  assert.equal(getStripParts({...NOTICE, actions: undefined}).line, 'Example managers')
+  assert.equal(getStripParts({...NOTICE, actions: undefined, managed_by: undefined}).line, 'Example reset')
 })
 
 test('tone and icon come from the payload', () => {
